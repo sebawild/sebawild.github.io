@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="stylesheet" href="/fonts/pagella/stylesheet.css">
+<link rel="stylesheet" href="/fonts/epigrafica/stylesheet.css">
+<link rel="stylesheet" href="/css/animations.css">
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Balls into Bins</title>
+<style>
+    body {
+        background-color: #f1eed9;
+        color: #6b675c;
+        font-family: var(--wi-font-body)"Segoe UI", Roboto, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 20px;
+        box-sizing: border-box;
+    }
+
+    h1 {
+        font-size: 1.5rem;
+        font-weight: 500;
+        margin: 0 0 4px 0;
+        letter-spacing: 0.5px;
+        color: #46433a;
+    }
+    .subtitle {
+        font-size: 0.85rem;
+        color: #8b8779;
+        margin-bottom: 18px;
+        text-align: center;
+    }
+
+    .main-grid {
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        gap: 20px;
+        width: 100%;
+        max-width: 1300px;
+        align-items: stretch;
+    }
+
+    .sim-box, .graph-box {
+        background-color: #f8f6ec;
+        border: 1px solid #cdc9bb;
+        border-radius: 6px;
+        padding: 14px 14px 10px 14px;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+
+    .sim-title, .graph-title {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: #8b8779;
+        margin-bottom: 8px;
+        font-weight: 600;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+    }
+
+    .sim-title .stat, .phase-label {
+        font-size: 0.75rem;
+        text-transform: none;
+        letter-spacing: 0;
+        color: #46433a;
+        font-weight: 500;
+    }
+
+    canvas {
+        display: block;
+        background-color: #f1eed9;
+        width: 100%;
+        height: 340px;
+        border-radius: 4px;
+    }
+
+    .legend {
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+        font-size: 0.72rem;
+        margin-top: 8px;
+        color: #46433a;
+    }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .swatch { width: 12px; height: 4px; border-radius: 2px; display: inline-block; }
+    .swatch.dot { width: 8px; height: 8px; border-radius: 50%; }
+    .swatch.dash { background: none; border-top: 2px dashed; height: 0; }
+
+    .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px;
+        margin-top: 22px;
+        align-items: center;
+        justify-content: center;
+        background-color: #e7e3ca;
+        padding: 14px 22px;
+        border-radius: 6px;
+        border: 1px solid #cdc9bb;
+        width: 100%;
+        max-width: 1300px;
+        box-sizing: border-box;
+    }
+
+    .btn-group { display: flex; gap: 8px; }
+
+    button {
+        background-color: #f8f6ec;
+        color: #46433a;
+        border: 1px solid #aeaa9e;
+        padding: 7px 16px;
+        font-size: 0.85rem;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: background 0.2s, border-color 0.2s;
+        font-weight: 500;
+    }
+    button:hover { background-color: #fbfaf4; border-color: #8d897c; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.active { background-color: #902015; color: #f8f6ec; border-color: #902015; }
+
+    .slider-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.82rem;
+        color: #46433a;
+    }
+    .slider-group span.val { min-width: 2.4em; display: inline-block; text-align: right; font-weight: 600; color: #46433a; }
+
+    input[type="range"] { accent-color: #902015; cursor: pointer; }
+
+    .divider { width: 1px; height: 28px; background: #cabf9c; }
+
+    .footer-note {
+        margin-top: 14px;
+        font-size: 0.78rem;
+        color: #8b8779;
+        max-width: 1300px;
+        text-align: center;
+    }
+
+    .info-pill {
+        font-size: 0.72rem;
+        background: #efe5cb;
+        border: 1px solid #cdc9bb;
+        border-radius: 10px;
+        padding: 2px 10px;
+        color: #46433a;
+    }
+</style>
+<style>
+/* wild-inter.net: re-assert the site type stack over the page's own styles */
+h1, h2, h3, h4, h5, h6, .sim-title, .wi-caption {
+  font-family: var(--wi-font-head);
+  letter-spacing: .05em;
+}
+h1, h2, h3 { color: var(--wi-accent); }
+body { font-family: var(--wi-font-body); }
+</style>
+<script data-goatcounter="https://wild-inter-net.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+
+<h1>Balls into Bins</h1>
+<div class="subtitle">Throwing balls uniformly at random into m bins — watch the phase transition from collisions to coverage</div>
+
+<div class="main-grid">
+    <div class="sim-box">
+        <div class="sim-title">
+            <span>Bins</span>
+            <span class="stat" id="binStat">n = 0, m = 30</span>
+        </div>
+        <canvas id="canvas-bins"></canvas>
+        <div class="legend">
+            <div class="legend-item"><span class="swatch dot" style="background:#e5c0b4;"></span> 1 ball</div>
+            <div class="legend-item"><span class="swatch dot" style="background:#a3402f;"></span> 2–3 balls</div>
+            <div class="legend-item"><span class="swatch dot" style="background:#902015;"></span> 4+ balls</div>
+            <div class="legend-item"><span class="swatch dot" style="background:#fbfaf4; border:1px solid #cabf9c;"></span> empty</div>
+        </div>
+    </div>
+
+    <div class="graph-box">
+        <div class="graph-title">
+            <span>Statistics over time</span>
+            <span class="phase-label" id="phaseLabel">phase: sparse</span>
+        </div>
+        <canvas id="canvas-graph"></canvas>
+        <div class="legend">
+            <div class="legend-item"><span class="swatch" style="background:#902015;"></span> empty bins</div>
+            <div class="legend-item"><span class="swatch" style="background:#3f7a5c;"></span> bins with ≤1 ball</div>
+            <div class="legend-item"><span class="swatch" style="background:#4c6478;"></span> max load</div>
+            <div class="legend-item"><span class="swatch dash" style="border-color:#8c4079;"></span> theory (E[·])</div>
+            <div class="legend-item"><span class="swatch" style="background:#91781f; width:2px; height:14px;"></span> birthday √(2m·ln2)</div>
+            <div class="legend-item"><span class="swatch" style="background:#8d8b83; width:2px; height:14px;"></span> coupon m·ln m</div>
+        </div>
+    </div>
+</div>
+
+<div class="controls">
+    <div class="btn-group">
+        <button id="runBtn" onclick="toggleRun()">▶ Run</button>
+        <button id="stepBtn" onclick="stepOne()">Step +1</button>
+        <button id="resetBtn" onclick="resetAll()">Reset</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="btn-group">
+        <button id="barsModeBtn" class="active" onclick="setMode('bars')">Bars</button>
+        <button id="circlesModeBtn" onclick="setMode('circles')">Circles</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="slider-group">
+        <label for="mSlider">Bins (m):</label>
+        <input type="range" id="mSlider" min="8" max="80" value="30" oninput="updateM(this.value)">
+        <span class="val" id="mVal">30</span>
+    </div>
+
+    <div class="slider-group">
+        <label for="speedSlider">Speed:</label>
+        <input type="range" id="speedSlider" min="1" max="200" value="40" oninput="updateSpeed(this.value)">
+        <span class="val" id="speedVal">40ms</span>
+    </div>
+
+    <div class="slider-group">
+        <label for="maxNSlider">Max n (× m):</label>
+        <input type="range" id="maxNSlider" min="1" max="6" step="0.5" value="3" oninput="updateMaxN(this.value)">
+        <span class="val" id="maxNVal">3.0×</span>
+    </div>
+
+    <div class="divider"></div>
+
+    <span class="info-pill" id="emptyPill">empty: 30</span>
+    <span class="info-pill" id="singlePill">≤1 ball: 30</span>
+    <span class="info-pill" id="loadPill">max load: 0</span>
+</div>
+
+<div class="footer-note">
+    Birthday-paradox line marks E[n] at which the first collision is expected (n ≈ √(2m·ln2)). Coupon-collector line marks E[n] at which all bins are expected to be non-empty (n ≈ m·ln m). Circles mode caps at m = 40 for clarity; bars mode supports up to 80.
+</div>
+
+<script>
+const COLOR_BG = '#f1eed9';
+const COLOR_EMPTY = '#fbfaf4';
+const COLOR_EMPTY_BORDER = '#cabf9c';
+const COLOR_BAR_LOW = '#e5c0b4';
+const COLOR_BAR_HIGH = '#902015';
+const COLOR_ACTIVE_BORDER = '#cc2f22';
+
+const GRAPH_EMPTY = '#902015';
+const GRAPH_SINGLE = '#3f7a5c';
+const GRAPH_LOAD = '#4c6478';
+const GRAPH_THEORY = '#8c4079';
+const GRAPH_BIRTHDAY = '#91781f';
+const GRAPH_COUPON = '#8d8b83';
+
+let m = 30;
+let n = 0;
+let maxNFactor = 3;
+let speed = 40;
+let isRunning = false;
+let mode = 'bars'; // 'bars' or 'circles'
+let timeoutId = null;
+
+let bins = [];           // load count per bin
+let binBalls = [];        // for circles mode: array of arrays (per bin, list of ball ids, just for stacking count)
+let history = [];         // {n, empty, single, avgLoad}
+let lastThrownBin = null;
+
+let binsCtx, graphCtx;
+let binsLW = 0, binsLH = 0, graphLW = 0, graphLH = 0;
+
+function lerpColor(c1, c2, factor) {
+    factor = Math.max(0, Math.min(1, factor));
+    const r1 = parseInt(c1.substring(1,3),16), g1 = parseInt(c1.substring(3,5),16), b1 = parseInt(c1.substring(5,7),16);
+    const r2 = parseInt(c2.substring(1,3),16), g2 = parseInt(c2.substring(3,5),16), b2 = parseInt(c2.substring(5,7),16);
+    const r = Math.round(r1 + factor*(r2-r1));
+    const g = Math.round(g1 + factor*(g2-g1));
+    const b = Math.round(b1 + factor*(b2-b1));
+    return `rgb(${r},${g},${b})`;
+}
+
+function birthdayN(m) {
+    // expected number of throws until first collision ~ sqrt(2*m*ln2)
+    return Math.sqrt(2 * m * Math.log(2));
+}
+function couponN(m) {
+    // expected number of throws until all bins non-empty ~ m * ln(m) (+ Euler-Mascheroni*m, keep simple form)
+    return m * Math.log(m);
+}
+function expectedEmpty(n, m) {
+    return m * Math.pow(1 - 1/m, n);
+}
+function expectedSingle(n, m) {
+    // expected number of bins with exactly... we approximate "<=1" as P(0)+P(1) times m
+    const p0 = Math.pow(1 - 1/m, n);
+    const p1 = n * (1/m) * Math.pow(1 - 1/m, n - 1);
+    return m * (p0 + (n >= 1 ? p1 : 0));
+}
+function expectedMaxLoad(n, m) {
+    // Classic balls-into-bins approximation for max load when n ~ m:
+    // E[max load] ≈ ln(m) / ln(ln(m)), refined for general n via n/m * that scaling,
+    // plus a normal/Poisson correction for large n where max load grows like n/m + sqrt((2 n/m) ln m).
+    const lam = n / m;
+    if (lam < 0.5) {
+        // very sparse: max load is almost always 0 or 1
+        return lam < 0.05 ? lam : 1 - Math.exp(-lam);
+    }
+    if (m <= 1) return n;
+    const lnm = Math.log(m);
+    const lnlnm = Math.log(Math.max(lnm, 1.01));
+    if (lam <= 1.5) {
+        // near the classic n ≈ m regime
+        return lnm / lnlnm;
+    }
+    // heavier loading: mean + fluctuation term (normal approx to max of m Poisson(lam) variables)
+    return lam + Math.sqrt(2 * lam * lnm);
+}
+
+function maxN() {
+    return Math.max(m, Math.round(m * maxNFactor));
+}
+
+function setupCanvases() {
+    const dpr = window.devicePixelRatio || 1;
+
+    const bc = document.getElementById('canvas-bins');
+    binsCtx = bc.getContext('2d');
+    let rect = bc.getBoundingClientRect();
+    binsLW = rect.width; binsLH = rect.height;
+    bc.width = rect.width * dpr; bc.height = rect.height * dpr;
+    binsCtx.setTransform(1,0,0,1,0,0);
+    binsCtx.scale(dpr, dpr);
+
+    const gc = document.getElementById('canvas-graph');
+    graphCtx = gc.getContext('2d');
+    rect = gc.getBoundingClientRect();
+    graphLW = rect.width; graphLH = rect.height;
+    gc.width = rect.width * dpr; gc.height = rect.height * dpr;
+    graphCtx.setTransform(1,0,0,1,0,0);
+    graphCtx.scale(dpr, dpr);
+}
+
+function initState() {
+    n = 0;
+    bins = new Array(m).fill(0);
+    binBalls = new Array(m).fill(0).map(() => []);
+    history = [{n: 0, empty: m, single: m, maxLoad: 0}];
+    lastThrownBin = null;
+}
+
+function computeStats() {
+    let empty = 0, single = 0, maxLoad = 0;
+    for (let i = 0; i < m; i++) {
+        if (bins[i] === 0) empty++;
+        if (bins[i] <= 1) single++;
+        if (bins[i] > maxLoad) maxLoad = bins[i];
+    }
+    return { empty, single, maxLoad };
+}
+
+function throwOneBall() {
+    if (n >= maxN()) return false;
+    const idx = Math.floor(Math.random() * m);
+    bins[idx]++;
+    binBalls[idx].push(n);
+    n++;
+    lastThrownBin = idx;
+    const stats = computeStats();
+    history.push({ n, empty: stats.empty, single: stats.single, maxLoad: stats.maxLoad });
+    return true;
+}
+
+function drawBinsBars() {
+    const ctx = binsCtx;
+    ctx.fillStyle = COLOR_BG;
+    ctx.fillRect(0, 0, binsLW, binsLH);
+
+    const maxLoad = Math.max(4, ...bins, 1);
+    const barSpacing = 3;
+    const barWidth = (binsLW - barSpacing * (m - 1)) / m;
+    const baseline = binsLH - 6;
+    const usableH = binsLH - 26;
+
+    for (let i = 0; i < m; i++) {
+        const load = bins[i];
+        const x = i * (barWidth + barSpacing);
+        if (load === 0) {
+            const h = 4;
+            ctx.fillStyle = COLOR_EMPTY;
+            ctx.strokeStyle = COLOR_EMPTY_BORDER;
+            ctx.lineWidth = 1;
+            ctx.fillRect(x, baseline - h, barWidth, h);
+            ctx.strokeRect(x, baseline - h, barWidth, h);
+            continue;
+        }
+        const h = Math.max(6, (load / maxLoad) * usableH);
+        const y = baseline - h;
+        ctx.fillStyle = lerpColor(COLOR_BAR_LOW, COLOR_BAR_HIGH, load / maxLoad);
+        ctx.fillRect(x, y, barWidth, h);
+
+        if (i === lastThrownBin) {
+            ctx.strokeStyle = COLOR_ACTIVE_BORDER;
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(x + 1, y + 1, barWidth - 2, h - 2);
+        }
+
+        if (barWidth > 14 && load > 0) {
+            ctx.fillStyle = (load / maxLoad) > 0.55 ? '#f8f6ec' : '#46433a';
+            ctx.font = '10px -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(load, x + barWidth/2, y + 12);
+        }
+    }
+}
+
+function drawBinsCircles() {
+    const ctx = binsCtx;
+    ctx.fillStyle = COLOR_BG;
+    ctx.fillRect(0, 0, binsLW, binsLH);
+
+    const cols = Math.ceil(Math.sqrt(m * (binsLW/binsLH)));
+    const rows = Math.ceil(m / cols);
+    const cellW = binsLW / cols;
+    const cellH = binsLH / rows;
+    const boxPad = 3;
+    const ballR = Math.max(3, Math.min(cellW, cellH) / 9);
+
+    for (let i = 0; i < m; i++) {
+        const cx = i % cols;
+        const cy = Math.floor(i / cols);
+        const x0 = cx * cellW + boxPad;
+        const y0 = cy * cellH + boxPad;
+        const w = cellW - boxPad * 2;
+        const h = cellH - boxPad * 2;
+
+        ctx.strokeStyle = (i === lastThrownBin) ? COLOR_ACTIVE_BORDER : COLOR_EMPTY_BORDER;
+        ctx.lineWidth = (i === lastThrownBin) ? 2.5 : 1;
+        ctx.fillStyle = COLOR_EMPTY;
+        ctx.fillRect(x0, y0, w, h);
+        ctx.strokeRect(x0, y0, w, h);
+
+        const load = bins[i];
+        const perRow = Math.max(1, Math.floor(w / (ballR * 2.2)));
+        for (let b = 0; b < load; b++) {
+            const r = Math.floor(b / perRow);
+            const c = b % perRow;
+            const bx = x0 + ballR * 1.3 + c * (ballR * 2.2);
+            const by = y0 + h - ballR * 1.3 - r * (ballR * 2.2);
+            if (by < y0) continue; // overflow, stop drawing (load shown overflows visually but rare for small demo)
+            let color;
+            if (load === 1) color = COLOR_BAR_LOW;
+            else if (load <= 3) color = '#a3402f';
+            else color = COLOR_BAR_HIGH;
+            ctx.beginPath();
+            ctx.arc(bx, by, ballR, 0, Math.PI * 2);
+            ctx.fillStyle = color;
+            ctx.fill();
+        }
+    }
+}
+
+function drawBins() {
+    if (mode === 'bars') drawBinsBars();
+    else drawBinsCircles();
+}
+
+function drawGraph() {
+    const ctx = graphCtx;
+    ctx.fillStyle = COLOR_BG;
+    ctx.fillRect(0, 0, graphLW, graphLH);
+
+    const padL = 38, padR = 34, padT = 16, padB = 26;
+    const plotW = graphLW - padL - padR;
+    const plotH = graphLH - padT - padB;
+    const xMax = maxN();
+    const yMax = m; // empty/single bounded by m; load also typically < maxNFactor, scale separately if needed
+
+    // Fixed load-axis ceiling, derived from m and xMax only (not from live data),
+    // so the axis never rescales mid-run. Based on the heaviest-loading theory regime.
+    const lamAtXMax = xMax / m;
+    const lnm = Math.log(Math.max(m, 2));
+    const theoreticalCeiling = lamAtXMax + Math.sqrt(2 * Math.max(lamAtXMax, 0.5) * lnm) * 1.8;
+    const yMaxLoad = Math.max(4, Math.ceil(theoreticalCeiling));
+    const yMaxCount = m;
+
+    function xPix(nVal) { return padL + (nVal / xMax) * plotW; }
+    function yPixCount(v) { return padT + plotH - (v / yMaxCount) * plotH; }
+    function yPixLoad(v) { return padT + plotH - (v / yMaxLoad) * plotH; }
+
+    // axes
+    ctx.strokeStyle = '#cabf9c';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT);
+    ctx.lineTo(padL, padT + plotH);
+    ctx.lineTo(padL + plotW, padT + plotH);
+    ctx.stroke();
+
+    // y-axis labels (counts, left)
+    ctx.fillStyle = '#8b8779';
+    ctx.font = '9px -apple-system, sans-serif';
+    ctx.textAlign = 'right';
+    for (let frac = 0; frac <= 1.001; frac += 0.25) {
+        const v = Math.round(yMaxCount * frac);
+        const y = yPixCount(v);
+        ctx.fillText(v, padL - 4, y + 3);
+        ctx.strokeStyle = 'rgba(205,201,187,0.3)';
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(padL + plotW, y);
+        ctx.stroke();
+    }
+    ctx.save();
+    ctx.translate(2, padT - 2);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#8b8779';
+    ctx.font = '10px -apple-system, sans-serif';
+    ctx.fillText('bin count', 0, 0);
+    ctx.restore();
+
+    // x-axis labels
+    ctx.textAlign = 'center';
+    for (let frac = 0; frac <= 1.001; frac += 0.25) {
+        const v = Math.round(xMax * frac);
+        const x = xPix(v);
+        ctx.fillText(v, x, padT + plotH + 14);
+    }
+    ctx.fillStyle = '#46433a';
+    ctx.font = '10px -apple-system, sans-serif';
+    ctx.fillText('n (balls thrown)', padL + plotW/2, padT + plotH + 24);
+
+    // theoretical curves (dashed)
+    ctx.setLineDash([4, 3]);
+    ctx.lineWidth = 1.5;
+
+    ctx.strokeStyle = GRAPH_THEORY;
+    ctx.beginPath();
+    for (let nn = 0; nn <= xMax; nn += Math.max(1, Math.floor(xMax/200))) {
+        const v = expectedEmpty(nn, m);
+        const x = xPix(nn), y = yPixCount(v);
+        if (nn === 0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+
+    ctx.beginPath();
+    for (let nn = 0; nn <= xMax; nn += Math.max(1, Math.floor(xMax/200))) {
+        const v = expectedSingle(nn, m);
+        const x = xPix(nn), y = yPixCount(v);
+        if (nn === 0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+
+    ctx.beginPath();
+    for (let nn = 0; nn <= xMax; nn += Math.max(1, Math.floor(xMax/200))) {
+        const v = expectedMaxLoad(nn, m);
+        const x = xPix(nn), y = yPixLoad(v);
+        if (nn === 0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // live empirical curves (solid)
+    function drawSeries(getY, color) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        history.forEach((h, idx) => {
+            const x = xPix(h.n);
+            const y = getY(h);
+            if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+    }
+    drawSeries(h => yPixCount(h.empty), GRAPH_EMPTY);
+    drawSeries(h => yPixCount(h.single), GRAPH_SINGLE);
+    drawSeries(h => yPixLoad(h.maxLoad), GRAPH_LOAD);
+
+    // vertical marker lines
+    const bN = birthdayN(m);
+    const cN = couponN(m);
+
+    function drawVLine(nVal, color, label, labelUp) {
+        if (nVal > xMax) return;
+        const x = xPix(nVal);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([2,2]);
+        ctx.beginPath();
+        ctx.moveTo(x, padT);
+        ctx.lineTo(x, padT + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = color;
+        ctx.font = '9px -apple-system, sans-serif';
+        ctx.save();
+        ctx.translate(x + 3, labelUp ? padT + 10 : padT + 22);
+        ctx.textAlign = 'left';
+        ctx.fillText(label, 0, 0);
+        ctx.restore();
+    }
+    drawVLine(bN, GRAPH_BIRTHDAY, 'birthday √', true);
+    drawVLine(cN, GRAPH_COUPON, 'coupon m·ln m', false);
+
+    // current n marker
+    if (history.length) {
+        const x = xPix(n);
+        ctx.strokeStyle = '#46433a';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([1,2]);
+        ctx.beginPath();
+        ctx.moveTo(x, padT);
+        ctx.lineTo(x, padT + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+    }
+
+    // y-axis label (right) for load scale — real tick marks
+    ctx.textAlign = 'left';
+    ctx.font = '9px -apple-system, sans-serif';
+    for (let frac = 0; frac <= 1.001; frac += 0.25) {
+        const v = (yMaxLoad * frac);
+        const y = yPixLoad(v);
+        ctx.fillStyle = GRAPH_LOAD;
+        ctx.fillText(v.toFixed(v < 10 ? 1 : 0), padL + plotW + 4, y + 3);
+        ctx.strokeStyle = GRAPH_LOAD;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL + plotW, y);
+        ctx.lineTo(padL + plotW + 3, y);
+        ctx.stroke();
+    }
+    ctx.save();
+    ctx.translate(graphLW - 2, padT - 2);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = GRAPH_LOAD;
+    ctx.font = '10px -apple-system, sans-serif';
+    ctx.fillText('max load', 0, 0);
+    ctx.restore();
+}
+
+function phaseFor(nVal) {
+    const bN = birthdayN(m);
+    const cN = couponN(m);
+    if (nVal < bN * 0.9) return 'sparse (below birthday bound)';
+    if (nVal < cN * 0.6) return 'typical / collision regime';
+    if (nVal < cN * 1.05) return 'approaching full coverage';
+    return 'coupon-collector regime (saturated)';
+}
+
+function updateStatsUI() {
+    const stats = computeStats();
+    document.getElementById('binStat').textContent = `n = ${n}, m = ${m}`;
+    document.getElementById('emptyPill').textContent = `empty: ${stats.empty}`;
+    document.getElementById('singlePill').textContent = `≤1 ball: ${stats.single}`;
+    document.getElementById('loadPill').textContent = `max load: ${stats.maxLoad}`;
+    document.getElementById('phaseLabel').textContent = `phase: ${phaseFor(n)}`;
+}
+
+function render() {
+    drawBins();
+    drawGraph();
+    updateStatsUI();
+}
+
+function stepOne() {
+    pause();
+    const ok = throwOneBall();
+    render();
+    if (!ok) {
+        document.getElementById('stepBtn').disabled = true;
+        document.getElementById('runBtn').disabled = true;
+    }
+}
+
+function runLoop() {
+    if (!isRunning) return;
+    const ok = throwOneBall();
+    render();
+    if (!ok) {
+        pause();
+        document.getElementById('stepBtn').disabled = true;
+        document.getElementById('runBtn').disabled = true;
+        return;
+    }
+    timeoutId = setTimeout(runLoop, speed);
+}
+
+function toggleRun() {
+    if (isRunning) {
+        pause();
+    } else {
+        isRunning = true;
+        document.getElementById('runBtn').textContent = '⏸ Pause';
+        runLoop();
+    }
+}
+
+function pause() {
+    isRunning = false;
+    clearTimeout(timeoutId);
+    document.getElementById('runBtn').textContent = '▶ Run';
+}
+
+function resetAll() {
+    pause();
+    initState();
+    document.getElementById('stepBtn').disabled = false;
+    document.getElementById('runBtn').disabled = false;
+    render();
+}
+
+function updateSpeed(val) {
+    speed = parseInt(val);
+    document.getElementById('speedVal').textContent = val + 'ms';
+}
+
+function updateM(val) {
+    m = parseInt(val);
+    document.getElementById('mVal').textContent = val;
+    if (mode === 'circles' && m > 40) {
+        m = 40;
+        document.getElementById('mSlider').value = 40;
+        document.getElementById('mVal').textContent = 40;
+    }
+    resetAll();
+}
+
+function updateMaxN(val) {
+    maxNFactor = parseFloat(val);
+    document.getElementById('maxNVal').textContent = val + '×';
+    drawGraph();
+}
+
+function setMode(newMode) {
+    if (newMode === mode) return;
+    mode = newMode;
+    document.getElementById('barsModeBtn').classList.toggle('active', mode === 'bars');
+    document.getElementById('circlesModeBtn').classList.toggle('active', mode === 'circles');
+
+    const mSlider = document.getElementById('mSlider');
+    if (mode === 'circles') {
+        mSlider.max = 40;
+        if (m > 40) {
+            m = 40;
+            mSlider.value = 40;
+            document.getElementById('mVal').textContent = 40;
+        }
+    } else {
+        mSlider.max = 80;
+    }
+    resetAll();
+}
+
+window.addEventListener('resize', () => {
+    setupCanvases();
+    render();
+});
+
+setupCanvases();
+initState();
+render();
+</script>
+</body>
+</html>

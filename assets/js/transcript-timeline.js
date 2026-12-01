@@ -302,11 +302,14 @@
 			if (+li.getAttribute('data-from') <= t + 0.5 && t + 0.5 < +li.getAttribute('data-to')) curLi = li;
 		});
 		if (tryA) {
-			var href = e && e.kind === 'animation' && (e.animation ? '/teaching/animations/' + e.animation
+			// an animation is a link under /teaching/animations/ or a full URL (external)
+			var href = e && e.kind === 'animation' && (e.animation ? (/^https?:\/\//.test(e.animation) ? e.animation : '/teaching/animations/' + e.animation)
 				: curLi && curLi.getAttribute('data-anim'));
 			tryA.hidden = !href;
 			if (href) {
 				tryA.href = href;
+				tryA.target = '_blank';                    // in a new tab: the video stays where it is
+				tryA.rel = 'noopener';
 				tryA.querySelector('small').textContent = e.name || (curLi && curLi.getAttribute('data-name')) || '';
 			}
 		}

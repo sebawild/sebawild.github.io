@@ -8,6 +8,9 @@
  *
  * Other scripts can follow the video: the .tp element gets "tp-time" events,
  * detail {t: seconds, playing: bool} (transcript-timeline.js).
+ *
+ * A speed slider (0.5x-2x) is added next to "follow along"; the speed is
+ * remembered in this browser and kept in step with YouTube's own setting.
  */
 (function () {
 	'use strict';
@@ -21,6 +24,33 @@
 	var segs = Array.prototype.slice.call(root.querySelectorAll('.tp-text span[data-t]'));
 	var times = segs.map(function (s) { return +s.getAttribute('data-t'); });
 	var player = null, ready = false, pending = 0, current = null, lastUserScroll = 0;
+
+	// playback speed: a slider next to "follow along" (YouTube's rates: 0.25 steps)
+	var speed = 1, speedIn = null, speedOut = null;
+	try { speed = Math.min(2, Math.max(0.5, +localStorage.getItem('tp-speed') || 1)); } catch (e) { /* no storage */ }
+	function showSpeed() {
+		if (speedIn) speedIn.value = speed;
+		if (speedOut) speedOut.textContent = (speed === 1 ? '1' : String(speed)) + '\u00d7';
+	}
+	function setSpeed(r, fromPlayer) {
+		speed = Math.min(2, Math.max(0.25, +r || 1));
+		showSpeed();
+		try { localStorage.setItem('tp-speed', String(speed)); } catch (e) { /* no storage */ }
+		if (!fromPlayer && ready && player.setPlaybackRate) player.setPlaybackRate(speed);
+	}
+	var controls = root.querySelector('.tp-controls');
+	if (controls) {
+		var lab = document.createElement('label');
+		lab.className = 'tp-speed';
+		lab.title = 'playback speed (double-click: back to 1\u00d7)';
+		lab.innerHTML = 'speed <input type="range" min="0.5" max="2" step="0.25"> <output></output>';
+		controls.appendChild(lab);
+		speedIn = lab.querySelector('input');
+		speedOut = lab.querySelector('output');
+		speedIn.addEventListener('input', function () { setSpeed(speedIn.value); });
+		lab.addEventListener('dblclick', function () { setSpeed(1); });
+		showSpeed();
+	}
 
 	function indexAt(t) {          // last segment starting at or before t
 		var lo = 0, hi = times.length - 1, ans = -1;
@@ -93,10 +123,13 @@
 				events: {
 					onReady: function (e) {
 						ready = true;
+						if (speed !== 1) e.target.setPlaybackRate(speed);
 						e.target.seekTo(pending, true);
 						e.target.playVideo();
 						setInterval(tick, 300);
-					}
+					},
+					// changed in YouTube's own menu: the slider follows
+					onPlaybackRateChange: function (e) { setSpeed(e.data, true); }
 				}
 			});
 		});

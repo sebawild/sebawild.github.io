@@ -1,28 +1,24 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en" data-wi-frame="site">
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matrix-chain multiplication · dynamic programming, step by step</title>
+<link rel="canonical" href="https://www.wild-inter.net/teaching/animations/matrix-chain-multiplication">
 <link rel="stylesheet" href="/fonts/pagella/stylesheet.css">
 <link rel="stylesheet" href="/fonts/epigrafica/stylesheet.css">
 <link rel="stylesheet" href="/css/animations.css">
+<link rel="stylesheet" href="/assets/animations/frame.css">
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Matrix-chain multiplication · dynamic programming, step by step</title>
+<script>
+  /* MathJax (see /assets/mathjax/wi-mathjax.js); no speech/braille enrichment: it makes typesetting much slower */
+  window.MathJax = {
+    options: { enableEnrichment: false, enableSpeech: false, enableBraille: false, enableExplorer: false,
+               menuOptions: { settings: { enrich: false, speech: false, braille: false } } }
+  };
+</script>
 <style>
-  :root {
-    --wi-bg:#f5ebd9; --wi-panel:#faf6ed; --wi-panel-2:#fcf9f3; --wi-controls:#ecddc5;
-    --wi-border:#b9a793; --wi-border-soft:#d4c5b4; --wi-border-strong:#8d897c;
-    --wi-ink:#46433a; --wi-ink-strong:#38362e; --wi-ink-soft:#6b675c; --wi-ink-faint:#8b8779;
-    --wi-accent:#902015; --wi-accent-dark:#6d180f; --wi-accent-soft:#c28577; --wi-link:#821d13;
-    --wi-active:#cc2f22; --wi-examine:#b07d18; --wi-queue:#2a6a63; --wi-relax:#4a7c3f;
-    --wi-inert:#b6b1a1;
-    --wi-font-body:texgyrepagella, Palatino, "Palatino Linotype", "Palatino LT STD", "URWPalladioL", "URW Palladio L", serif;
-    --wi-font-head:epigrafica, Optima, "URWClassicoT", "URW Classico", "URW Classico T", sans-serif;
-    --wi-font-mono:var(--wi-font-mono);
-    --wi-radius:4px; --wi-radius-lg:5px;
-  }
   * { box-sizing:border-box; }
-  body { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
+  main.wi-anim { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
          font-size:19px; line-height:1.5; margin:0; padding:20px 26px 48px; }
   h1,h2,h3,.sim-title { font-family:var(--wi-font-head); letter-spacing:.05em; }
   h1 { font-size:1.55rem; color:var(--wi-accent); margin:0; }
@@ -147,13 +143,6 @@
                            color:var(--wi-ink-faint); }
   details.code[open] > summary { border-bottom:1px solid var(--wi-border-soft); color:var(--wi-accent); }
   .codebody { padding:8px 6px 12px; }
-  .cline { display:flex; gap:9px; padding:2px 9px; font-family:var(--wi-font-mono); font-size:.75rem;
-           line-height:1.55; color:var(--wi-ink-strong); border-left:3px solid transparent;
-           white-space:pre; }
-  .cline .ln { color:var(--wi-ink-faint); min-width:1.4em; text-align:right; user-select:none; }
-  .cline.on { background:#f6e6df; border-left-color:var(--wi-active); }
-  .cline .kw { color:var(--wi-accent); }
-  .cline .cm { color:var(--wi-ink-faint); font-style:italic; }
   .sublabel { font-family:var(--wi-font-head); font-size:.66rem; letter-spacing:.09em;
               text-transform:uppercase; color:var(--wi-ink-faint); padding:10px 12px 3px;
               border-top:1px solid var(--wi-border-soft); margin-top:6px; }
@@ -208,7 +197,7 @@
                  border-radius:var(--wi-radius-lg); padding:11px 15px; font-size:.82rem;
                  color:var(--wi-ink-strong); margin-bottom:14px; }
   @media (max-width:760px) {
-    body { padding:16px 12px 40px; font-size:17px; }
+    main.wi-anim { padding:16px 12px 40px; font-size:17px; }
     .titlebar { flex-direction:column; align-items:flex-start; gap:8px; }
     h1 { font-size:1.3rem; }
     .controls, .opbar { gap:8px 12px; padding:10px 12px; }
@@ -295,22 +284,179 @@
     * { animation-duration:.001ms !important; transition-duration:.001ms !important; }
   }
 </style>
-<style>
-/* wild-inter.net: re-assert the site type stack over the page's own styles */
-h1, h2, h3, h4, h5, h6, .sim-title, .wi-caption {
-  font-family: var(--wi-font-head);
-  letter-spacing: .05em;
-}
-h1, h2, h3 { color: var(--wi-accent); }
-body { font-family: var(--wi-font-body); }
-</style>
+
+<script src="/assets/mathjax/wi-mathjax.js" data-output="chtml"></script>
+<script defer src="/assets/mathjax/v4/tex-chtml.js"></script>
 <script data-goatcounter="https://wild-inter-net.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<!-- the shared layer of the animation pages: last in <head>, after the page's own styles -->
+<link rel="stylesheet" href="/assets/animations/kit.css">
+<script src="/assets/animations/kit.js"></script>
 </head>
 <body>
+<div id="wi-frame">
+<template shadowrootmode="open">
+<link rel="stylesheet" href="/fonts/fontawesome/fontawesome-all.min.css">
+<link rel="stylesheet" href="/css/main.css">
+<style>
+  :host { display:block; }
+  :host([data-bare]) .wi-site { display:none; }
+  /* the site's header and footer exactly as on every other page of the site (the 800 px column, centered):
+     the logo and the menu stay where they are when a visitor comes from a unit page; only the stage is wide */
+  .wi-site-bottom { margin-top:36px; }
+</style>
+<div class="wi-site wi-site-top js"><header class="site-header">
 
-<div class="wi-topbar">
-  <a class="wi-home" href="https://www.wild-inter.net/">wild-inter.net</a>
+  <div class="wrapper"><a class="site-title" href="/">
+      <img class="site-mark" src="/assets/two-pivots.svg"
+           alt="" width="100" height="100" aria-hidden="true">
+      <span class="site-wordmark">
+        <span class="site-name">Sebastian Wild</span>
+        <span class="site-tagline">Algorithms Group &middot; Universität Marburg</span>
+      </span>
+    </a>
+
+    <nav class="site-nav" aria-label="Main">
+
+      <button type="button" class="menu-icon" id="menu-toggle"
+              aria-expanded="false" aria-controls="site-nav-menu">
+        <svg viewBox="0 0 18 15" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.031C17.335,0,18,0.665,18,1.484L18,1.484z"/>
+          <path fill="currentColor" d="M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0c0-0.82,0.665-1.484,1.484-1.484 h15.031C17.335,6.031,18,6.696,18,7.516L18,7.516z"/>
+          <path fill="currentColor" d="M18,13.516C18,14.335,17.335,15,16.516,15H1.484C0.665,15,0,14.335,0,13.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.031C17.335,12.031,18,12.696,18,13.516L18,13.516z"/>
+        </svg>
+        <span class="visually-hidden">Menu</span>
+      </button>
+
+      <div class="trigger" id="site-nav-menu">
+          <a class="page-link" href="/research/"
+             >Research</a>
+          <a class="page-link" href="/teaching/"
+             >Teaching</a>
+          <a class="page-link" href="/posts/"
+             >Blog</a>
+          <a class="page-link" href="/about/"
+             >About</a>
+      </div>
+
+    </nav>
+
+  </div>
+
+</header>
+
+<script>
+  /* Mobile menu. Without JS the CSS leaves the menu permanently expanded,
+     so navigation still works — see the `.js` guard in _sass/_layout.scss. */
+  (function () {
+    var btn = document.getElementById('menu-toggle');
+    if (!btn) return;
+    var nav = btn.parentNode;
+
+    function setOpen(open) {
+      nav.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    btn.addEventListener('click', function () {
+      setOpen(!nav.classList.contains('is-open'));
+    });
+
+    document.addEventListener('click', function (e) {
+      if (nav.classList.contains('is-open') && !nav.contains(e.target)) setOpen(false);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && nav.classList.contains('is-open')) {
+        setOpen(false);
+        btn.focus();
+      }
+    });
+  })();
+</script>
 </div>
+<slot></slot>
+<div class="wi-site wi-site-bottom"><footer class="site-footer">
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Sebastian Wild</h2>
+
+    <div class="footer-col-wrapper">
+
+      <div class="footer-col footer-col-1">
+        <p>Contact:</p>
+
+        <ul class="link-group">
+          <li><a href="mailto:%77%69%6C%64@%69%6E%66%6F%72%6D%61%74%69%6B.%75%6E%69-%6D%61%72%62%75%72%67.%64%65" title="Contact me">wild at informatik.uni-marburg.de</a></li>
+          <li><a href="mailto:%77%69%6C%64@%6C%69%76%65%72%70%6F%6F%6C.%61%63.%75%6B" title="Contact me">wild at liverpool.ac.uk</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x34EE39A78B149255">PGP</a></li>
+          <li><a href="mailto:%73%65%62%61%77%69%6C%64@%67%6D%61%69%6C.%63%6F%6D" title="Contact me">sebawild at gmail</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x38600ABC14973198">PGP</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://www.uni-marburg.de/de/fb12/arbeitsgruppen/algorith/team/sebastian-wild">Website at UMR</a></li>
+          <li><a href="https://www.liverpool.ac.uk/computer-science/staff/sebastian-wild">Website at UoL</a></li>
+          <li><a href="https://tcs.csc.liv.ac.uk">TCS @ Liverpool</a></li>
+        </ul>
+
+        <p class="footer-note">
+          Retired addresses (no longer read):
+          <span class="retired">wild at uwaterloo.ca</span>,
+          <span class="retired">wild at cs.uni-kl.de</span>.
+        </p>
+      </div>
+
+      <div class="footer-col footer-col-2">
+        <p>Elsewhere:</p>
+
+        <ul class="link-group">
+          <li><a href="https://github.com/sebawild" title="GitHub sebawild"><i class="fab fa-github" aria-hidden="true"></i> GitHub sebawild</a></li>
+          <li><a rel="me" href="https://mathstodon.xyz/@wild" title="Mastodon @wild@mathstodon.xyz"><i class="fab fa-mastodon" aria-hidden="true"></i> @wild@mathstodon.xyz</a></li>
+          <li><a href="https://bsky.app/profile/sebastianwild.bsky.social" title="Bluesky @sebastianwild.bsky.social"><span aria-hidden="true">🦋</span> @sebastianwild</a></li>
+          <li><a href="https://www.linkedin.com/in/sebastian-wild-liverpool/"><i class="fab fa-linkedin" aria-hidden="true"></i> LinkedIn profile</a></li>
+          <li><a href="https://www.youtube.com/c/SebastianWildLectures"><i class="fab fa-youtube" aria-hidden="true"></i> YouTube channel</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://orcid.org/0000-0002-6061-9177" title="ORCID: 0000-0002-6061-9177"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-orcid"/></svg>
+ 0000-0002-6061-9177</a></li>
+          <li><a href="https://scholar.google.de/citations?user=aMyZiK0AAAAJ"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-google-scholar"/></svg>
+ Google Scholar</a></li>
+          <li><a href="https://dblp.uni-trier.de/pers/hd/w/Wild:Sebastian"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-dblp"/></svg>
+ dblp</a></li>
+          <li><a href="https://www.semanticscholar.org/author/3124206"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-semantic-scholar"/></svg>
+ Semantic Scholar</a></li>
+          <li><a href="https://arxiv.org/a/wild_s_2"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-arxiv"/></svg>
+ arXiv</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col footer-col-3">
+        <p>Quick links:</p>
+        <ul class="link-group">
+          <li><a href="/publications/">my publications</a></li>
+          <li><a href="/cv.html">my CV</a></li>
+          <li><a href="/feed.xml">RSS feed</a></li>
+          <li><a href="https://disk.wild-inter.net/sharing/WwXHITc2j">my library</a></li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</footer>
+</div>
+</template>
+<div class="wi-frame-way hide-p">
+  <span class="wi-way"><a class="wi-way-unit" href="/teaching/ea/winter26-27/12-dynamic-programming" data-unit="/teaching/ea/winter26-27/12-dynamic-programming">← Unit 12: Dynamic Programming</a><a class="wi-way-all" href="/teaching/">Teaching</a>
+  </span>
+  <span class="wi-size" title="Size of this page; it is remembered for this page only (unlike the zoom of the browser)">
+    <button type="button" data-wik-size="-" aria-label="Smaller">A−</button><button type="button" data-wik-size="0" data-wik-size-now aria-label="Default size">100 %</button><button type="button" data-wik-size="+" aria-label="Larger">A+</button>
+  </span>
+</div>
+<main class="wi-anim" id="content">
 
 <div class="titlebar">
   <h1 id="h1title">Matrix-chain multiplication</h1>
@@ -321,11 +467,11 @@ body { font-family: var(--wi-font-body); }
 </div>
 
 <p class="subtitle" id="subBU">
-  Multiplying an <i>a</i>×<i>b</i> matrix with a <i>b</i>×<i>c</i> matrix costs <i>a·b·c</i> integer
-  multiplications, so the order in which a chain <i>M</i><sub>0</sub>·…·<i>M</i><sub>n−1</sub> is evaluated
-  changes the total dramatically. The subproblems are the <b>ranges</b> [<i>i</i>..<i>j</i>); the guess is
-  the <b>last</b> multiplication, at some split <i>k</i>. Filling the table by increasing length
-  <i>ℓ</i> = <i>j</i> − <i>i</i> means both values a cell needs are already there when it is reached.
+  Multiplying an \(a\times b\) matrix with a \(b\times c\) matrix costs \(a\cdot b\cdot c\) integer
+  multiplications, so the order in which a chain \(M_{0}\cdot\ldots\cdot M_{n-1}\) is evaluated
+  changes the total dramatically. The subproblems are the <b>ranges</b> \([i..j)\); the guess is
+  the <b>last</b> multiplication, at some split \(k\). Filling the table by increasing length
+  \(\ell= j - i\) means both values a cell needs are already there when it is reached.
   Hover a cell for its range; <b>click a cell to backtrace that subproblem</b>.
 </p>
 <p class="subtitle" id="subMemo" style="display:none">
@@ -405,7 +551,7 @@ body { font-family: var(--wi-font-body); }
         <span class="item"><span class="sw" style="background:#f7edd9;border-color:var(--wi-examine)"></span> read for this k</span>
         <span class="item"><span class="sw" style="background:#e8f0e2;border-color:var(--wi-relax)"></span> best k so far</span>
         <span class="item" id="legHit" style="display:none"><span class="sw" style="background:#dfeae4;border-color:var(--wi-queue)"></span> cache hit</span>
-        <span class="item"><span class="sw" style="background:var(--wi-controls)"></span> base case (ℓ ≤ 1)</span>
+        <span class="item"><span class="sw" style="background:var(--wi-controls)"></span> base case \((\ell\le 1)\)</span>
         <span class="item"><span class="sw" style="background:#f7e9e2;border-color:var(--wi-accent-soft)"></span> subtree of the hovered tree node</span>
       </div>
     </div>
@@ -460,8 +606,8 @@ body { font-family: var(--wi-font-body); }
       comma separated. They must satisfy <code>r[i+1] = c[i]</code>, or the product is not defined.
       Lines starting with <code>#</code> are ignored.
       <br><br>
-      A <b>single</b> line of <i>n</i>+1 numbers is also accepted and read as the usual chain of dimensions
-      <code>p₀ p₁ … pₙ</code>, meaning <i>M</i><sub><i>i</i></sub> is <code>p[i] × p[i+1]</code>; the two
+      A <b>single</b> line of \(n+1\) numbers is also accepted and read as the usual chain of dimensions
+      <code>p₀ p₁ … pₙ</code>, meaning \(M_{i}\) is <code>p[i] × p[i+1]</code>; the two
       arrays are then derived and shown above. At most 10 matrices — beyond that the table stops being
       readable, and the point of the picture is lost.
     </div>
@@ -495,10 +641,10 @@ const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(
 /* M with a subscript: Unicode subscript digits are missing from several of the
    fonts this page may fall back to, so use real markup in both worlds. The
    index may be a letter ("i", "j-1"), which rules out a digit lookup anyway. */
-const Mname = i => "M<sub>" + i + "</sub>";
+const Mname = i => "\\(M_{" + WIKit.tex(i, 1) + "}\\)";
 const Msvg = (i, fs) => 'M<tspan font-size="' + (fs || 10) + '" dy="3">' + i + "</tspan>";
 const rng = (i, j) => "[" + i + ".." + j + ")";
-const num = x => x === Infinity ? "\u221e" : String(x);
+const num = x => x === Infinity ? "\\(\\infty\\)" : String(x);
 
 /* ---------- presets ------------------------------------------------------ */
 
@@ -605,10 +751,7 @@ function buildBU() {
   const ti = traceFrom ? traceFrom[0] : 0, tj = traceFrom ? traceFrom[1] : n;
 
   mkPhase("Base cases");
-  add({ txt: "<b>Subproblem " + rng("i", "j") + "</b>: the cheapest way to evaluate " +
-        "<code>" + Mname("i") + "\u00b7\u2026\u00b7" + Mname("j\u22121") + "</code>. The original problem " +
-        "is <code>" + rng(0, n) + "</code>, the top-right corner. Only <i>i</i> \u2264 <i>j</i> is used; " +
-        "the rest of the square stays empty.",
+  add({ txt: "<b>Subproblem " + rng("i", "j") + "</b>: the cheapest way to evaluate <code>" + Mname("i") + "·…·" + (Mname("\\(j-1\\)")) + "</code>. The original problem is <code>" + rng(0, n) + "</code>, the top-right corner. Only \\(i \\le j\\) is used; the rest of the square stays empty.",
         hl: ["rec_head"], hlp: ["bu_head"] });
   const base = [];
   for (let i = 0; i <= n; i++) for (let j = i; j <= Math.min(n, i + 1); j++) base.push([i, j]);
@@ -635,14 +778,7 @@ function buildBU() {
                 arrows: [{ from: [i, k], to: [i, j], cls: "read" },
                          { from: [k, j], to: [i, j], cls: "read" }],
                 split: { i: i, j: j, k: k },
-                txt: "<b>" + rng(i, j) + ", guess k = " + k + "</b>: last multiplication " +
-                     "<code>(" + Mname(i) + "\u2026" + Mname(k - 1) + ")\u00b7(" + Mname(k) + "\u2026" +
-                     Mname(j - 1) + ")</code>. " +
-                     '<span class="rec">m[' + i + "][" + k + "] + m[" + k + "][" + j + "] = " +
-                     M[i][k] + " + " + M[k][j] + "</span> plus " +
-                     '<span class="lastm">r[' + i + "]\u00b7r[" + k + "]\u00b7c[" + (j - 1) + "] = " +
-                     r[i] + "\u00b7" + r[k] + "\u00b7" + c[j - 1] + " = " + lastCost(i, k, j) + "</span>" +
-                     " \u21d2 <code>q = " + q + "</code>. Best so far: <code>" + num(best) + "</code>.",
+                txt: "<b>" + rng(i, j) + ", guess \\(k = " + WIKit.tex(k, 1) + "\\)</b>: last multiplication <code>(" + Mname(i) + "…" + Mname(k - 1) + ")·(" + Mname(k) + "…" + Mname(j - 1) + ")</code>. <span class=\"rec\">\\(m[" + WIKit.tex(i, 1) + "][" + WIKit.tex(k, 1) + "] + m[" + WIKit.tex(k, 1) + "][" + WIKit.tex(j, 1) + "] = " + WIKit.tex(M[i][k], 1) + " + " + WIKit.tex(M[k][j], 1) + "\\)</span> plus <span class=\"lastm\">\\(r[" + WIKit.tex(i, 1) + "]\\cdot r[" + WIKit.tex(k, 1) + "]\\cdot c[" + WIKit.tex(j - 1, 1) + "] = " + WIKit.tex(r[i], 1) + "\\cdot " + WIKit.tex(r[k], 1) + "\\cdot " + WIKit.tex(c[j - 1], 1) + " = " + WIKit.tex(lastCost(i, k, j), 1) + "\\)</span> ⇒ <code>q = " + q + "</code>. Best so far: <code>" + num(best) + "</code>.",
                 hl: ["rec_min"], hlp: ["bu_k", "bu_q", "bu_min"] });
         });
       }
@@ -654,11 +790,7 @@ function buildBU() {
             arrows: [].concat(...winners.map(k => [{ from: [i, k], to: [i, j], cls: "best" },
                                                    { from: [k, j], to: [i, j], cls: "best" }])),
             split: winners.length ? { i: i, j: j, k: winners[0] } : null,
-            txt: "<b>m[" + i + "][" + j + "] = " + M[i][j] + "</b> over " + ks.length + " guess" +
-                 (ks.length === 1 ? "" : "es") + " (" +
-                 ks.map(k => "k=" + k + ": " + (M[i][k] + M[k][j] + lastCost(i, k, j))).join(", ") +
-                 "). Best: <b>k = " + winners.join(" and ") + "</b>." +
-                 (winners.length > 1 ? " <i>A tie &mdash; several parenthesizations are optimal.</i>" : ""),
+            txt: "<b>\\(m[" + WIKit.tex(i, 1) + "][" + WIKit.tex(j, 1) + "] = " + WIKit.tex(M[i][j], 1) + "\\)</b> over " + ks.length + " guess" + ((ks.length === 1 ? "" : "es")) + " (" + (ks.map(k => "\\(k=" + WIKit.tex(k, 1) + "\\): " + ((M[i][k] + M[k][j] + lastCost(i, k, j)))).join(", ")) + "). Best: <b>\\(k =\\) " + winners.join(" and ") + "</b>." + ((winners.length > 1 ? " <i>A tie &mdash; several parenthesizations are optimal.</i>" : "")),
             hl: ["rec_min"], hlp: ["bu_j", "bu_inf", "bu_q", "bu_min"] });
     }
   }
@@ -667,10 +799,7 @@ function buildBU() {
   mkPhase("Backtrace");
   const nodes = [];
   add({ nodes: [], cells: cellsOf([[ti, tj]], "path"), cell: [ti, tj],
-        txt: "The table holds the cost only. <code>traceback</code> follows the recurrence a second time: " +
-             "for " + rng(ti, tj) + " it re-computes <code>q</code> for each <i>k</i> and stops at the " +
-             "first one that hits <code>m[" + ti + "][" + tj + "] = " + M[ti][tj] + "</code>. That <i>k</i> " +
-             "is the root of the evaluation tree.",
+        txt: "The table holds the cost only. <code>traceback</code> follows the recurrence a second time: for " + rng(ti, tj) + " it re-computes <code>q</code> for each \\(k\\) and stops at the first one that hits <code>m[" + ti + "][" + tj + "] = " + (M[ti][tj]) + "</code>. That \\(k\\) is the root of the evaluation tree.",
         hl: ["rec_head"], hlp: ["tb_head", "tb_call"], trace: true });
 
   (function tb(i, j, depth, path) {
@@ -693,9 +822,8 @@ function buildBU() {
               arrows: [{ from: [i, k], to: [i, j], cls: "read" },
                        { from: [k, j], to: [i, j], cls: "read" }],
               split: { i: i, j: j, k: k },
-              txt: "<code>" + rng(i, j) + "</code>: try k = " + k + " \u21d2 <code>q = " + q + "</code>" +
-                   (q === M[i][j] ? " <b>= m[" + i + "][" + j + "]</b> \u2014 that is the split."
-                                  : " \u2260 " + M[i][j] + ", keep looking."),
+              txt: "<code>" + rng(i, j) + "</code>: try \\(k = " + WIKit.tex(k, 1) + " \\Rightarrow\\) <code>q = " + q + "</code>" + ((q === M[i][j] ? " <b>\\(= m[" + WIKit.tex(i, 1) + "][" + WIKit.tex(j, 1) + "]\\)</b> — that is the split."
+                                  : " \u2260 " + M[i][j] + ", keep looking.")),
               hl: ["rec_min"], hlp: ["tb_k", "tb_q", "tb_test"], trace: true });
         if (q === M[i][j]) break;
       }
@@ -707,12 +835,7 @@ function buildBU() {
           arrows: [{ from: [i, k], to: [i, j], cls: "taken" },
                    { from: [k, j], to: [i, j], cls: "taken" }],
           split: { i: i, j: j, k: k }, hotNode: key(i, j),
-          txt: "<code>" + rng(i, j) + "</code> splits at <b>k = " + k + "</b>: last multiplication " +
-               "<code>(" + Mname(i) + "\u2026" + Mname(k - 1) + ")\u00b7(" + Mname(k) + "\u2026" +
-               Mname(j - 1) + ")</code>, an " + r[i] + "\u00d7" + r[k] + " by " + r[k] + "\u00d7" +
-               c[j - 1] + " product costing <b>" + lastCost(i, k, j) + "</b>." +
-               (winners.length > 1 ? " <i>(k = " + winners.join(", ") + " all tie; the loop returns the " +
-                                     "smallest.)</i>" : ""),
+          txt: "<code>" + rng(i, j) + "</code> splits at <b>\\(k = " + WIKit.tex(k, 1) + "\\)</b>: last multiplication <code>(" + Mname(i) + "…" + Mname(k - 1) + ")·(" + Mname(k) + "…" + Mname(j - 1) + ")</code>, an " + (r[i]) + "×" + (r[k]) + " by " + (r[k]) + "×" + (c[j - 1]) + " product costing <b>" + lastCost(i, k, j) + "</b>." + ((winners.length > 1 ? " <i>(\\(k =\\) " + winners.join(", ") + " all tie; the loop returns the smallest.)</i>" : "")),
           hl: ["rec_min"], hlp: ["tb_k", "tb_q", "tb_test", "tb_ret"], trace: true });
     tb(i, k, depth + 1, p2);
     tb(k, j, depth + 1, p2);
@@ -769,8 +892,7 @@ function buildMemo() {
       if (stack.length === 1) { rootK = k; mkPhase("root k = " + k); }
       if (gran === 1) {
         add({ cell: [i, j], cells: cellsOf([[i, j]], "cur"), stack: stack.slice(), split: { i: i, j: j, k: k },
-              txt: "<code>" + rng(i, j) + "</code>, guess <b>k = " + k + "</b>: recurse on <code>" +
-                   rng(i, k) + "</code> and <code>" + rng(k, j) + "</code>.",
+              txt: "<code>" + rng(i, j) + "</code>, guess <b>\\(k = " + WIKit.tex(k, 1) + "\\)</b>: recurse on <code>" + rng(i, k) + "</code> and <code>" + rng(k, j) + "</code>.",
               hl: ["rec_min"], hlp: ["tm_k", "tm_ml", "tm_mr"] });
       }
       cached(i, k);
@@ -781,11 +903,7 @@ function buildMemo() {
             cells: Object.assign(cellsOf([[i, k], [k, j]], "read"), cellsOf([[i, j]], "cur")),
             arrows: [{ from: [i, k], to: [i, j], cls: "read" },
                      { from: [k, j], to: [i, j], cls: "read" }],
-            txt: "<code>" + rng(i, j) + "</code>, k = " + k + ": " +
-                 '<span class="rec">m\u2097 + m\u1d63 = ' + M[i][k] + " + " + M[k][j] + "</span> + " +
-                 '<span class="lastm">' + r[i] + "\u00b7" + r[k] + "\u00b7" + c[j - 1] + " = " +
-                 lastCost(i, k, j) + "</span> \u21d2 <code>m = " + q + "</code>; " +
-                 "best = <code>" + num(best) + "</code>.",
+            txt: "<code>" + rng(i, j) + "</code>, \\(k = " + WIKit.tex(k, 1) + "\\): <span class=\"rec\">\\(m_{l} + m_{r} = " + WIKit.tex(M[i][k], 1) + " + " + WIKit.tex(M[k][j], 1) + "\\)</span> + <span class=\"lastm\">" + (r[i]) + "·" + (r[k]) + "·" + (c[j - 1]) + " = " + lastCost(i, k, j) + "</span> ⇒ <code>m = " + q + "</code>; best = <code>" + num(best) + "</code>.",
             hl: ["rec_min"], hlp: ["tm_m", "tm_min"] });
     }
     add({ cell: [i, j], cells: cellsOf([[i, j]], "cur"), stack: stack.slice(),
@@ -796,10 +914,8 @@ function buildMemo() {
 
   cached(0, n);
   mkPhase("Result");
-  add({ txt: "Every subproblem was computed at most once: \u0398(n\u00b2) of them, each costing O(n) " +
-             "outside the recursion, so O(n\u00b3) in total \u2014 the same table the bottom-up loop " +
-             "produces, just reached depth-first.",
-        ans: "m[0][" + n + "] = " + M[0][n] + " multiplications",
+  add({ txt: "Every subproblem was computed at most once: \\(\\Theta(n^{2})\\) of them, each costing O(n) outside the recursion, so \\(O(n^{3})\\) in total — the same table the bottom-up loop produces, just reached depth-first.",
+        ans: "\\(m[0][" + WIKit.tex(n, 1) + "] = " + WIKit.tex(M[0][n], 1) + "\\) multiplications",
         hl: ["rec_head"], hlp: ["ct_ret"], stack: [] });
 }
 
@@ -881,8 +997,8 @@ function drawChain() {
     brk(lo, hi, "whole", rng(lo, hi));
   }
 
-  svg.innerHTML = out.join("");
-  el("chainMeta").textContent = "n = " + n + " · r = [" + r.join(",") + "] · c = [" + c.join(",") + "]";
+  WIKit.html(svg, out.join(""));
+  WIKit.html(el("chainMeta"), "\\(n = " + WIKit.tex(n, 1) + "\\) · \\(r =\\) [" + WIKit.esc(r.join(",")) + "] · \\(c =\\) [" + WIKit.esc(c.join(",")) + "]");
 }
 
 /* ---------- geometry: the table ------------------------------------------ */
@@ -964,8 +1080,8 @@ function drawTable() {
              '" y1="' + a1.y + '" x2="' + a2.x + '" y2="' + a2.y + '" marker-end="url(#mh-' + a.cls + ')"/>');
   });
 
-  svg.innerHTML = out.join("");
-  el("tabMeta").textContent = "0 \u2264 i \u2264 j \u2264 " + n + " · m[0][" + n + "] = " + M[0][n];
+  WIKit.html(svg, out.join(""));
+  WIKit.html(el("tabMeta"), "\\(0 \\le i \\le j \\le " + WIKit.tex(n, 1) + "\\) · \\(m[0][" + WIKit.tex(n, 1) + "] = " + WIKit.tex(M[0][n], 1) + "\\)");
 }
 
 /* ---------- geometry: the evaluation tree -------------------------------- */
@@ -984,10 +1100,10 @@ function drawTree() {
   if (!nodes.length) {
     svg.setAttribute("width", W); svg.setAttribute("height", 46);
     svg.setAttribute("viewBox", "0 0 " + W + " 46");
-    svg.innerHTML = '<text class="hdrname" x="' + pad + '" y="28">' +
+    WIKit.html(svg, '<text class="hdrname" x="' + pad + '" y="28">' +
       (mode === "bu" ? "the tree is built during the backtrace"
                      : "click a cell for its optimal tree, or pick a row in \u201call parenthesizations\u201d") +
-      "</text>";
+      "</text>");
     el("treeMeta").textContent = "";
     return;
   }
@@ -1054,7 +1170,7 @@ function drawTree() {
              '" y="' + (y - b.h / 2 - 3) + '" width="' + hw + '" height="' + (b.h + 36) + '"/>');
   });
 
-  svg.innerHTML = out.join("");
+  WIKit.html(svg, out.join(""));
   const inner = nodes.filter(x => !x.leaf);
   const tot = inner.reduce((a, x) => a + lastCost(x.i, x.k, x.j), 0);
   el("treeMeta").textContent = inner.length + " multiplications \u00b7 " + tot + " total" +
@@ -1068,20 +1184,20 @@ function renderTerm() {
   const nodes = preview ? preview.nodes : (st.nodes || null);
   const box = el("termBox");
   if (!nodes) {
-    box.innerHTML = '<div class="placeholder">' +
+    WIKit.html(box, '<div class="placeholder">' +
       (mode === "memo"
         ? "This mode computes the cost only. Click any cell of the table for the optimal parenthesization " +
           "of that range \u2014 or run the other mode, where the backtrace derives it."
-        : "Built during the backtrace, from the top down.") + "</div>";
+        : "Built during the backtrace, from the top down.") + "</div>");
     el("termMeta").textContent = "";
     return;
   }
   const ti = preview ? preview.i : (traceFrom ? traceFrom[0] : 0);
   const tj = preview ? preview.j : (traceFrom ? traceFrom[1] : n);
   const done = nodes.filter(x => !x.leaf).length === (tj - ti - 1);
-  box.innerHTML = '<div class="' + (done ? "clickterm" : "") + '" id="termClick" ' +
+  WIKit.html(box, '<div class="' + (done ? "clickterm" : "") + '" id="termClick" ' +
                   (done ? 'title="draw this as the evaluation tree"' : "") + ">" +
-                  termHTML(ti, tj, nodes, st.hotNode) + "</div>";
+                  termHTML(ti, tj, nodes, st.hotNode) + "</div>");
   if (done) el("termClick").addEventListener("click", () => {
     preview = { nodes: nodes.slice(), i: ti, j: tj }; allSel = -1;
     drawTree(); renderTerm();
@@ -1096,11 +1212,11 @@ function renderStack() {
   el("stackBox").style.display = mode === "memo" ? "" : "none";
   if (mode !== "memo") return;
   const s = st.stack || [];
-  if (!s.length) { el("stackBody").innerHTML = '<div class="placeholder">empty</div>';
+  if (!s.length) { WIKit.html(el("stackBody"), '<div class="placeholder">empty</div>');
                    el("stackMeta").textContent = ""; return; }
-  el("stackBody").innerHTML = '<ul class="stack">' + s.map((x, d) =>
+  WIKit.html(el("stackBody"), '<ul class="stack">' + s.map((x, d) =>
     '<li class="' + (d === s.length - 1 ? "top" : "") + '">' + "  ".repeat(d) +
-    rng(x[0], x[1]) + '<span class="sz">  ' + (x[1] - x[0]) + " matrices</span></li>").join("") + "</ul>";
+    rng(x[0], x[1]) + '<span class="sz">  ' + (x[1] - x[0]) + " matrices</span></li>").join("") + "</ul>");
   el("stackMeta").textContent = "depth " + s.length;
 }
 
@@ -1109,88 +1225,103 @@ function renderStack() {
 const K = s => '<span class="kw">' + s + "</span>";
 const C = s => '<span class="cm">' + s + "</span>";
 
-const REC = [
-  { k: "rec_head", t: "m(i,j) =" },
-  { k: "rec_base", t: "    0                                                        if j\u2212i \u2264 1" },
-  { k: "rec_min",  t: "    min { m(i,k) + m(k,j) + r[i]\u00b7r[k]\u00b7c[j\u22121] : k \u2208 [i+1..j) }     otherwise" }
-];
+const REC_TEX = "\\[ \\class{rk rk-rec_head}{m(i,j)} = \\left\\{ \\begin{array}{ll} \\class{rk rk-rec_base}{0} & \\class{rk rk-rec_base}{\\text{if } j-i \\le 1} \\\\ \\class{rk rk-rec_min}{\\min \\{\\, m(i,k) + m(k,j) + r[i] \\cdot r[k] \\cdot c[j-1] : k \\in [i+1..j) \\,\\}} & \\class{rk rk-rec_min}{\\text{otherwise}} \\end{array} \\right. \\]";
 const BU = [
-  { k: "bu_head", t: K("procedure") + " totalMultsBottomUp(r[0..n), c[0..n)):" },
-  { k: "bu_init", t: "    m[0..n][0..n] := 0 " + C("// initialize to 0") },
-  { k: "bu_l",    t: "    " + K("for") + " \u2113 = 2,3,\u2026,n " + C("// iterate over subproblems \u2026") },
-  { k: "bu_i",    t: "        " + K("for") + " i = 0,1\u2026,n\u2212\u2113 " + C("// \u2026 in topological order") },
-  { k: "bu_j",    t: "            j := i+\u2113" },
-  { k: "bu_inf",  t: "            m[i][j] := +\u221e" },
-  { k: "bu_k",    t: "            " + K("for") + " k := i+1,\u2026,j\u22121" },
-  { k: "bu_q",    t: "                q := m[i][k] + m[k][j] + r[i]\u00b7r[k]\u00b7c[j\u22121]" },
-  { k: "bu_min",  t: "                m[i][j] := min{m[i][j], q}" },
-  { k: "bu_ret",  t: "    " + K("return") + " m[0..n][0..n]" }
+  { k: "bu_head", t: "**procedure** totalMultsBottomUp($r[0..n)$, $c[0..n)$):" },
+  { k: "bu_init", t: "    $m[0..n][0..n] \\mathrel{:=} 0$ // initialize to 0" },
+  { k: "bu_l",    t: "    **for** $\\ell= 2,3,\\ldots,n$ // iterate over subproblems …" },
+  { k: "bu_i",    t: "        **for** $i = 0,1\\ldots,n-\\ell$ // … in topological order" },
+  { k: "bu_j",    t: "            $j \\mathrel{:=} i+\\ell$" },
+  { k: "bu_inf",  t: "            $m[i][j] \\mathrel{:=} +\\infty$" },
+  { k: "bu_k",    t: "            **for** $k \\mathrel{:=} i+1,\\ldots,j-1$" },
+  { k: "bu_q",    t: "                $q \\mathrel{:=} m[i][k] + m[k][j] + r[i]\\cdot r[k]\\cdot c[j-1]$" },
+  { k: "bu_min",  t: "                $m[i][j] \\mathrel{:=} \\min \\{m[i][j], q\\}$" },
+  { k: "bu_ret",  t: "    **return** $m[0..n][0..n]$" }
 ];
 const TB = [
-  { k: "tb_head", t: K("procedure") + " matrixChainMult(r[0..n), c[0..n)):" },
-  { k: "tb_head", t: "    m[0..n][0..n] := totalMultsBottomUp(r[0..n), c[0..n))" },
-  { k: "tb_call", t: "    " + K("return") + " traceback([0..n))" },
+  { k: "tb_head", t: "**procedure** matrixChainMult($r[0..n)$, $c[0..n)$):" },
+  { k: "tb_head", t: "    $m[0..n][0..n] \\mathrel{:=}$ totalMultsBottomUp($r[0..n)$, $c[0..n)$)" },
+  { k: "tb_call", t: "    **return** traceback($[0..n)$)" },
   { k: "tb_sep",  t: "" },
-  { k: "tb_if",   t: K("procedure") + " traceback([i..j)):" },
-  { k: "tb_if",   t: "    " + K("if") + " j\u2212i = 1" },
-  { k: "tb_leaf", t: "        " + K("return") + " M\u1d62" },
-  { k: "tb_else", t: "    " + K("else") },
-  { k: "tb_k",    t: "        " + K("for") + " k := i+1,\u2026,j\u22121" },
-  { k: "tb_q",    t: "            q := m[i][k] + m[k][j] + r[i]\u00b7r[k]\u00b7c[j\u22121]" },
-  { k: "tb_test", t: "            " + K("if") + " m[i][j] = q" },
-  { k: "tb_ret",  t: "                " + K("return") + " (traceback([i..k)))\u00b7(traceback([k..j)))" }
+  { k: "tb_if",   t: "**procedure** traceback($[i..j)$):" },
+  { k: "tb_if",   t: "    **if** $j-i = 1$" },
+  { k: "tb_leaf", t: "        **return** $M_{i}$" },
+  { k: "tb_else", t: "    **else**" },
+  { k: "tb_k",    t: "        **for** $k \\mathrel{:=} i+1,\\ldots,j-1$" },
+  { k: "tb_q",    t: "            $q \\mathrel{:=} m[i][k] + m[k][j] + r[i]\\cdot r[k]\\cdot c[j-1]$" },
+  { k: "tb_test", t: "            **if** $m[i][j] = q$" },
+  { k: "tb_ret",  t: "                **return** $($traceback($[i..k)$)$)\\cdot($traceback($[k..j)$)$)$" }
 ];
 const TM = [
-  { k: "tm_head", t: K("procedure") + " totalMults(r[i..j), c[i..j)):" },
-  { k: "tm_if",   t: "    " + K("if") + " j\u2212i \u2264 1" },
-  { k: "tm_ret0", t: "        " + K("return") + " 0" },
-  { k: "tm_else", t: "    " + K("else") },
-  { k: "tm_best", t: "        best := +\u221e" },
-  { k: "tm_k",    t: "        " + K("for") + " k := i+1,\u2026,j\u22121" },
-  { k: "tm_ml",   t: "            m\u2097 := cachedTotalMults(r[i..k), c[i..k))" },
-  { k: "tm_mr",   t: "            m\u1d63 := cachedTotalMults(r[k..j), c[k..j))" },
-  { k: "tm_m",    t: "            m := m\u2097 + m\u1d63 + r[i]\u00b7r[k]\u00b7c[j\u22121]" },
-  { k: "tm_min",  t: "            best := min{best, m}" },
-  { k: "tm_end",  t: "        " + K("end for") },
-  { k: "tm_ret",  t: "        " + K("return") + " best" }
+  { k: "tm_head", t: "**procedure** totalMults($r[i..j)$, $c[i..j)$):" },
+  { k: "tm_if",   t: "    **if** $j-i \\le 1$" },
+  { k: "tm_ret0", t: "        **return** $0$" },
+  { k: "tm_else", t: "    **else**" },
+  { k: "tm_best", t: "        $\\mathit{best} \\mathrel{:=} +\\infty$" },
+  { k: "tm_k",    t: "        **for** $k \\mathrel{:=} i+1,\\ldots,j-1$" },
+  { k: "tm_ml",   t: "            $m_{l} \\mathrel{:=}$ cachedTotalMults($r[i..k)$, $c[i..k)$)" },
+  { k: "tm_mr",   t: "            $m_{r} \\mathrel{:=}$ cachedTotalMults($r[k..j)$, $c[k..j)$)" },
+  { k: "tm_m",    t: "            $m \\mathrel{:=} m_{l} + m_{r} + r[i]\\cdot r[k]\\cdot c[j-1]$" },
+  { k: "tm_min",  t: "            $\\mathit{best} \\mathrel{:=} \\min \\{\\mathit{best}, m\\}$" },
+  { k: "tm_end",  t: "        **end for**" },
+  { k: "tm_ret",  t: "        **return** $\\mathit{best}$" }
 ];
 const CT = [
-  { k: "ct_head", t: K("procedure") + " cachedTotalMults(r[i..j), c[i..j)):" },
-  { k: "ct_cmt",  t: "    " + C("// m[0..n][0..n] initialized to NULL at start") },
-  { k: "ct_if",   t: "    " + K("if") + " m[i][j] = NULL" },
-  { k: "ct_set",  t: "        m[i][j] := totalMults(r[i..j), c[i..j))" },
-  { k: "ct_ret",  t: "    " + K("return") + " m[i][j]" }
+  { k: "ct_head", t: "**procedure** cachedTotalMults($r[i..j)$, $c[i..j)$):" },
+  { k: "ct_cmt",  t: "    // $m[0..n][0..n]$ initialized to NULL at start" },
+  { k: "ct_if",   t: "    **if** $m[i][j] =$ `NULL`" },
+  { k: "ct_set",  t: "        $m[i][j] \\mathrel{:=}$ totalMults($r[i..j)$, $c[i..j)$)" },
+  { k: "ct_ret",  t: "    **return** $m[i][j]$" }
 ];
+
+/* ---------- code panel: built once per mode by the kit (README, "Code panels"); a step only moves the highlight */
+const CODEP = { key: null, rec: null, blocks: {} };
+function codeBuild(key, rec, blocks, box) {
+  if (CODEP.key === key) return false;
+  CODEP.key = key; CODEP.blocks = {};
+  const body = box || el("codeBody"); WIKit.html(body, "");
+  const lab = t => { const d = document.createElement("div"); d.className = "sublabel"; d.textContent = t; return d; };
+  CODEP.rec = null;
+  if (rec) {
+    body.appendChild(lab(rec.label));
+    CODEP.rec = document.createElement("div"); CODEP.rec.className = "wi-rec"; body.appendChild(CODEP.rec);
+    WIKit.html(CODEP.rec, rec.html);
+  }
+  blocks.forEach(b => {
+    const wrap = document.createElement("div");
+    if (b.label) wrap.appendChild(lab(b.label));
+    const code = document.createElement("div"); wrap.appendChild(code);
+    const els = WIKit.code(code, b.lines.map(l => l.t), { kw: [], start: b.start || 1, nonum: b.numbered === false ? true : [],
+                                                          hide: b.hideEmpty ? b.lines.map((l, i) => l.t === "" ? i + 1 : 0).filter(Boolean) : [] });
+    CODEP.blocks[b.name] = { wrap, lines: els.map((d, i) => ({ d, k: b.lines[i].k })) };
+    (b.into || body).appendChild(wrap);
+  });
+  return true;
+}
+function codeMark(recKeys, show, lineKeys) {
+  if (CODEP.rec) WIKit.mark(CODEP.rec, [...recKeys]);
+  for (const n in CODEP.blocks) {
+    const b = CODEP.blocks[n];
+    b.wrap.hidden = show.indexOf(n) < 0;
+    b.lines.forEach(({ d, k }) => d.classList.toggle("cur", lineKeys.has(k)));
+  }
+}
 
 function renderCode() {
   const st = steps[cur] || {};
-  const hl = new Set(st.hl || []), hlp = new Set(st.hlp || []);
-  const block = (label, lines, numbered, act, start) => {
-    const o = ['<div class="sublabel">' + label + "</div>"];
-    lines.forEach((l, k) => {
-      o.push('<div class="cline' + (act.has(l.k) ? " on" : "") + '">' +
-             (numbered && l.t !== "" ? '<span class="ln">' + (start + k) + "</span>" : '<span class="ln"></span>') +
-             "<span>" + l.t + "</span></div>");
-    });
-    return o.join("");
-  };
-  el("codeBody").innerHTML =
-    block("Step 3 \u00b7 recurrence", REC, false, hl, 1) +
-    (mode === "memo"
-      ? block("Step 4 \u00b7 memoization", TM, true, hlp, 1) + block("", CT, true, hlp, TM.length + 1)
-      : (st.trace ? block("Step 6 \u00b7 backtracing", TB, true, hlp, 1)
-                  : block("Step 5 \u00b7 table filling", BU, true, hlp, 1)));
-  el("codeNote").innerHTML = mode === "memo"
-    ? "Each subproblem is solved at most once, so the cost is (number of subproblems) \u00d7 (work per " +
-      "subproblem) = \u0398(n\u00b2) \u00b7 O(n) = O(n\u00b3). Without the cache the same recursion would " +
-      "explore one branch per parenthesization \u2014 exponentially many."
+  codeBuild("all", { label: "Step 3 \u00b7 recurrence", html: REC_TEX }, [
+    { name: "tm", label: "Step 4 \u00b7 memoization", lines: TM, hideEmpty: true },
+    { name: "ct", label: "", lines: CT, start: TM.length + 1, hideEmpty: true },
+    { name: "tb", label: "Step 6 \u00b7 backtracing", lines: TB, hideEmpty: true },
+    { name: "bu", label: "Step 5 \u00b7 table filling", lines: BU, hideEmpty: true }]);
+  codeMark(new Set(st.hl || []), mode === "memo" ? ["tm", "ct"] : st.trace ? ["tb"] : ["bu"], new Set(st.hlp || []));
+  WIKit.html(el("codeNote"), mode === "memo"
+    ? "Each subproblem is solved at most once, so the cost is (number of subproblems) × (work per subproblem) \\(= \\Theta(n^{2})\\) · \\(O(n) = O(n^{3})\\). Without the cache the same recursion would explore one branch per parenthesization — exponentially many."
     : st.trace
-    ? "<code>traceback</code> re-derives the split instead of storing it: it recomputes <code>q</code> for " +
-      "each <i>k</i> until it matches <code>m[i][j]</code>. Remembering the best <i>k</i> during step 5 " +
-      "would save that second pass \u2014 at the price of a second table."
+    ? "<code>traceback</code> re-derives the split instead of storing it: it recomputes <code>q</code> for each \\(k\\) until it matches <code>m[i][j]</code>. Remembering the best \\(k\\) during step 5 would save that second pass — at the price of a second table."
     : "The loop order is the topological order of the subproblem DAG: by increasing length " +
       "<code>\u2113 = j\u2212i</code>. When cell (i,j) is reached, <code>m[i][k]</code> and " +
-      "<code>m[k][j]</code> are shorter ranges, so they are already final.";
+      "<code>m[k][j]</code> are shorter ranges, so they are already final.");
 }
 
 /* ---------- all parenthesizations ---------------------------------------- */
@@ -1229,10 +1360,7 @@ function renderAll() {
   const body = el("allBody");
   const catalan = (function (mm) { let x = 1; for (let t = 0; t < mm; t++) x = x * 2 * (2 * t + 1) / (t + 2); return Math.round(x); })(n - 1);
   if (n > 8) {
-    body.innerHTML = '<div class="hint">A chain of ' + n + " matrices has C<sub>" + (n - 1) + "</sub> = " +
-      catalan.toLocaleString("en-US") + " parenthesizations \u2014 too many to list. " +
-      "C<sub>m</sub> ~ 4<sup>m</sup>/(\u221a\u03c0 m<sup>3/2</sup>), which is why brute force is hopeless " +
-      "and the O(n\u00b3) table is not.</div>";
+    WIKit.html(body, "<div class=\"hint\">A chain of " + n + " matrices has \\(C_{" + WIKit.tex(n - 1, 1) + "} =\\) " + catalan.toLocaleString("en-US") + " parenthesizations — too many to list. \\(C_{m}\\) ~ \\(4^{m}/(\\sqrt\\pi m^{3/2})\\), which is why brute force is hopeless and the \\(O(n^{3})\\) table is not.</div>");
     return;
   }
   allTrees = enumerate(0, n);
@@ -1254,18 +1382,10 @@ function renderAll() {
       '%"></span></span></td></tr>';
   });
   const grdRow = allTrees.find(t => stripOuter(termPlain(0, n, t.nodes)) === grd);
-  body.innerHTML =
-    '<div class="hint" style="margin:6px 0 10px">A parenthesization is a binary tree with ' + n +
-    " leaves, and there are C<sub>" + (n - 1) + "</sub> = " + catalan +
-    " of them. Click a row to draw its tree above. The bars are relative to the worst order, " +
-    "so the spread is the whole point: here the best is " +
-    (best > 0 ? (worst / best).toFixed(1) + "\u00d7 cheaper than the worst" : "free") +
-    (grdRow && grdRow.cost !== best
+  WIKit.html(body, "<div class=\"hint\" style=\"margin:6px 0 10px\">A parenthesization is a binary tree with " + n + " leaves, and there are \\(C_{" + WIKit.tex(n - 1, 1) + "} = " + WIKit.tex(catalan, 1) + "\\) of them. Click a row to draw its tree above. The bars are relative to the worst order, so the spread is the whole point: here the best is " + ((best > 0 ? (worst / best).toFixed(1) + "\u00d7 cheaper than the worst" : "free")) + ((grdRow && grdRow.cost !== best
       ? ", and <b>greedy</b> (always do the cheapest available product next) lands at " +
         grdRow.cost.toLocaleString("en-US") + "."
-      : ".") + "</div>" +
-    '<table class="alltab"><tr><th>Parenthesization</th><th>Cost (integer multiplications)</th>' +
-    '<th class="num">Total</th><th></th></tr>' + rows.join("") + "</table>";
+      : ".")) + "</div><table class=\"alltab\"><tr><th>Parenthesization</th><th>Cost (integer multiplications)</th><th class=\"num\">Total</th><th></th></tr>" + rows.join("") + "</table>");
   [].forEach.call(body.querySelectorAll("tr[data-idx]"), tr => {
     tr.addEventListener("click", () => {
       allSel = Number(tr.dataset.idx);
@@ -1279,15 +1399,15 @@ function renderAll() {
 
 function renderPhases() {
   const bar = el("phaseBar");
-  bar.innerHTML = "";
+  WIKit.html(bar, "");
   phases.forEach(p => {
     const span = p.to - p.from + 1;
     const pct = cur > p.to ? 100 : cur < p.from ? 0 : ((cur - p.from + 1) / span) * 100;
     const b = document.createElement("button");
     b.className = "phasebtn" + (cur >= p.from && cur <= p.to ? " on" : (cur > p.to ? " past" : ""));
     b.style.flexGrow = String(Math.max(1, span));
-    b.innerHTML = '<span class="fill' + (pct === 0 ? " empty" : "") + '" style="width:' + pct.toFixed(2) +
-                  '%"></span><span class="lab">' + esc(p.name) + "</span>";
+    WIKit.html(b, '<span class="fill' + (pct === 0 ? " empty" : "") + '" style="width:' + pct.toFixed(2) +
+                  '%"></span><span class="lab">' + esc(p.name) + "</span>");
     b.title = p.name + " \u2014 steps " + (p.from + 1) + "\u2013" + (p.to + 1);
     b.addEventListener("click", () => { stopPlay(); cur = p.from; render(); });
     bar.appendChild(b);
@@ -1299,7 +1419,7 @@ function render() {
   if (st.nodes || st.trace) { allSel = -1; preview = null; }
   drawChain(); drawTable(); drawTree(); renderTerm(); renderStack(); renderPhases();
   if (window.innerWidth > 760) renderCode();
-  el("statusBox").innerHTML = (st.txt || "") + (st.ans ? '<b class="ans">' + st.ans + "</b>" : "");
+  WIKit.html(el("statusBox"), (st.txt || "") + (st.ans ? '<b class="ans">' + st.ans + "</b>" : ""));
   el("phaseName").textContent = phases[st.ph] ? phases[st.ph].name : "";
   el("scrubber").max = String(Math.max(0, steps.length - 1));
   el("scrubber").value = String(cur);
@@ -1308,12 +1428,12 @@ function render() {
   el("stepBtn").disabled = cur >= steps.length - 1;
   const whole = !traceFrom || (traceFrom[0] === 0 && traceFrom[1] === n);
   el("wholeBtn").style.display = (whole || mode !== "bu") ? "none" : "";
-  el("traceNote").innerHTML = mode !== "bu"
+  WIKit.html(el("traceNote"), mode !== "bu"
     ? "Top-down with a cache; the table fills in DFS order."
     : whole
     ? "Backtracing from <b>" + rng(0, n) + "</b> \u2014 the whole chain."
     : "Backtracing from <b>" + rng(traceFrom[0], traceFrom[1]) + "</b>: the best order for <code>" +
-      Mname(traceFrom[0]) + "\u2026" + Mname(traceFrom[1] - 1) + "</code> alone.";
+      Mname(traceFrom[0]) + "\u2026" + Mname(traceFrom[1] - 1) + "</code> alone.");
 }
 
 const PLAY = "\u25B6\uFE0E", PAUSE = "\u23F8\uFE0E";
@@ -1333,10 +1453,7 @@ function togglePlay() {
 
 function tipCell(i, j) {
   if (j < i) return null;
-  let h = '<span class="tt-h">m[' + i + "][" + j + "] = " + M[i][j] + "</span><br>" +
-          "range <code>" + rng(i, j) + "</code>: " +
-          (j - i === 0 ? "empty product" : Mname(i) + (j - i > 1 ? "\u2026" + Mname(j - 1) : "")) +
-          "<br>result is " + (j > i ? r[i] + "\u00d7" + c[j - 1] : "\u2014");
+  let h = "<span class=\"tt-h\">\\(m[" + WIKit.tex(i, 1) + "][" + WIKit.tex(j, 1) + "] = " + WIKit.tex(M[i][j], 1) + "\\)</span><br>range <code>" + rng(i, j) + "</code>: " + ((j - i === 0 ? "empty product" : Mname(i) + (j - i > 1 ? "\u2026" + Mname(j - 1) : ""))) + "<br>result is " + ((j > i ? r[i] + "\u00d7" + c[j - 1] : "\u2014"));
   if (j - i > 1) {
     h += "<br>best k: " + bestKs(i, j).join(", ") +
          '<br><span class="tt-s">' + stripOuter(termPlain(i, j, optNodes(i, j))) + "</span>";
@@ -1361,14 +1478,14 @@ function moveTip(ev) {
 function hideTip() { el("tooltip").style.display = "none"; }
 function showTip(ev, html) {
   if (!html) { hideTip(); return; }
-  const t = el("tooltip"); t.innerHTML = html; t.style.display = "block"; moveTip(ev);
+  const t = el("tooltip"); WIKit.html(t, html); t.style.display = "block"; moveTip(ev);
 }
 
 /* ---------- input --------------------------------------------------------- */
 
 function fillPresets() {
   const s = el("presetSel");
-  s.innerHTML = "";
+  WIKit.html(s, "");
   Object.keys(PRESETS).forEach(k => {
     const o = document.createElement("option");
     o.value = k; o.textContent = PRESETS[k].name; s.appendChild(o);
@@ -1390,8 +1507,7 @@ function setChain(rr, cc) {
   if (rr.some(x => !(x > 0)) || cc.some(x => !(x > 0))) { err.textContent = "All dimensions must be positive."; return false; }
   for (let i = 0; i + 1 < rr.length; i++)
     if (rr[i + 1] !== cc[i]) {
-      err.innerHTML = "r[" + (i + 1) + "] = " + rr[i + 1] + " must equal c[" + i + "] = " + cc[i] +
-                      " \u2014 otherwise " + Mname(i) + "\u00b7" + Mname(i + 1) + " is undefined.";
+      WIKit.html(err, "\\(r[" + WIKit.tex(i + 1, 1) + "] = " + WIKit.tex(rr[i + 1], 1) + "\\) must equal \\(c[" + WIKit.tex(i, 1) + "] = " + WIKit.tex(cc[i], 1) + "\\) — otherwise " + Mname(i) + "·" + Mname(i + 1) + " is undefined.");
       return false;
     }
   err.textContent = "";
@@ -1543,6 +1659,51 @@ function init() {
 }
 
 document.addEventListener("DOMContentLoaded", init);
+</script>
+
+<!-- animation kit, settings of this page (_tools/README-animation-kit.md) -->
+<script>
+window.WI_KIT_CONFIG = {
+  "bar": {"scrub": "#scrubber", "bar": "#phaseBar", "count": "#stepNo"},
+  "split": {"v": [{"box": ".stage", "minWidth": 1083}]},
+  "url": {
+    "fields": [
+      {"k": "mode", "sel": "#modeSeg button", "group": true},
+      {"k": "ex", "sel": "#presetSel"},
+      {"k": "R", "sel": "#inR"},
+      {"k": "C", "sel": "#inC"},
+      {"k": "detail", "sel": "#granSeg button", "group": true}
+    ],
+    "apply": "#applyBtn"
+  },
+  "steady": {"prerun": true}
+};
+</script>
+
+
+</main>
+</div>
+<script>
+/* the frame: shadow tree where the browser did not build it; the site's mobile menu; the way back */
+(function () {
+  var h = document.getElementById('wi-frame'), t = h && h.querySelector('template[shadowrootmode]');
+  if (t && !h.shadowRoot) { try { h.attachShadow({ mode: 'open' }).appendChild(t.content); t.remove(); } catch (e) {} }
+  var r = h && h.shadowRoot, btn = r && r.getElementById('menu-toggle');
+  if (btn) {
+    var nav = btn.parentNode, setOpen = function (open) { nav.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+    btn.addEventListener('click', function (e) { e.stopPropagation(); setOpen(!nav.classList.contains('is-open')); });
+    document.addEventListener('click', function () { if (nav.classList.contains('is-open')) setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+  }
+  /* several units use this page: show the one the visitor came from */
+  var us = document.querySelectorAll('.wi-way-unit'), from = '';
+  try { from = new URL(document.referrer).pathname.replace(/(index)?(\.html)?$/, ''); } catch (e) {}
+  if (us.length > 1) {
+    var hit = null; us.forEach(function (a) { if (from && a.getAttribute('data-unit').replace(/(\.html)?$/, '') === from) hit = a; });
+    us.forEach(function (a) { if (hit ? a !== hit : true) a.classList.add('wi-way-more'); });
+    if (!hit) document.querySelector('.wi-way').classList.add('wi-way-list');
+  }
+})();
 </script>
 </body>
 </html>

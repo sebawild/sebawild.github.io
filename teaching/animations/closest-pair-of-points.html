@@ -1,26 +1,23 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en" data-wi-frame="site">
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Closest pair of points · divide &amp;amp; conquer, step by step</title>
+<link rel="canonical" href="https://www.wild-inter.net/teaching/animations/closest-pair-of-points">
 <link rel="stylesheet" href="/fonts/pagella/stylesheet.css">
 <link rel="stylesheet" href="/fonts/epigrafica/stylesheet.css">
 <link rel="stylesheet" href="/css/animations.css">
+<link rel="stylesheet" href="/assets/animations/frame.css">
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Closest pair of points · divide &amp; conquer, step by step</title>
+<script>
+  /* MathJax (see /assets/mathjax/wi-mathjax.js); no speech/braille enrichment: it makes typesetting much slower */
+  window.MathJax = {
+    options: { enableEnrichment: false, enableSpeech: false, enableBraille: false, enableExplorer: false,
+               menuOptions: { settings: { enrich: false, speech: false, braille: false } } }
+  };
+</script>
 <style>
   :root {
-    --wi-bg:#f5ebd9; --wi-panel:#faf6ed; --wi-panel-2:#fcf9f3; --wi-controls:#ecddc5;
-    --wi-border:#b9a793; --wi-border-soft:#d4c5b4; --wi-border-strong:#8d897c;
-    --wi-ink:#46433a; --wi-ink-strong:#38362e; --wi-ink-soft:#6b675c; --wi-ink-faint:#8b8779;
-    --wi-accent:#902015; --wi-accent-dark:#6d180f; --wi-accent-soft:#c28577; --wi-link:#821d13;
-    --wi-active:#cc2f22; --wi-examine:#b07d18; --wi-queue:#2a6a63; --wi-relax:#4a7c3f;
-    --wi-inert:#b6b1a1;
-    --wi-font-body:texgyrepagella, Palatino, "Palatino Linotype", "Palatino LT STD", "URWPalladioL", "URW Palladio L", serif;
-    --wi-font-head:epigrafica, Optima, "URWClassicoT", "URW Classico", "URW Classico T", sans-serif;
-    --wi-font-mono:ui-monospace, Menlo, Consolas, monospace;
-    --wi-radius:4px; --wi-radius-lg:5px;
-
     /* page-specific roles */
     --c-x:#2a6a63;   --c-x-fill:#d9e7e4;       /* left half                 */
     --c-y:#b07d18;   --c-y-fill:#f2e6ca;       /* right half                */
@@ -30,7 +27,7 @@
     --c-in:#8d897c;
   }
   * { box-sizing:border-box; }
-  body { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
+  main.wi-anim { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
          font-size:19px; line-height:1.5; margin:0; padding:20px 26px 48px; }
   h1,h2,h3,.sim-title,.wi-caption { font-family:var(--wi-font-head); letter-spacing:.05em; }
   h1 { font-size:1.55rem; color:var(--wi-accent); margin:0; }
@@ -158,13 +155,6 @@
   /* --- pseudocode --- */
   .codebody { background:var(--wi-panel-2); border:1px solid var(--wi-border-soft); border-radius:var(--wi-radius);
               padding:6px 0; overflow-x:auto; }
-  .cline { display:flex; gap:9px; padding:1px 9px; font-family:var(--wi-font-mono); font-size:.72rem;
-           line-height:1.55; color:var(--wi-ink-strong); border-left:3px solid transparent; white-space:pre; }
-  .cline .ln { color:var(--wi-ink-faint); min-width:1.4em; text-align:right; user-select:none; }
-  .cline.on { background:#f6e6df; border-left-color:var(--wi-active); }
-  .cline.callsite { background:#e6eeea; border-left-color:var(--wi-queue); }
-  .cline .kw { color:var(--wi-accent); }
-  .cline .cm { color:var(--wi-ink-faint); font-style:italic; }
   .codehd { font-family:var(--wi-font-head); font-size:.7rem; letter-spacing:.09em; text-transform:uppercase;
             color:var(--wi-ink-faint); margin:0 0 5px; }
 
@@ -211,7 +201,7 @@
   .tooltip .tt-h { font-family:var(--wi-font-head); letter-spacing:.04em; color:var(--wi-accent); }
 
   @media (max-width:760px) {
-    body { padding:16px 12px 40px; font-size:17px; }
+    main.wi-anim { padding:16px 12px 40px; font-size:17px; }
     .titlebar { flex-direction:column; align-items:flex-start; gap:8px; }
     h1 { font-size:1.3rem; }
     .controls { gap:8px 12px; padding:10px 12px; }
@@ -251,31 +241,189 @@
   @media (prefers-reduced-motion:reduce) {
     * { animation-duration:.001ms !important; transition-duration:.001ms !important; }
   }
+  .wi-code > .l.callsite { background:#eef0e4; border-left-color:var(--wi-queue); }
 </style>
-<style>
-/* wild-inter.net: re-assert the site type stack over the page's own styles */
-h1, h2, h3, h4, h5, h6, .sim-title, .wi-caption {
-  font-family: var(--wi-font-head);
-  letter-spacing: .05em;
-}
-h1, h2, h3 { color: var(--wi-accent); }
-body { font-family: var(--wi-font-body); }
-</style>
+
+<script src="/assets/mathjax/wi-mathjax.js" data-output="chtml"></script>
+<script defer src="/assets/mathjax/v4/tex-chtml.js"></script>
 <script data-goatcounter="https://wild-inter-net.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<!-- the shared layer of the animation pages: last in <head>, after the page's own styles -->
+<link rel="stylesheet" href="/assets/animations/kit.css">
+<script src="/assets/animations/kit.js"></script>
 </head>
 <body>
+<div id="wi-frame">
+<template shadowrootmode="open">
+<link rel="stylesheet" href="/fonts/fontawesome/fontawesome-all.min.css">
+<link rel="stylesheet" href="/css/main.css">
+<style>
+  :host { display:block; }
+  :host([data-bare]) .wi-site { display:none; }
+  /* the site's header and footer exactly as on every other page of the site (the 800 px column, centered):
+     the logo and the menu stay where they are when a visitor comes from a unit page; only the stage is wide */
+  .wi-site-bottom { margin-top:36px; }
+</style>
+<div class="wi-site wi-site-top js"><header class="site-header">
 
-<div class="wi-topbar">
-  <a class="wi-home" href="https://www.wild-inter.net/">wild-inter.net</a>
+  <div class="wrapper"><a class="site-title" href="/">
+      <img class="site-mark" src="/assets/two-pivots.svg"
+           alt="" width="100" height="100" aria-hidden="true">
+      <span class="site-wordmark">
+        <span class="site-name">Sebastian Wild</span>
+        <span class="site-tagline">Algorithms Group &middot; Universität Marburg</span>
+      </span>
+    </a>
+
+    <nav class="site-nav" aria-label="Main">
+
+      <button type="button" class="menu-icon" id="menu-toggle"
+              aria-expanded="false" aria-controls="site-nav-menu">
+        <svg viewBox="0 0 18 15" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.031C17.335,0,18,0.665,18,1.484L18,1.484z"/>
+          <path fill="currentColor" d="M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0c0-0.82,0.665-1.484,1.484-1.484 h15.031C17.335,6.031,18,6.696,18,7.516L18,7.516z"/>
+          <path fill="currentColor" d="M18,13.516C18,14.335,17.335,15,16.516,15H1.484C0.665,15,0,14.335,0,13.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.031C17.335,12.031,18,12.696,18,13.516L18,13.516z"/>
+        </svg>
+        <span class="visually-hidden">Menu</span>
+      </button>
+
+      <div class="trigger" id="site-nav-menu">
+          <a class="page-link" href="/research/"
+             >Research</a>
+          <a class="page-link" href="/teaching/"
+             >Teaching</a>
+          <a class="page-link" href="/posts/"
+             >Blog</a>
+          <a class="page-link" href="/about/"
+             >About</a>
+      </div>
+
+    </nav>
+
+  </div>
+
+</header>
+
+<script>
+  /* Mobile menu. Without JS the CSS leaves the menu permanently expanded,
+     so navigation still works — see the `.js` guard in _sass/_layout.scss. */
+  (function () {
+    var btn = document.getElementById('menu-toggle');
+    if (!btn) return;
+    var nav = btn.parentNode;
+
+    function setOpen(open) {
+      nav.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    btn.addEventListener('click', function () {
+      setOpen(!nav.classList.contains('is-open'));
+    });
+
+    document.addEventListener('click', function (e) {
+      if (nav.classList.contains('is-open') && !nav.contains(e.target)) setOpen(false);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && nav.classList.contains('is-open')) {
+        setOpen(false);
+        btn.focus();
+      }
+    });
+  })();
+</script>
 </div>
+<slot></slot>
+<div class="wi-site wi-site-bottom"><footer class="site-footer">
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Sebastian Wild</h2>
+
+    <div class="footer-col-wrapper">
+
+      <div class="footer-col footer-col-1">
+        <p>Contact:</p>
+
+        <ul class="link-group">
+          <li><a href="mailto:%77%69%6C%64@%69%6E%66%6F%72%6D%61%74%69%6B.%75%6E%69-%6D%61%72%62%75%72%67.%64%65" title="Contact me">wild at informatik.uni-marburg.de</a></li>
+          <li><a href="mailto:%77%69%6C%64@%6C%69%76%65%72%70%6F%6F%6C.%61%63.%75%6B" title="Contact me">wild at liverpool.ac.uk</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x34EE39A78B149255">PGP</a></li>
+          <li><a href="mailto:%73%65%62%61%77%69%6C%64@%67%6D%61%69%6C.%63%6F%6D" title="Contact me">sebawild at gmail</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x38600ABC14973198">PGP</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://www.uni-marburg.de/de/fb12/arbeitsgruppen/algorith/team/sebastian-wild">Website at UMR</a></li>
+          <li><a href="https://www.liverpool.ac.uk/computer-science/staff/sebastian-wild">Website at UoL</a></li>
+          <li><a href="https://tcs.csc.liv.ac.uk">TCS @ Liverpool</a></li>
+        </ul>
+
+        <p class="footer-note">
+          Retired addresses (no longer read):
+          <span class="retired">wild at uwaterloo.ca</span>,
+          <span class="retired">wild at cs.uni-kl.de</span>.
+        </p>
+      </div>
+
+      <div class="footer-col footer-col-2">
+        <p>Elsewhere:</p>
+
+        <ul class="link-group">
+          <li><a href="https://github.com/sebawild" title="GitHub sebawild"><i class="fab fa-github" aria-hidden="true"></i> GitHub sebawild</a></li>
+          <li><a rel="me" href="https://mathstodon.xyz/@wild" title="Mastodon @wild@mathstodon.xyz"><i class="fab fa-mastodon" aria-hidden="true"></i> @wild@mathstodon.xyz</a></li>
+          <li><a href="https://bsky.app/profile/sebastianwild.bsky.social" title="Bluesky @sebastianwild.bsky.social"><span aria-hidden="true">🦋</span> @sebastianwild</a></li>
+          <li><a href="https://www.linkedin.com/in/sebastian-wild-liverpool/"><i class="fab fa-linkedin" aria-hidden="true"></i> LinkedIn profile</a></li>
+          <li><a href="https://www.youtube.com/c/SebastianWildLectures"><i class="fab fa-youtube" aria-hidden="true"></i> YouTube channel</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://orcid.org/0000-0002-6061-9177" title="ORCID: 0000-0002-6061-9177"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-orcid"/></svg>
+ 0000-0002-6061-9177</a></li>
+          <li><a href="https://scholar.google.de/citations?user=aMyZiK0AAAAJ"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-google-scholar"/></svg>
+ Google Scholar</a></li>
+          <li><a href="https://dblp.uni-trier.de/pers/hd/w/Wild:Sebastian"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-dblp"/></svg>
+ dblp</a></li>
+          <li><a href="https://www.semanticscholar.org/author/3124206"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-semantic-scholar"/></svg>
+ Semantic Scholar</a></li>
+          <li><a href="https://arxiv.org/a/wild_s_2"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-arxiv"/></svg>
+ arXiv</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col footer-col-3">
+        <p>Quick links:</p>
+        <ul class="link-group">
+          <li><a href="/publications/">my publications</a></li>
+          <li><a href="/cv.html">my CV</a></li>
+          <li><a href="/feed.xml">RSS feed</a></li>
+          <li><a href="https://disk.wild-inter.net/sharing/WwXHITc2j">my library</a></li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</footer>
+</div>
+</template>
+<div class="wi-frame-way hide-p">
+  <span class="wi-way"><a class="wi-way-unit" href="/teaching/ea/winter26-27/05-divide-and-conquer" data-unit="/teaching/ea/winter26-27/05-divide-and-conquer">← Unit 5: Divide & Conquer</a><a class="wi-way-all" href="/teaching/">Teaching</a>
+  </span>
+  <span class="wi-size" title="Size of this page; it is remembered for this page only (unlike the zoom of the browser)">
+    <button type="button" data-wik-size="-" aria-label="Smaller">A−</button><button type="button" data-wik-size="0" data-wik-size-now aria-label="Default size">100 %</button><button type="button" data-wik-size="+" aria-label="Larger">A+</button>
+  </span>
+</div>
+<main class="wi-anim" id="content">
 
 <div class="titlebar">
   <h1>Closest pair of points &nbsp;·&nbsp; divide &amp; conquer, step by step</h1>
 </div>
 
-<p class="subtitle">Split the points by <i>x</i>, solve each half, then check only the points within <i>&delta;</i>
-  of the split line &mdash; sorted by <i>y</i>, each against at most the next 7. Why 7 is enough: all later strip
-  points that could still be closer than <i>&delta;</i> lie in a <i>&delta;</i>&thinsp;&times;&thinsp;2<i>&delta;</i>
+<p class="subtitle">Split the points by \(x\), solve each half, then check only the points within \(\delta\)
+  of the split line &mdash; sorted by \(y\), each against at most the next 7. Why 7 is enough: all later strip
+  points that could still be closer than \(\delta\) lie in a \(\delta\times 2\delta\)
   box above the current one, and that box holds at most 8 points (dashed while the strip is checked).
   The page runs the same execution in two variants: with the arrays sorted a single time up front and split
   without re-sorting, or re-sorting in every recursive call from scratch. Watch the comparison count.</p>
@@ -291,7 +439,7 @@ body { font-family: var(--wi-font-body); }
       <button data-var="once" class="on">sort once</button>
       <button data-var="every">sort every level</button>
     </span></div>
-  <div class="ctl"><label class="chk"><input type="checkbox" id="boxChk" checked> &delta; &times; 2&delta; box</label>
+  <div class="ctl"><label class="chk"><input type="checkbox" id="boxChk" checked> \(\delta\times 2\delta\) box</label>
     <label class="chk"><input type="checkbox" id="idChk" checked> point numbers</label></div>
 </div>
 
@@ -356,16 +504,16 @@ body { font-family: var(--wi-font-body); }
   <div class="condbody" style="grid-template-columns:1fr">
     <div class="lem">
       <p>Sorting is charged its real comparison count, via a counting merge sort &mdash; it is a black box here, not
-        animated stroke by stroke. Distance evaluations (<i>d</i><sub>2</sub>, in the base cases and the strip check)
+        animated stroke by stroke. Distance evaluations (\(d_{2}\), in the base cases and the strip check)
         are counted separately and are the same for both variants on the same input: they depend only on which
         points end up compared, not on how the arrays got sorted. The one thing that differs between the two
         variants is the sorting cost &mdash; which is exactly the point.</p>
-      <p class="hint"><b>Sort once</b> pays for two sorts (by <i>x</i>, by <i>y</i>) a single time, in the driver,
+      <p class="hint"><b>Sort once</b> pays for two sorts (by \(x\), by \(y\)) a single time, in the driver,
         then only ever splits already-sorted arrays &mdash; no further comparisons. <b>Sort every level</b> re-sorts
-        the current subset by <i>x</i> and by <i>y</i> at the start of every recursive call, giving the recurrence
-        <i>T</i>(<i>n</i>) = 2<i>T</i>(<i>n</i>/2) + &Theta;(<i>n</i> log <i>n</i>) instead of
-        <i>T</i>(<i>n</i>) = 2<i>T</i>(<i>n</i>/2) + &Theta;(<i>n</i>) &mdash; an extra log factor that the
-        recursion-tree method turns into <i>O</i>(<i>n</i> log<sup>2</sup> <i>n</i>) overall.</p>
+        the current subset by \(x\) and by \(y\) at the start of every recursive call, giving the recurrence
+        \(T(n) = 2T(n/2) + \Theta(n \log n)\) instead of
+        \(T(n) = 2T(n/2) + \Theta(n)\) &mdash; an extra log factor that the
+        recursion-tree method turns into \(O(n \log^{2} n)\) overall.</p>
     </div>
   </div>
 </details>
@@ -378,7 +526,7 @@ body { font-family: var(--wi-font-body); }
     <div class="lem" style="grid-column:1/-1">
       <h4>Three fixes to the slide's pseudocode</h4>
       <p><b>1. The tie-break.</b> Splitting <code>byY</code> by re-testing <code>P[byY[i]].x &le; m.x</code> can put
-        more points on the left than <code>byX&#8343;</code> actually holds whenever two points share x = m.x &mdash;
+        more points on the left than <code>byX&#8343;</code> actually holds whenever two points share \(x =\) m.x &mdash;
         the two arrays would then describe different point sets. Fixed by marking, from <code>byX</code> itself, which
         point <i>identities</i> are in the left half, and splitting <code>byY</code> by that mark.</p>
       <p><b>2.</b> <code>for i := 0,&hellip;,C.size()</code> reads one past the end of <code>C</code> &mdash; every
@@ -401,10 +549,10 @@ body { font-family: var(--wi-font-body); }
       <div class="err" id="taErr"></div>
     </div>
     <div class="hint">One point per line: <code>x y</code>, separated by spaces or commas; lines starting with
-      <code>#</code> are ignored. Point <i>i</i> is the <i>i</i>-th point line (counting from 0). A first line with a
-      single number <i>n</i> (as in the algs4 <code>Point2D</code> inputs) is accepted and skipped.
+      <code>#</code> are ignored. Point \(i\) is the \(i\)-th point line (counting from 0). A first line with a
+      single number \(n\) (as in the algs4 <code>Point2D</code> inputs) is accepted and skipped.
       <br><br>
-      Ties are kept in input order: both sorts are stable, so among points with the same <i>x</i>, the earlier one in
+      Ties are kept in input order: both sorts are stable, so among points with the same \(x\), the earlier one in
       the file ends up further left in <code>byX</code>. Points with identical coordinates are allowed; they are drawn
       slightly apart so both stay visible.</div>
   </div>
@@ -446,61 +594,56 @@ const clamp = (x, a, b) => x < a ? a : (x > b ? b : x);
 /* --- pseudocode -------------------------------------------------------- */
 const CODE = {
   driver: { name:"closestPair", lines:[
-    "procedure closestPair(P[0..N)):",
-    "    byX := sort P by x                    // comparisons charged",
-    "    byY := sort P by y                    // comparisons charged",
-    "    return closestDist(P, byX, byY)"
+    "procedure closestPair($P[0..N)$):",
+    "    $\\mathit{byX} \\mathrel{:=}$ sort $P$ by $x$                    // comparisons charged",
+    "    $\\mathit{byY} \\mathrel{:=}$ sort $P$ by $y$                    // comparisons charged",
+    "    return closestDist($P$, $\\mathit{byX}$, $\\mathit{byY}$)"
   ]},
   once: { name:"closestDist", lines:[
-    "procedure closestDist(P[0..N), byX[0..n), byY[0..n)):",
-    "    if n == 2 return d\u2082(P[byX[0]], P[byX[1]]), {byX[0],byX[1]}",
-    "    if n == 3 return the closest of the 3 pairs among byX[0..3)",
-    "    // 1. Split by median x and recurse",
-    "    k := \u230an/2\u230b;  m := P[byX[k]]",
-    "    byX\u2097 := byX[0..k);  byX\u1d63 := byX[k..n)",
-    "    left := mark(byX\u2097)                    // which POINTS are on the left",
-    "    byY\u2097, byY\u1d63 := split byY by left[\u00b7]",
-    "    \u03b4\u2097, pair\u2097 := closestDist(P, byX\u2097, byY\u2097)",
-    "    \u03b4\u1d63, pair\u1d63 := closestDist(P, byX\u1d63, byY\u1d63)",
-    "    \u03b4, pair := the smaller of (\u03b4\u2097,pair\u2097) and (\u03b4\u1d63,pair\u1d63)",
+    "procedure closestDist($P[0..N)$, $\\mathit{byX}[0..n)$, $\\mathit{byY}[0..n)$):",
+    "    if $n \\mathrel{==} 2$ return $d_{2}(P[\\mathit{byX}[0]], P[\\mathit{byX}[1]]), \\{\\mathit{byX}[0],\\mathit{byX}[1]\\}$",
+    "    if $n \\mathrel{==} 3$ return the closest of the 3 pairs among $\\mathit{byX}[0..3)$",
+    "    // 1. Split by median $x$ and recurse",
+    "    $k \\mathrel{:=} \\lfloor n/2\\rfloor$;  $m \\mathrel{:=} P[\\mathit{byX}[k]]$",
+    "    $\\mathit{byX}_{l} \\mathrel{:=} \\mathit{byX}[0..k)$;  $\\mathit{byX}_{r} \\mathrel{:=} \\mathit{byX}[k..n)$",
+    "    $\\mathit{left} \\mathrel{:=}$ mark($\\mathit{byX}_{l}$)                    // which POINTS are on the $\\mathit{left}$",
+    "    $\\mathit{byY}_{l}, \\mathit{byY}_{r} \\mathrel{:=}$ split $\\mathit{byY}$ by $\\mathit{left}[\\cdot]$",
+    "    $\\delta_{l}, \\mathit{pair}_{l} \\mathrel{:=}$ closestDist($P$, $\\mathit{byX}_{l}$, $\\mathit{byY}_{l}$)",
+    "    $\\delta_{r}, \\mathit{pair}_{r} \\mathrel{:=}$ closestDist($P$, $\\mathit{byX}_{r}$, $\\mathit{byY}_{r}$)",
+    "    $\\delta, \\mathit{pair} \\mathrel{:=}$ the smaller of $(\\delta_{l},\\mathit{pair}_{l})$ and $(\\delta_{r},\\mathit{pair}_{r})$",
     "    // 2. Check straddling pairs",
-    "    C := [ byY[i] : |P[byY[i]].x \u2212 m.x| \u2264 \u03b4 ]",
-    "    for i := 0,\u2026,C.size()\u22121",
-    "        for j := i+1,\u2026,min(i+7, C.size()\u22121)",
-    "            \u03b4, pair := min{ (\u03b4,pair), (d\u2082(P[C[i]],P[C[j]]), {C[i],C[j]}) }",
-    "    return \u03b4, pair"
+    "    $C \\mathrel{:=} [ \\mathit{byY}[i] : |P[\\mathit{byY}[i]].x - m.x| \\le \\delta]$",
+    "    for $i \\mathrel{:=} 0,\\ldots,C$.size()$-1$",
+    "        for $j \\mathrel{:=} i+1,\\ldots,\\min(i+7, C$.size()$-1)$",
+    "            $\\delta, \\mathit{pair} \\mathrel{:=} \\min \\{ (\\delta,\\mathit{pair}), (d_{2}(P[C[i]],P[C[j]]), \\{C[i],C[j]\\}) \\}$",
+    "    return $\\delta, \\mathit{pair}$"
   ]},
   every: { name:"closestDist", lines:[
-    "procedure closestDist(P[0..N), idx[0..n)):",
-    "    if n == 2 return d\u2082(P[idx[0]], P[idx[1]]), {idx[0],idx[1]}",
-    "    if n == 3 return the closest of the 3 pairs among idx[0..3)",
-    "    byX := sort idx by x                  // re-sorted at EVERY call",
-    "    byY := sort idx by y                  // re-sorted at EVERY call",
-    "    // 1. Split by median x and recurse",
-    "    k := \u230an/2\u230b;  m := P[byX[k]]",
-    "    idx\u2097 := byX[0..k);  idx\u1d63 := byX[k..n)",
-    "    \u03b4\u2097, pair\u2097 := closestDist(P, idx\u2097)",
-    "    \u03b4\u1d63, pair\u1d63 := closestDist(P, idx\u1d63)",
-    "    \u03b4, pair := the smaller of (\u03b4\u2097,pair\u2097) and (\u03b4\u1d63,pair\u1d63)",
+    "procedure closestDist($P[0..N)$, $\\mathit{idx}[0..n)$):",
+    "    if $n \\mathrel{==} 2$ return $d_{2}(P[\\mathit{idx}[0]], P[\\mathit{idx}[1]]), \\{\\mathit{idx}[0],\\mathit{idx}[1]\\}$",
+    "    if $n \\mathrel{==} 3$ return the closest of the 3 pairs among $\\mathit{idx}[0..3)$",
+    "    $\\mathit{byX} \\mathrel{:=}$ sort $\\mathit{idx}$ by $x$                  // re-sorted at EVERY call",
+    "    $\\mathit{byY} \\mathrel{:=}$ sort $\\mathit{idx}$ by $y$                  // re-sorted at EVERY call",
+    "    // 1. Split by median $x$ and recurse",
+    "    $k \\mathrel{:=} \\lfloor n/2\\rfloor$;  $m \\mathrel{:=} P[\\mathit{byX}[k]]$",
+    "    $\\mathit{idx}_{l} \\mathrel{:=} \\mathit{byX}[0..k)$;  $\\mathit{idx}_{r} \\mathrel{:=} \\mathit{byX}[k..n)$",
+    "    $\\delta_{l}, \\mathit{pair}_{l} \\mathrel{:=}$ closestDist($P$, $\\mathit{idx}_{l}$)",
+    "    $\\delta_{r}, \\mathit{pair}_{r} \\mathrel{:=}$ closestDist($P$, $\\mathit{idx}_{r}$)",
+    "    $\\delta, \\mathit{pair} \\mathrel{:=}$ the smaller of $(\\delta_{l},\\mathit{pair}_{l})$ and $(\\delta_{r},\\mathit{pair}_{r})$",
     "    // 2. Check straddling pairs",
-    "    C := [ byY[i] : |P[byY[i]].x \u2212 m.x| \u2264 \u03b4 ]",
-    "    for i := 0,\u2026,C.size()\u22121",
-    "        for j := i+1,\u2026,min(i+7, C.size()\u22121)",
-    "            \u03b4, pair := min{ (\u03b4,pair), (d\u2082(P[C[i]],P[C[j]]), {C[i],C[j]}) }",
-    "    return \u03b4, pair"
+    "    $C \\mathrel{:=} [ \\mathit{byY}[i] : |P[\\mathit{byY}[i]].x - m.x| \\le \\delta]$",
+    "    for $i \\mathrel{:=} 0,\\ldots,C$.size()$-1$",
+    "        for $j \\mathrel{:=} i+1,\\ldots,\\min(i+7, C$.size()$-1)$",
+    "            $\\delta, \\mathit{pair} \\mathrel{:=} \\min \\{ (\\delta,\\mathit{pair}), (d_{2}(P[C[i]],P[C[j]]), \\{C[i],C[j]\\}) \\}$",
+    "    return $\\delta, \\mathit{pair}$"
   ]}
 };
-const KEYWORDS = /\b(procedure|if|then|return|for|min)\b/g;
-function codeHTML(which, curLine, callLine) {
-  return CODE[which].lines.map((t, i) => {
-    const n = i + 1;
-    let body = t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-    const cm = body.indexOf("//");
-    if (cm >= 0) body = body.slice(0, cm) + '<span class="cm">' + body.slice(cm) + "</span>";
-    body = body.replace(KEYWORDS, '<span class="kw">$1</span>');
-    const cls = n === curLine ? " on" : (n === callLine ? " callsite" : "");
-    return '<div class="cline' + cls + '"><span class="ln">' + n + "</span><span>" + body + "</span></div>";
-  }).join("");
+const CODE_KW = ["procedure", "if", "then", "return", "for"];
+/* the code panels are built once per procedure by the kit (README, "Code panels"); a step only moves the highlight:
+   the line being executed (cur) and, in a caller, the line that made the call (callsite) */
+function codeSet(box, which, curLine, callLine) {
+  if (box._which !== which) { box._which = which; WIKit.html(box, ""); WIKit.code(box, CODE[which].lines, { kw: CODE_KW }); }
+  [...box.children].forEach((d, i) => { d.classList.toggle("cur", i + 1 === curLine); d.classList.toggle("callsite", i + 1 !== curLine && i + 1 === callLine); });
 }
 
 /* --- distance ------------------------------------------------------------ */
@@ -535,8 +678,7 @@ function boxNote(P, C, i, dsq) {
   const d = Math.sqrt(dsq) + 1e-9;
   let k = 0;
   for (let j = i + 1; j < C.length && P[C[j]].y - P[C[i]].y <= d; j++) k++;
-  return " " + k + " of the later strip points lie in the \u03b4 \u00d7 2\u03b4 box above it" +
-         (k === 7 ? " \u2014 the most the packing argument allows." : ".");
+  return " " + k + " of the later strip points lie in the \\(\\delta\\times 2\\delta\\) box above it" + ((k === 7 ? " \u2014 the most the packing argument allows." : "."));
 }
 
 /* --- brute-force pair among <=3 points ------------------------------------ */
@@ -590,15 +732,15 @@ function buildRun(points, variant) {
     let result;
     if (ids.length <= 3) {
       const r = bruteBest(P, byX, cost);
-      emit("once", ids.length === 2 ? 2 : 3, "Base case: " + (ids.length === 2 ? "the only pair." :
-        "check all 3 pairs directly.") + " \u03b4 = " + Math.sqrt(r.delta).toFixed(3) + ".",
+      emit("once", ids.length === 2 ? 2 : 3, "Base case: " + ((ids.length === 2 ? "the only pair." :
+        "check all 3 pairs directly.")) + " \\(\\delta= " + WIKit.tex(Math.sqrt(r.delta).toFixed(3), 1) + "\\).",
         { node:nd.id, byX:byX, byY:byY, best:r, base:true });
       result = r;
     } else {
       const n = ids.length, k = n >> 1;
       const m = P[byX[k]];
       const byXL = byX.slice(0, k), byXR = byX.slice(k);
-      emit("once", 5, "Split at k = " + k + ": m = P[byX[k]] at x = " + m.x.toFixed(2) + ".",
+      emit("once", 5, "Split at \\(k = " + WIKit.tex(k, 1) + "\\): \\(m = P[\\mathit{byX}[k]]\\) at \\(x = " + WIKit.tex(m.x.toFixed(2), 1) + "\\).",
         { node:nd.id, byX:byX, byY:byY, m:m, splitAt:k });
       const left = new Set(byXL);
       emit("once", 7, "Mark, from byX itself, which point IDs are in the left half \u2014 " +
@@ -617,12 +759,12 @@ function buildRun(points, variant) {
       const rR = closestOnce(byXR, byXR, byYR, nd, "R"); F.callLine = null;
 
       let best = rL.delta <= rR.delta ? rL : rR;
-      emit("once", 11, "\u03b4 so far = " + Math.sqrt(best.delta).toFixed(3) + " (the smaller of the two halves).",
+      emit("once", 11, "\\(\\delta\\) so far = " + (Math.sqrt(best.delta).toFixed(3)) + " (the smaller of the two halves).",
         { node:nd.id, byX:byX, byY:byY, m:m, best:best });
 
       const strip = byY.filter(id => Math.abs(P[id].x - m.x) <= Math.sqrt(best.delta) + 1e-9);
       const stripDelta = best.delta;
-      emit("once", 13, "Points within \u03b4 of the split line, in y-order: " + strip.length + " of them.",
+      emit("once", 13, "Points within \\(\\delta\\) of the split line, in y-order: " + strip.length + " of them.",
         { node:nd.id, byX:byX, byY:byY, m:m, best:best, strip:strip, stripDelta:stripDelta });
       for (let i = 0; i < strip.length; i++) {
         const jmax = Math.min(i + 7, strip.length - 1);
@@ -634,8 +776,7 @@ function buildRun(points, variant) {
           const d = d2sq(P, strip[i], strip[j]);
           const improved = d < best.delta;
           if (improved) best = { delta:d, pair:[strip[i], strip[j]] };
-          emit("once", 16, "d\u2082(" + strip[i] + "," + strip[j] + ") = " + Math.sqrt(d).toFixed(3) +
-            (improved ? " \u2014 new best." : "."), { node:nd.id, byX:byX, byY:byY, m:m, best:best, strip:strip,
+          emit("once", 16, "\\(d_{2}(" + WIKit.tex(strip[i], 1) + "," + WIKit.tex(strip[j], 1) + ") = " + WIKit.tex(Math.sqrt(d).toFixed(3), 1) + "\\)" + ((improved ? " \u2014 new best." : ".")), { node:nd.id, byX:byX, byY:byY, m:m, best:best, strip:strip,
             i:i, j:j, jmax:jmax, improved:improved });
         }
       }
@@ -643,7 +784,7 @@ function buildRun(points, variant) {
     }
     nd.done = true; nd.doneAt = steps.length; nd.result = result;
     emit("once", ids.length <= 3 ? (ids.length === 2 ? 2 : 3) : 17,
-      "Return \u03b4 = " + Math.sqrt(result.delta).toFixed(3) + " and its pair.",
+      "Return \\(\\delta= " + WIKit.tex(Math.sqrt(result.delta).toFixed(3), 1) + "\\) and its pair.",
       { node:nd.id, byX:byX, byY:byY, best:result, done:true });
     stack.pop();
     return result;
@@ -675,7 +816,7 @@ function buildRun(points, variant) {
          wants to show which points are on which side, so mark them exactly
          as the "once" variant does. */
       const leftSet = new Set(idxL);
-      emit("every", 7, "Split at k = " + k + ": m = P[byX[k]] at x = " + m.x.toFixed(2) + ".",
+      emit("every", 7, "Split at \\(k = " + WIKit.tex(k, 1) + "\\): \\(m = P[\\mathit{byX}[k]]\\) at \\(x = " + WIKit.tex(m.x.toFixed(2), 1) + "\\).",
         { node:nd.id, byX:byX, byY:byY, m:m, splitAt:k, left:leftSet });
 
       emit("every", 9, "Recurse on the left half.", { node:nd.id, callLine:9 });
@@ -686,12 +827,12 @@ function buildRun(points, variant) {
       const rR = closestEvery(idxR, nd, "R"); F.callLine = null;
 
       let best = rL.delta <= rR.delta ? rL : rR;
-      emit("every", 11, "\u03b4 so far = " + Math.sqrt(best.delta).toFixed(3) + ".",
+      emit("every", 11, "\\(\\delta\\) so far = " + (Math.sqrt(best.delta).toFixed(3)) + ".",
         { node:nd.id, byX:byX, byY:byY, m:m, best:best });
 
       const strip = byY.filter(id => Math.abs(P[id].x - m.x) <= Math.sqrt(best.delta) + 1e-9);
       const stripDelta = best.delta;
-      emit("every", 13, "Points within \u03b4 of the split line: " + strip.length + ".",
+      emit("every", 13, "Points within \\(\\delta\\) of the split line: " + strip.length + ".",
         { node:nd.id, byX:byX, byY:byY, m:m, best:best, strip:strip, stripDelta:stripDelta });
       for (let i = 0; i < strip.length; i++) {
         const jmax = Math.min(i + 7, strip.length - 1);
@@ -703,8 +844,7 @@ function buildRun(points, variant) {
           const d = d2sq(P, strip[i], strip[j]);
           const improved = d < best.delta;
           if (improved) best = { delta:d, pair:[strip[i], strip[j]] };
-          emit("every", 16, "d\u2082(" + strip[i] + "," + strip[j] + ") = " + Math.sqrt(d).toFixed(3) +
-            (improved ? " \u2014 new best." : "."), { node:nd.id, byX:byX, byY:byY, m:m, best:best, strip:strip,
+          emit("every", 16, "\\(d_{2}(" + WIKit.tex(strip[i], 1) + "," + WIKit.tex(strip[j], 1) + ") = " + WIKit.tex(Math.sqrt(d).toFixed(3), 1) + "\\)" + ((improved ? " \u2014 new best." : ".")), { node:nd.id, byX:byX, byY:byY, m:m, best:best, strip:strip,
             i:i, j:j, jmax:jmax, improved:improved });
         }
       }
@@ -712,7 +852,7 @@ function buildRun(points, variant) {
     }
     nd.done = true; nd.doneAt = steps.length; nd.result = result;
     emit("every", ids.length <= 3 ? (ids.length === 2 ? 2 : 3) : 17,
-      "Return \u03b4 = " + Math.sqrt(result.delta).toFixed(3) + " and its pair.",
+      "Return \\(\\delta= " + WIKit.tex(Math.sqrt(result.delta).toFixed(3), 1) + "\\) and its pair.",
       { node:nd.id, best:result, done:true });
     stack.pop();
     return result;
@@ -736,8 +876,7 @@ function buildRun(points, variant) {
   } else {
     final = closestEvery(allIds, null, "root");
   }
-  emit(variant === "once" ? "driver" : "every", 0, "Done: the closest pair is points " + final.pair[0] + " and " +
-    final.pair[1] + ", at distance \u03b4 = " + Math.sqrt(final.delta).toFixed(3) + ".", { final:true, best:final });
+  emit(variant === "once" ? "driver" : "every", 0, "Done: the closest pair is points " + (final.pair[0]) + " and " + (final.pair[1]) + ", at distance \\(\\delta= " + WIKit.tex(Math.sqrt(final.delta).toFixed(3), 1) + "\\).", { final:true, best:final });
 
   return { steps:steps, cost:cost, nodes:nodes, P:P, variant:variant,
            delta:Math.sqrt(final.delta), pair:final.pair };
@@ -814,7 +953,7 @@ function drawMain(steps, idx) {
   svg.setAttribute("width", W); svg.setAttribute("height", H);
   svg.style.height = H + "px";
   const L = LAYOUT, out = [];
-  if (s.final) { svg.innerHTML = drawAnswer(L); return; }
+  if (s.final) { WIKit.html(svg, drawAnswer(L)); return; }
 
   const activeIds = new Set(stateFor(steps, idx, s.node, "byX") || s.byX ||
     (s.node === undefined ? P.map(p => p.id) : []));
@@ -911,7 +1050,7 @@ function drawMain(steps, idx) {
     out.push(deltaLabel(pa, pb, best.delta));
   }
 
-  svg.innerHTML = out.join("");
+  WIKit.html(svg, out.join(""));
 }
 /* label beside the segment's midpoint, on the side of its upward normal */
 function deltaLabel(pa, pb, dsq) {
@@ -1053,13 +1192,13 @@ function drawArr(steps, idx) {
   sizeArr();
   if (steps[idx].final) {
     const b = steps[idx].best;
-    el("arrSvg").innerHTML = '<text x="' + (arrW / 2) + '" y="' + (ARR_H / 2 - 4) + '" class="rownote" text-anchor="middle">' +
+    WIKit.html(el("arrSvg"), '<text x="' + (arrW / 2) + '" y="' + (ARR_H / 2 - 4) + '" class="rownote" text-anchor="middle">' +
       'all calls have returned</text><text x="' + (arrW / 2) + '" y="' + (ARR_H / 2 + 18) + '" class="dlbl" ' +
-      'text-anchor="middle">closest pair: ' + b.pair[0] + ', ' + b.pair[1] + ' &#160; \u03b4 = ' + fmtD(b.delta) + '</text>';
+      'text-anchor="middle">closest pair: ' + b.pair[0] + ', ' + b.pair[1] + ' &#160; \u03b4 = ' + fmtD(b.delta) + '</text>');
     return;
   }
   const st = arrState(steps, idx);
-  el("arrSvg").innerHTML = paintRow(st.xLay, ROW_Y[0]) + paintRow(st.yLay, ROW_Y[1]) + paintLabelsAndC(st);
+  WIKit.html(el("arrSvg"), paintRow(st.xLay, ROW_Y[0]) + paintRow(st.yLay, ROW_Y[1]) + paintLabelsAndC(st));
 }
 let arrMorphRaf = null;
 function morphArr(fromIdx, toIdx) {
@@ -1069,8 +1208,8 @@ function morphArr(fromIdx, toIdx) {
   if (arrMorphRaf) cancelAnimationFrame(arrMorphRaf);
   (function frame(now) {
     const u = clamp((now - t0) / dur, 0, 1), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
-    svg.innerHTML = paintRowMorph(a.xLay, b.xLay, ROW_Y[0], e) + paintRowMorph(a.yLay, b.yLay, ROW_Y[1], e) +
-      paintLabelsAndC(b);
+    WIKit.html(svg, paintRowMorph(a.xLay, b.xLay, ROW_Y[0], e) + paintRowMorph(a.yLay, b.yLay, ROW_Y[1], e) +
+      paintLabelsAndC(b));
     if (u < 1) arrMorphRaf = requestAnimationFrame(frame);
     else { arrMorphRaf = null; drawArr(RUN.steps, toIdx); }
   })(performance.now());
@@ -1163,9 +1302,9 @@ function buildPhaseBar() {
   el("stepno").style.width = (2 * String(RUN.steps.length).length + 3) + "ch";
   layoutPhases();
   const bar = el("phasebar");
-  bar.innerHTML = PHASES.map((p, i) => '<button class="phasebtn" data-goto="' + p.from + '" style="width:' +
+  WIKit.html(bar, PHASES.map((p, i) => '<button class="phasebtn" data-goto="' + p.from + '" style="width:' +
     phaseLay.w[i].toFixed(2) + 'px" title="' + (PHASE_TITLE[p.label] || p.label) + ' (steps ' + (p.from + 1) +
-    "\u2013" + (p.to + 1) + ')"><span class="fill"></span><span class="lab"></span></button>').join("");
+    "\u2013" + (p.to + 1) + ')"><span class="fill"></span><span class="lab"></span></button>').join(""));
   [...bar.children].forEach((b, i) => {
     const lab = b.querySelector(".lab"), full = PHASES[i].label;
     const cands = [full, full.split(/\s+/)[0], full.charAt(0)];
@@ -1209,15 +1348,15 @@ function renderSide() {
   const s = RUN.steps[step], st = s.stack, sel = curFrame < 0 || curFrame >= st.length ? st.length - 1 : curFrame;
   const cr = el("crumbs");
   if (s.final) {
-    cr.innerHTML = '<span class="crumb arw">empty \u2014 every call has returned</span>';
+    WIKit.html(cr, '<span class="crumb arw">empty \u2014 every call has returned</span>');
     el("depthRhs").textContent = "depth 0";
     el("codeHd").textContent = s.code === "driver" ? "closestPair (driver)" : "closestDist";
-    el("codeBox").innerHTML = codeHTML(s.code, 0, 0);
+    codeSet(el("codeBox"), s.code, 0, 0);
     return;
   }
-  cr.innerHTML = st.map((f, i) =>
+  WIKit.html(cr, st.map((f, i) =>
     (i ? '<span class="crumb arw">\u203a</span>' : "") +
-    '<span class="crumb' + (i === sel ? " sel" : "") + '" data-f="' + i + '">' + f.tok + "</span>").join("");
+    '<span class="crumb' + (i === sel ? " sel" : "") + '" data-f="' + i + '">' + f.tok + "</span>").join(""));
   cr.querySelectorAll("[data-f]").forEach(c => {
     c.onclick = () => { curFrame = +c.getAttribute("data-f"); if (curFrame === st.length - 1) curFrame = -1; render(); };
   });
@@ -1227,12 +1366,12 @@ function renderSide() {
   el("depthRhs").textContent = "depth " + st.length;
   el("codeHd").textContent = f.code === "driver" ? "closestPair (driver)" : "closestDist" +
     (sel < st.length - 1 ? " \u00b7 suspended at the green line" : "");
-  el("codeBox").innerHTML = codeHTML(f.code, f.line, f.callLine);
+  codeSet(el("codeBox"), f.code, f.line, f.callLine);
   if (!CODE_MINH) {                       /* reserve the height of the longest procedure */
     const box = el("codeBox"), keep = box.innerHTML;
-    box.innerHTML = codeHTML("once", 0, 0); const h1 = box.getBoundingClientRect().height;
-    box.innerHTML = codeHTML("every", 0, 0); const h2 = box.getBoundingClientRect().height;
-    box.innerHTML = keep;
+    codeSet(box, "once", 0, 0); const h1 = box.getBoundingClientRect().height;
+    codeSet(box, "every", 0, 0); const h2 = box.getBoundingClientRect().height;
+    WIKit.html(box, keep);
     if (h1 && h2) { CODE_MINH = Math.ceil(Math.max(h1, h2)) + 1; box.style.height = CODE_MINH + "px"; }
   }
 }
@@ -1244,20 +1383,15 @@ function renderCost() {
   const row = (lab, v, col, tot) =>
     '<span class="lbl">' + lab + '</span><span class="costbar"><i style="width:' + (100 * v / big).toFixed(1) +
     '%;background:' + col + '"></i></span><span class="num">' + v + (tot !== undefined ? " / " + tot : "") + "</span>";
-  el("costGrid").innerHTML =
-    row("sort comparisons (" + (VAR === "once" ? "sort once" : "sort every level") + ")",
+  WIKit.html(el("costGrid"), row("sort comparisons (" + (VAR === "once" ? "sort once" : "sort every level") + ")",
         mine.cmp, "var(--c-strip)", RUN.cost.cmp) +
     row("sort comparisons (" + (VAR === "once" ? "sort every level" : "sort once") + ", total)",
         other.cmp, "var(--c-in)") +
-    row("distance evaluations", mine.dist, "var(--c-z)", RUN.cost.dist);
-  el("costRhs").textContent = "n = " + RUN.P.length;
+    row("distance evaluations", mine.dist, "var(--c-z)", RUN.cost.dist));
+  WIKit.html(el("costRhs"), "\\(n = " + WIKit.tex(RUN.P.length, 1) + "\\)");
   const best = s.best !== undefined ? s.best : stateFor(RUN.steps, step, s.node, "best");
   const last = step === RUN.steps.length - 1;
-  el("facts").innerHTML =
-    "<span>\u03b4 so far <b>" + (best ? fmtD(best.delta) : "\u2013") + "</b></span>" +
-    "<span>depth <b>" + s.stack.length + "</b></span>" +
-    "<span>closest pair <b>" + (last ? RUN.pair[0] + ", " + RUN.pair[1] : "\u2013") + "</b>" +
-    (last ? ", \u03b4 = <b>" + RUN.delta.toFixed(3) + "</b>" : "") + "</span>";
+  WIKit.html(el("facts"), "<span>\\(\\delta\\) so far <b>" + ((best ? fmtD(best.delta) : "\u2013")) + "</b></span><span>depth <b>" + s.stack.length + "</b></span><span>closest pair <b>" + ((last ? RUN.pair[0] + ", " + RUN.pair[1] : "\u2013")) + "</b>" + ((last ? ", \\(\\delta=\\) <b>" + RUN.delta.toFixed(3) + "</b>" : "")) + "</span>");
 }
 
 /* --- everything ---------------------------------------------------------- */
@@ -1265,7 +1399,7 @@ function render(opts) {
   opts = opts || {};
   el("varSeg").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.var === VAR));
   const s = RUN.steps[step];
-  el("explain").innerHTML = s.expl;
+  WIKit.html(el("explain"), s.expl);
   el("svgRhs").textContent = VAR === "once" ? "sort once" : "sort every level";
   el("arrRhs").textContent = s.final ? "done" : s.stack[s.stack.length - 1].tok;
   updatePhaseBar(); renderSide(); renderCost();
@@ -1275,27 +1409,26 @@ function render(opts) {
                        !s.final && !RUN.steps[from].final;
   if (enteringCall) morphArr(from, step); else { if (arrMorphRaf) cancelAnimationFrame(arrMorphRaf); arrMorphRaf = null; drawArr(RUN.steps, step); }
   syncTransport();
-  el("codeDriverFull").innerHTML = codeHTML("driver", s.code === "driver" ? s.line : 0, 0);
+  codeSet(el("codeDriverFull"), "driver", s.code === "driver" ? s.line : 0, 0);
   el("codeDistHd").textContent = "closestDist (" + (VAR === "once" ? "sort once" : "sort every level") + ")";
-  el("codeDistFull").innerHTML = codeHTML(VAR, s.code === VAR ? s.line : 0, 0);
+  codeSet(el("codeDistFull"), VAR, s.code === VAR ? s.line : 0, 0);
 }
 const lg = (f, b, t, cls) => '<span class="item"><span class="sw' + (cls ? " " + cls : "") + '" style="background:' + f +
   ';border-color:' + b + '"></span> ' + t + '</span>';
 function renderLegend() {
-  el("legend").innerHTML =
-    lg("var(--c-x-fill)", "var(--c-x)", "left half") +
+  WIKit.html(el("legend"), lg("var(--c-x-fill)", "var(--c-x)", "left half") +
     lg("var(--c-y-fill)", "var(--c-y)", "right half") +
     lg("var(--c-strip-fill)", "var(--c-strip)", "strip C") +
-    lg("", "", "\u03b4 \u00d7 2\u03b4 box above C[i]", "dash") +
+    lg("", "", "\\(\\delta\\times 2\\delta\\) box above C[i]", "dash") +
     lg("var(--c-z-fill)", "var(--c-z)", "current best pair") +
-    lg("var(--c-out-fill)", "var(--c-out)", "outside this call");
+    lg("var(--c-out-fill)", "var(--c-out)", "outside this call"));
 }
 
 /* --- transport ------------------------------------------------------------ */
 function speedMs() { return +el("speed").value; }
 function setPlayGlyph(running) {
   const b = el("playBtn");
-  b.innerHTML = running ? "\u23f8\ufe0e" : "\u25b6\ufe0e";
+  WIKit.html(b, running ? "\u23f8\ufe0e" : "\u25b6\ufe0e");
   b.setAttribute("aria-label", running ? "Pause" : "Play");
 }
 function syncTransport() {
@@ -1411,7 +1544,7 @@ function setHover(id) {
 }
 function pointTooltip(ev, id) {
   const tt = el("tt"), p = RUN.P[id];
-  tt.innerHTML = '<span class="tt-h">point ' + id + '</span><br>x = ' + p.x + '<br>y = ' + p.y;
+  WIKit.html(tt, "<span class=\"tt-h\">point " + id + "</span><br>\\(x = " + WIKit.tex(p.x, 1) + "\\)<br>\\(y = " + WIKit.tex(p.y, 1) + "\\)");
   tt.style.display = "block";
   const r = tt.getBoundingClientRect();
   tt.style.left = Math.min(ev.clientX + 14, window.innerWidth - r.width - 10) + "px";
@@ -1487,8 +1620,8 @@ function initSplitters() {
 }
 
 function init() {
-  el("presetSel").innerHTML = PRESETS.map(p => '<option value="' + p.id + '">' + p.name + '</option>').join("") +
-    '<option value="">(loaded from text)</option>';
+  WIKit.html(el("presetSel"), PRESETS.map(p => '<option value="' + p.id + '">' + p.name + '</option>').join("") +
+    '<option value="">(loaded from text)</option>');
   el("presetSel").onchange = () => { stop(); if (el("presetSel").value) resample(); };
   el("btnRand").onclick = () => { stop(); resample(); };
   el("inN").addEventListener("change", () => { stop(); resample(); });
@@ -1528,6 +1661,48 @@ function init() {
   resample();
 }
 document.addEventListener("DOMContentLoaded", init);
+</script>
+
+<!-- animation kit, settings of this page (_tools/README-animation-kit.md) -->
+<script>
+window.WI_KIT_CONFIG = {
+  "url": {
+    "fields": [
+      {"k": "points", "sel": "#presetSel"},
+      {"k": "N", "sel": "#inN"},
+      {"k": "box", "sel": "#boxChk"},
+      {"k": "id", "sel": "#idChk"},
+      {"k": "variant", "sel": "#varSeg button", "group": true}
+    ]
+  },
+  "steady": {"prerun": true}
+};
+</script>
+
+
+</main>
+</div>
+<script>
+/* the frame: shadow tree where the browser did not build it; the site's mobile menu; the way back */
+(function () {
+  var h = document.getElementById('wi-frame'), t = h && h.querySelector('template[shadowrootmode]');
+  if (t && !h.shadowRoot) { try { h.attachShadow({ mode: 'open' }).appendChild(t.content); t.remove(); } catch (e) {} }
+  var r = h && h.shadowRoot, btn = r && r.getElementById('menu-toggle');
+  if (btn) {
+    var nav = btn.parentNode, setOpen = function (open) { nav.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+    btn.addEventListener('click', function (e) { e.stopPropagation(); setOpen(!nav.classList.contains('is-open')); });
+    document.addEventListener('click', function () { if (nav.classList.contains('is-open')) setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+  }
+  /* several units use this page: show the one the visitor came from */
+  var us = document.querySelectorAll('.wi-way-unit'), from = '';
+  try { from = new URL(document.referrer).pathname.replace(/(index)?(\.html)?$/, ''); } catch (e) {}
+  if (us.length > 1) {
+    var hit = null; us.forEach(function (a) { if (from && a.getAttribute('data-unit').replace(/(\.html)?$/, '') === from) hit = a; });
+    us.forEach(function (a) { if (hit ? a !== hit : true) a.classList.add('wi-way-more'); });
+    if (!hit) document.querySelector('.wi-way').classList.add('wi-way-list');
+  }
+})();
 </script>
 </body>
 </html>

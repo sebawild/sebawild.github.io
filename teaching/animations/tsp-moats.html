@@ -1,29 +1,27 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en" data-wi-frame="site">
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TSP · tours and moats — upper and lower bounds, step by step</title>
+<link rel="canonical" href="https://www.wild-inter.net/teaching/animations/tsp-moats">
 <link rel="stylesheet" href="/fonts/pagella/stylesheet.css">
 <link rel="stylesheet" href="/fonts/epigrafica/stylesheet.css">
 <link rel="stylesheet" href="/css/animations.css">
+<link rel="stylesheet" href="/assets/animations/frame.css">
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TSP · tours and moats — upper and lower bounds, step by step</title>
+<script>
+  /* MathJax (see /assets/mathjax/wi-mathjax.js); no speech/braille enrichment: it makes typesetting much slower */
+  window.MathJax = {
+    options: { enableEnrichment: false, enableSpeech: false, enableBraille: false, enableExplorer: false,
+               menuOptions: { settings: { enrich: false, speech: false, braille: false } } }
+  };
+</script>
 <style>
   :root {
-    --wi-bg:#f5ebd9; --wi-panel:#faf6ed; --wi-panel-2:#fcf9f3; --wi-controls:#ecddc5;
-    --wi-border:#b9a793; --wi-border-soft:#d4c5b4; --wi-border-strong:#8d897c;
-    --wi-ink:#46433a; --wi-ink-strong:#38362e; --wi-ink-soft:#6b675c; --wi-ink-faint:#8b8779;
-    --wi-accent:#902015; --wi-accent-dark:#6d180f; --wi-accent-soft:#c28577; --wi-link:#821d13;
-    --wi-active:#cc2f22; --wi-examine:#b07d18; --wi-queue:#2a6a63; --wi-relax:#4a7c3f;
-    --wi-inert:#b6b1a1;
-    --wi-font-body:texgyrepagella, Palatino, "Palatino Linotype", "Palatino LT STD", "URWPalladioL", "URW Palladio L", serif;
-    --wi-font-head:epigrafica, Optima, "URWClassicoT", "URW Classico", "URW Classico T", sans-serif;
-    --wi-font-mono:ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    --wi-radius:4px; --wi-radius-lg:5px;
     --split:62%;
   }
   * { box-sizing:border-box; }
-  body { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
+  main.wi-anim { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
          font-size:19px; line-height:1.5; margin:0; padding:20px 26px 48px; }
   h1,h2,h3,.sim-title,.wi-caption { font-family:var(--wi-font-head); letter-spacing:.05em; }
   h1 { font-size:1.55rem; color:var(--wi-accent); margin:0; }
@@ -184,7 +182,7 @@
   .tooltip .z { display:inline-block; width:.8em; height:.8em; border-radius:50%; vertical-align:-1px; margin-right:3px; border:1px solid rgba(0,0,0,.25); }
 
   @media (max-width:760px) {
-    body { padding:16px 12px 40px; font-size:17px; }
+    main.wi-anim { padding:16px 12px 40px; font-size:17px; }
     h1 { font-size:1.3rem; }
     .controls, .opbar { gap:8px 12px; padding:10px 12px; }
     .seg button { padding:5px 9px; font-size:.74rem; }
@@ -192,9 +190,179 @@
     .canvaswrap { height:380px; }
   }
 </style>
+
+<script src="/assets/mathjax/wi-mathjax.js" data-output="chtml"></script>
+<script defer src="/assets/mathjax/v4/tex-chtml.js"></script>
 <script data-goatcounter="https://wild-inter-net.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<!-- the shared layer of the animation pages: last in <head>, after the page's own styles -->
+<link rel="stylesheet" href="/assets/animations/kit.css">
+<script src="/assets/animations/kit.js"></script>
 </head>
 <body>
+<div id="wi-frame">
+<template shadowrootmode="open">
+<link rel="stylesheet" href="/fonts/fontawesome/fontawesome-all.min.css">
+<link rel="stylesheet" href="/css/main.css">
+<style>
+  :host { display:block; }
+  :host([data-bare]) .wi-site { display:none; }
+  /* the site's header and footer exactly as on every other page of the site (the 800 px column, centered):
+     the logo and the menu stay where they are when a visitor comes from a unit page; only the stage is wide */
+  .wi-site-bottom { margin-top:36px; }
+</style>
+<div class="wi-site wi-site-top js"><header class="site-header">
+
+  <div class="wrapper"><a class="site-title" href="/">
+      <img class="site-mark" src="/assets/two-pivots.svg"
+           alt="" width="100" height="100" aria-hidden="true">
+      <span class="site-wordmark">
+        <span class="site-name">Sebastian Wild</span>
+        <span class="site-tagline">Algorithms Group &middot; Universität Marburg</span>
+      </span>
+    </a>
+
+    <nav class="site-nav" aria-label="Main">
+
+      <button type="button" class="menu-icon" id="menu-toggle"
+              aria-expanded="false" aria-controls="site-nav-menu">
+        <svg viewBox="0 0 18 15" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.031C17.335,0,18,0.665,18,1.484L18,1.484z"/>
+          <path fill="currentColor" d="M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0c0-0.82,0.665-1.484,1.484-1.484 h15.031C17.335,6.031,18,6.696,18,7.516L18,7.516z"/>
+          <path fill="currentColor" d="M18,13.516C18,14.335,17.335,15,16.516,15H1.484C0.665,15,0,14.335,0,13.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.031C17.335,12.031,18,12.696,18,13.516L18,13.516z"/>
+        </svg>
+        <span class="visually-hidden">Menu</span>
+      </button>
+
+      <div class="trigger" id="site-nav-menu">
+          <a class="page-link" href="/research/"
+             >Research</a>
+          <a class="page-link" href="/teaching/"
+             >Teaching</a>
+          <a class="page-link" href="/posts/"
+             >Blog</a>
+          <a class="page-link" href="/about/"
+             >About</a>
+      </div>
+
+    </nav>
+
+  </div>
+
+</header>
+
+<script>
+  /* Mobile menu. Without JS the CSS leaves the menu permanently expanded,
+     so navigation still works — see the `.js` guard in _sass/_layout.scss. */
+  (function () {
+    var btn = document.getElementById('menu-toggle');
+    if (!btn) return;
+    var nav = btn.parentNode;
+
+    function setOpen(open) {
+      nav.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    btn.addEventListener('click', function () {
+      setOpen(!nav.classList.contains('is-open'));
+    });
+
+    document.addEventListener('click', function (e) {
+      if (nav.classList.contains('is-open') && !nav.contains(e.target)) setOpen(false);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && nav.classList.contains('is-open')) {
+        setOpen(false);
+        btn.focus();
+      }
+    });
+  })();
+</script>
+</div>
+<slot></slot>
+<div class="wi-site wi-site-bottom"><footer class="site-footer">
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Sebastian Wild</h2>
+
+    <div class="footer-col-wrapper">
+
+      <div class="footer-col footer-col-1">
+        <p>Contact:</p>
+
+        <ul class="link-group">
+          <li><a href="mailto:%77%69%6C%64@%69%6E%66%6F%72%6D%61%74%69%6B.%75%6E%69-%6D%61%72%62%75%72%67.%64%65" title="Contact me">wild at informatik.uni-marburg.de</a></li>
+          <li><a href="mailto:%77%69%6C%64@%6C%69%76%65%72%70%6F%6F%6C.%61%63.%75%6B" title="Contact me">wild at liverpool.ac.uk</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x34EE39A78B149255">PGP</a></li>
+          <li><a href="mailto:%73%65%62%61%77%69%6C%64@%67%6D%61%69%6C.%63%6F%6D" title="Contact me">sebawild at gmail</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x38600ABC14973198">PGP</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://www.uni-marburg.de/de/fb12/arbeitsgruppen/algorith/team/sebastian-wild">Website at UMR</a></li>
+          <li><a href="https://www.liverpool.ac.uk/computer-science/staff/sebastian-wild">Website at UoL</a></li>
+          <li><a href="https://tcs.csc.liv.ac.uk">TCS @ Liverpool</a></li>
+        </ul>
+
+        <p class="footer-note">
+          Retired addresses (no longer read):
+          <span class="retired">wild at uwaterloo.ca</span>,
+          <span class="retired">wild at cs.uni-kl.de</span>.
+        </p>
+      </div>
+
+      <div class="footer-col footer-col-2">
+        <p>Elsewhere:</p>
+
+        <ul class="link-group">
+          <li><a href="https://github.com/sebawild" title="GitHub sebawild"><i class="fab fa-github" aria-hidden="true"></i> GitHub sebawild</a></li>
+          <li><a rel="me" href="https://mathstodon.xyz/@wild" title="Mastodon @wild@mathstodon.xyz"><i class="fab fa-mastodon" aria-hidden="true"></i> @wild@mathstodon.xyz</a></li>
+          <li><a href="https://bsky.app/profile/sebastianwild.bsky.social" title="Bluesky @sebastianwild.bsky.social"><span aria-hidden="true">🦋</span> @sebastianwild</a></li>
+          <li><a href="https://www.linkedin.com/in/sebastian-wild-liverpool/"><i class="fab fa-linkedin" aria-hidden="true"></i> LinkedIn profile</a></li>
+          <li><a href="https://www.youtube.com/c/SebastianWildLectures"><i class="fab fa-youtube" aria-hidden="true"></i> YouTube channel</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://orcid.org/0000-0002-6061-9177" title="ORCID: 0000-0002-6061-9177"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-orcid"/></svg>
+ 0000-0002-6061-9177</a></li>
+          <li><a href="https://scholar.google.de/citations?user=aMyZiK0AAAAJ"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-google-scholar"/></svg>
+ Google Scholar</a></li>
+          <li><a href="https://dblp.uni-trier.de/pers/hd/w/Wild:Sebastian"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-dblp"/></svg>
+ dblp</a></li>
+          <li><a href="https://www.semanticscholar.org/author/3124206"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-semantic-scholar"/></svg>
+ Semantic Scholar</a></li>
+          <li><a href="https://arxiv.org/a/wild_s_2"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-arxiv"/></svg>
+ arXiv</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col footer-col-3">
+        <p>Quick links:</p>
+        <ul class="link-group">
+          <li><a href="/publications/">my publications</a></li>
+          <li><a href="/cv.html">my CV</a></li>
+          <li><a href="/feed.xml">RSS feed</a></li>
+          <li><a href="https://disk.wild-inter.net/sharing/WwXHITc2j">my library</a></li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</footer>
+</div>
+</template>
+<div class="wi-frame-way hide-p">
+  <span class="wi-way"><a class="wi-way-all" href="/teaching/">← Teaching</a>
+  </span>
+  <span class="wi-size" title="Size of this page; it is remembered for this page only (unlike the zoom of the browser)">
+    <button type="button" data-wik-size="-" aria-label="Smaller">A−</button><button type="button" data-wik-size="0" data-wik-size-now aria-label="Default size">100 %</button><button type="button" data-wik-size="+" aria-label="Larger">A+</button>
+  </span>
+</div>
+<main class="wi-anim" id="content">
 
 <div class="titlebar">
   <h1>TSP: tours and moats</h1>
@@ -230,7 +398,7 @@
   </div>
   <div class="ctl">
     <label class="chk"><input type="checkbox" id="chkEdges"> all distances</label>
-    <label class="chk"><input type="checkbox" id="chkX"> LP solution <i>x</i></label>
+    <label class="chk"><input type="checkbox" id="chkX"> LP solution \(x\)</label>
     <label class="chk"><input type="checkbox" id="chkLabels" checked> widths</label>
     <label class="chk"><input type="checkbox" id="chkNames" checked> names</label>
   </div>
@@ -285,7 +453,7 @@
       <div class="legend" id="legend">
         <span class="item"><span class="ln"></span> tour</span>
         <span class="item"><span class="ln d"></span> distance (hover for the edge's budget)</span>
-        <span class="item"><span class="ln x"></span> LP solution <i>x<sub>e</sub></i> (dashed = fractional)</span>
+        <span class="item"><span class="ln x"></span> LP solution \(x_{e}\) (dashed = fractional)</span>
         <span class="item"><span class="sw" style="background:#5b9bd5"></span> a zone; its number is the width</span>
       </div>
     </div>
@@ -314,30 +482,29 @@
 <details class="box" id="argBox">
   <summary>Why is this a lower bound? — the argument, and where it comes from</summary>
   <div class="prose" id="argProse">
-    <p><b>The certificate.</b> Fix a family of city sets <span class="math">S</span> and give each a moat of width
-    <span class="math">y<sub>S</sub></span> ≥ 0. Charge every edge <span class="math">e</span> = {<span class="math">u,v</span>}
+    <p><b>The certificate.</b> Fix a family of city sets \(S\) and give each a moat of width
+    \(y_{S} \ge 0\). Charge every edge \(e = \{u,v\}\)
     the widths of all moats it has to cross, i.e. those with exactly one endpoint inside:
-    <span class="math">Σ<sub>S : e ∈ δ(S)</sub> y<sub>S</sub></span>. The picture is <i>valid</i> if no edge is charged
-    more than its length <span class="math">c<sub>e</sub></span>. A tour visits the inside and the outside of every zone,
-    so it uses at least two edges of every <span class="math">δ(S)</span>; summing the charges over the tour,
-    <span class="math">length(tour) ≥ Σ<sub>e ∈ tour</sub> charge(e) ≥ 2 Σ<sub>S</sub> y<sub>S</sub></span>.</p>
-    <p><b>The drawing.</b> A zone for <span class="math">S</span> is the set of points within distance
-    <span class="math">y<sub>S</sub></span> of the zones already drawn for the cities in <span class="math">S</span>.
+    \(\sum_{S : e \in\delta(S)} y_{S}\). The picture is <i>valid</i> if no edge is charged
+    more than its length \(c_{e}\). A tour visits the inside and the outside of every zone,
+    so it uses at least two edges of every \(\delta(S)\); summing the charges over the tour,
+    <span class="math">length(tour) \(\ge\sum_{e \in\mathrm{tour}}\) charge(e) \(\ge 2 \sum_{S} y_{S}\)</span>.</p>
+    <p><b>The drawing.</b> A zone for \(S\) is the set of points within distance
+    \(y_{S}\) of the zones already drawn for the cities in \(S\).
     Because offsetting distributes over unions, every zone is simply a union of discs around its cities, with radius the
     sum of the widths on the way out — so nested (laminar) families draw as nested bands. Validity guarantees that the
     bands of disjoint sets do not overlap (for Euclidean instances exactly; for rounded or arbitrary distances the picture is a
     metaphor and discs may touch or overlap a little). A zone whose set is drawn "inside out" (the complement, shift-click)
     describes the same cut and the same charge.</p>
-    <p><b>The LP.</b> Maximizing <span class="math">2 Σ y<sub>S</sub></span> subject to the edge budgets is the dual of
-    the cut relaxation of the TSP, <span class="math">min Σ c<sub>e</sub>x<sub>e</sub></span> s.t.
-    <span class="math">x(δ(S)) ≥ 2</span> for all ∅ ≠ <span class="math">S</span> ⊊ <span class="math">V</span>,
-    <span class="math">x ≥ 0</span>. For metric distances this has the same value as the subtour-elimination relaxation
-    with degree constraints <span class="math">x(δ(v)) = 2</span>, i.e. the Held–Karp bound (parsimonious property of
+    <p><b>The LP.</b> Maximizing \(2 \sum y_{S}\) subject to the edge budgets is the dual of
+    the cut relaxation of the TSP, \(\min\sum c_{e}x_{e}\) s.t.
+    \(x(\delta(S)) \ge 2\) for all \(\emptyset\ne S \subsetneq V, x \ge 0\). For metric distances this has the same value as the subtour-elimination relaxation
+    with degree constraints \(x(\delta(v)) = 2\), i.e. the Held–Karp bound (parsimonious property of
     Goemans and Bertsimas). Its dual variables for cities may be negative, which has no moat picture; on a non-metric instance the
     page reports that bound separately. There is always an optimal dual that is laminar (uncrossing:
-    <span class="math">δ(A)+δ(B) ≥ δ(A∩B)+δ(A∪B)</span>), so the picture never needs overlapping bands.
+    \(\delta(A)+\delta(B) \ge\delta(A\cap B)+\delta(A\cup B)\)), so the picture never needs overlapping bands.
     The page solves the LP by column generation: cuts are added as columns while a global minimum cut of the fractional
-    <span class="math">x</span> is below 2.</p>
+    \(x\) is below 2.</p>
     <p><b>Gaps.</b> The tour is an upper bound, the LP a lower bound; the true optimum lies in between. Even the exact
     optimum can exceed the LP value — the integrality gap, at most 4/3 conjecturally for metric instances. The
     "prism" example shows a gap of 18 vs 15; the ten-city worksheet instance is tight. <b>Uniform growth</b> is the
@@ -367,11 +534,11 @@
     </div>
     <div class="hint">
       <p><b>Cities.</b> First line: the number of cities <code>n</code>. Then <code>n</code> lines <code>name x y</code> —
-      the name may contain spaces, the last two tokens are the coordinates (screen coordinates: <i>y</i> grows downwards).
+      the name may contain spaces, the last two tokens are the coordinates (screen coordinates: \(y\) grows downwards).
       Cities are numbered <code>0 … n−1</code> in this order.</p>
-      <p><b>Distances.</b> Either <code>matrix</code> followed by the upper triangle (row <i>i</i> lists
-      <i>d</i>(<i>i</i>,<i>j</i>) for <i>j</i> &gt; <i>i</i>, like a worksheet table) or the full <i>n</i>×<i>n</i> matrix;
-      or <code>euclid s [k]</code>: distances are the Euclidean distances times <i>s</i>, rounded to <i>k</i>
+      <p><b>Distances.</b> Either <code>matrix</code> followed by the upper triangle (row \(i\) lists
+      \(d(i,j)\) for \(j \gt i\), like a worksheet table) or the full \(n\times n\) matrix;
+      or <code>euclid s [k]</code>: distances are the Euclidean distances times \(s\), rounded to \(k\)
       decimals (default 0) — nearly Euclidean, but not exactly, so geometric intuition applies while the numbers stay tidy.
       In <code>euclid</code> mode, dragging a city re-solves live.</p>
       <p><b>Drawing an instance.</b> <i>Blank plane</i> (or the <i>Edit cities</i> toggle on any instance) turns the map into
@@ -379,7 +546,7 @@
       divided by the <i>unit</i> and rounded; a coarse unit gives small integers and visible rounding. The text below
       always mirrors the drawing, so a drawn instance can be copied out and pasted back later.</p>
       <p><b>Drawing scale.</b> Moat widths are in distance units; <code>scale s</code> sets how many coordinate units one
-      distance unit is on the map. Without it the page fits <i>s</i> by least squares to the distance matrix.
+      distance unit is on the map. Without it the page fits \(s\) by least squares to the distance matrix.
       <code>Embed (MDS)</code> nudges the coordinates towards the matrix instead.</p>
       <p><b>Solutions.</b> <code>tour 0 7 8 …</code> (a permutation, closed implicitly) and any number of
       <code>moat w i j k …</code> lines (width, then the cities inside — the complement describes the same cut).
@@ -1436,7 +1603,7 @@ function drawMap(st) {
   }
   const svg = svgEl();
   svg.setAttribute("viewBox", vb.x + " " + vb.y + " " + vb.w + " " + vb.h);
-  svg.innerHTML = o.join("");
+  WIKit.html(svg, o.join(""));
   el("mapMeta").textContent = n + " cities · " + (inst.mode === "euclid" ? "distance = round(px / " + fmt(1 / inst.eScale) + ")" : (lbMode === "grow" ? "growth" : lbMode === "input" ? "input" : "LP") + " moats") + " · scale " + fmt(s) + " · zoom " + z.toFixed(2);
   el("canvasHint").textContent = arrange ? "Edit: click to add a city · drag to move · alt-click to delete" + (inst.mode === "euclid" ? " · distances follow the drawing" : " · the matrix stays fixed (use “Use Euclidean distances”)") : "";
 }
@@ -1447,14 +1614,14 @@ const FONT_HEAD = "epigrafica, Optima, 'URW Classico', sans-serif";
    Side panels
    ========================================================================== */
 function renderPhases() {
-  const bar = el("phaseBar"); bar.innerHTML = "";
+  const bar = el("phaseBar"); WIKit.html(bar, "");
   phases.forEach(p => {
     const span = p.to - p.from + 1;
     const pct = cur > p.to ? 100 : cur < p.from ? 0 : ((cur - p.from + 1) / span) * 100;
     const b = document.createElement("button");
     b.className = "phasebtn" + (cur >= p.from && cur <= p.to ? " on" : (cur > p.to ? " past" : ""));
     b.style.flexGrow = String(Math.max(1, span));
-    b.innerHTML = '<span class="fill' + (pct === 0 ? " empty" : "") + '" style="width:' + pct.toFixed(2) + '%"></span><span class="lab">' + esc(p.name) + "</span>";
+    WIKit.html(b, '<span class="fill' + (pct === 0 ? " empty" : "") + '" style="width:' + pct.toFixed(2) + '%"></span><span class="lab">' + esc(p.name) + "</span>");
     b.title = p.name + " — steps " + (p.from + 1) + "–" + (p.to + 1);
     b.addEventListener("click", () => { stopPlay(); cur = p.from; render(); });
     bar.appendChild(b);
@@ -1463,7 +1630,7 @@ function renderPhases() {
 
 function renderBounds(st) {
   if (!sol) {
-    el("boundsTab").innerHTML = '<tr><td>Nothing to bound yet<br><span class="sub">place at least three cities</span></td><td class="v">—</td></tr>';
+    WIKit.html(el("boundsTab"), '<tr><td>Nothing to bound yet<br><span class="sub">place at least three cities</span></td><td class="v">—</td></tr>');
     el("gapBar").style.display = "none"; el("boundsMeta").textContent = ""; return;
   }
   const ub = tourLength(tour, inst.D), lbFinal = lbInfo.lb;
@@ -1476,11 +1643,11 @@ function renderBounds(st) {
   if (lbMode !== "grow") rows.push(["Uniform growth", fmt(sol.growth.lb), "MST + its longest edge"]);
   if (sol.hk && Math.abs(sol.hk.lb - sol.lp.lb) > 1e-7) rows.push(["Held–Karp", fmt(sol.hk.lb), "non-metric instance: city potentials may be negative"]);
   if (ubMode === "input" && inst.tourIn) rows.push(["Best tour found", fmt(sol.tourBest.length), sol.tourBest.exact ? "optimal (DP)" : "heuristic"]);
-  el("boundsTab").innerHTML = rows.map(r => "<tr><td>" + r[0] + (r[2] ? '<br><span class="sub">' + r[2] + "</span>" : "") + '</td><td class="v">' + r[1] + "</td></tr>").join("");
+  WIKit.html(el("boundsTab"), rows.map(r => "<tr><td>" + r[0] + (r[2] ? '<br><span class="sub">' + r[2] + "</span>" : "") + '</td><td class="v">' + r[1] + "</td></tr>").join(""));
   const gb = el("gapBar");
   if (lbShown !== null && lbInfo.valid && ub > 0) {
     const f = Math.min(1, lbShown / ub) * 100;
-    gb.innerHTML = '<span class="lbf" style="width:' + f.toFixed(2) + '%"></span><span class="gapf" style="left:' + f.toFixed(2) + '%;right:0"></span>';
+    WIKit.html(gb, '<span class="lbf" style="width:' + f.toFixed(2) + '%"></span><span class="gapf" style="left:' + f.toFixed(2) + '%;right:0"></span>');
     gb.title = "green: lower bound as a share of the tour length; amber: the gap";
     gb.style.display = "";
   } else gb.style.display = "none";
@@ -1489,14 +1656,14 @@ function renderBounds(st) {
 
 function renderZones(st) {
   const fam = (st.fam || []).slice().sort((a, b) => a.size - b.size || Number(members(a.set, inst.n)[0]) - Number(members(b.set, inst.n)[0]));
-  const box = el("zonesBox"); box.innerHTML = "";
+  const box = el("zonesBox"); WIKit.html(box, "");
   let W = 0, Wvis = 0;
   for (const d of fam) {
     const hidden = st.vis && !st.vis.has(d.id);
     W += d.width; if (!hidden) Wvis += d.width;
     const row = document.createElement("div");
     row.className = "zrow" + (hidden ? " hidden" : "") + (hoverZone === d.id ? " hot" : "");
-    row.innerHTML = '<span class="sw" style="background:' + zoneColor(d) + '"></span><span class="w">' + fmt(d.width) + '</span><span class="mem">' + zoneDesc(d) + "</span>";
+    WIKit.html(row, '<span class="sw" style="background:' + zoneColor(d) + '"></span><span class="w">' + fmt(d.width) + '</span><span class="mem">' + zoneDesc(d) + "</span>");
     row.addEventListener("mouseenter", () => { hoverZone = d.id; drawMap(steps[cur]); row.classList.add("hot"); });
     row.addEventListener("mouseleave", () => { hoverZone = null; drawMap(steps[cur]); row.classList.remove("hot"); });
     row.addEventListener("click", () => {
@@ -1506,14 +1673,14 @@ function renderZones(st) {
     box.appendChild(row);
   }
   el("zonesMeta").textContent = fam.length + " zone" + (fam.length === 1 ? "" : "s");
-  el("zonesSum").innerHTML = "<span>Σ widths = <b>" + fmt(st.vis ? Wvis : W) + "</b></span><span>2·Σ = <b>" + fmt(2 * (st.vis ? Wvis : W)) + "</b></span>";
+  WIKit.html(el("zonesSum"), "<span>\\(\\Sigma\\) widths = <b>" + fmt(st.vis ? Wvis : W) + "</b></span><span>\\(2\\cdot\\Sigma=\\) <b>" + (fmt(2 * (st.vis ? Wvis : W))) + "</b></span>");
 }
 
 function render() {
   if (!steps.length) return;
   const st = steps[cur];
   drawMap(st); renderPhases(); renderBounds(st); renderZones(st);
-  el("statusBox").innerHTML = st.txt || "";
+  WIKit.html(el("statusBox"), st.txt || "");
   el("phaseName").textContent = phases[st.ph] ? phases[st.ph].name : "";
   el("scrubber").max = String(Math.max(0, steps.length - 1));
   el("scrubber").value = String(cur);
@@ -1553,7 +1720,7 @@ function moveTip(ev) {
   t.style.left = x + "px"; t.style.top = y + "px";
 }
 function hideTip() { el("tooltip").style.display = "none"; }
-function showTip(html, ev) { const t = el("tooltip"); t.innerHTML = html; t.style.display = "block"; moveTip(ev); }
+function showTip(html, ev) { const t = el("tooltip"); WIKit.html(t, html); t.style.display = "block"; moveTip(ev); }
 
 function budgetBarHtml(bg) {
   const total = Math.max(bg.c, bg.charge);
@@ -1585,7 +1752,7 @@ function tipFor(target, st) {
     h += budgetBarHtml(bg);
     h += "charged " + fmt(bg.charge) + (bg.slack > 1e-9 ? ", slack " + fmt(bg.slack) : bg.slack < -1e-9 ? ', <b style="color:#cc2f22">overcharged by ' + fmt(-bg.slack) + "</b>" : " — tight") + "<br>";
     h += '<span class="tt-s">' + [...bg.fromU, ...bg.fromV].map(d => '<span class="z" style="background:' + zoneColor(d) + '"></span>' + fmt(d.width)).join(" ") + "</span>";
-    if (sol && sol.lp) { const x = sol.lp.x[sol.lp.edges.idx[u][v]]; if (x > 1e-6) h += '<br><span class="tt-s">LP solution x<sub>e</sub> = ' + fmt(x) + "</span>"; }
+    if (sol && sol.lp) { const x = sol.lp.x[sol.lp.edges.idx[u][v]]; if (x > 1e-6) h += "<br><span class=\"tt-s\">LP solution \\(x_{e} = " + WIKit.tex(fmt(x), 1) + "\\)</span>"; }
     return h;
   }
   if (target.dataset.c !== undefined) {
@@ -1686,7 +1853,7 @@ function liveResolve() {
   const atEnd = cur === steps.length - 1, keep = cur;
   solveAll(20); buildSteps(); cur = atEnd ? steps.length - 1 : Math.min(keep, steps.length - 1);
   const dt = performance.now() - now; liveBusyUntil = now + Math.max(40, 3 * dt);
-  renderBounds(steps[cur]); renderZones(steps[cur]); el("statusBox").innerHTML = steps[cur].txt || "";
+  renderBounds(steps[cur]); renderZones(steps[cur]); WIKit.html(el("statusBox"), steps[cur].txt || "");
 }
 function nextCityName() {
   const alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -1724,8 +1891,8 @@ function deleteCity(v) {
 }
 function syncText() { el("inputText").value = toText(inst); }
 function solveNote(t0) {
-  if (!sol) { el("solveNote").innerHTML = inst.n + (inst.n === 1 ? " city" : " cities") + " — nothing to solve yet."; return; }
-  el("solveNote").innerHTML = "Solved in " + Math.round(performance.now() - t0) + " ms: LP " + fmt(sol.lp.lb) + " (" + sol.lp.rounds + " rounds of cuts, " + sol.lpLam.length + " zones) · tour " + fmt(sol.tourBest.length) + (sol.tourBest.exact ? " (exact)" : " (heuristic)") + " · growth " + fmt(sol.growth.lb) + (sol.hk ? " · Held–Karp " + fmt(sol.hk.lb) : "");
+  if (!sol) { WIKit.html(el("solveNote"), inst.n + (inst.n === 1 ? " city" : " cities") + " — nothing to solve yet."); return; }
+  WIKit.html(el("solveNote"), "Solved in " + Math.round(performance.now() - t0) + " ms: LP " + fmt(sol.lp.lb) + " (" + sol.lp.rounds + " rounds of cuts, " + sol.lpLam.length + " zones) · tour " + fmt(sol.tourBest.length) + (sol.tourBest.exact ? " (exact)" : " (heuristic)") + " · growth " + fmt(sol.growth.lb) + (sol.hk ? " · Held–Karp " + fmt(sol.hk.lb) : ""));
 }
 
 /* ==========================================================================
@@ -1848,6 +2015,54 @@ function init() {
   loadFromText(PRESETS.worksheet.text);
 }
 document.addEventListener("DOMContentLoaded", init);
+</script>
+
+<!-- animation kit, settings of this page (_tools/README-animation-kit.md) -->
+<script>
+window.WI_KIT_CONFIG = {
+  "bar": {"scrub": "#scrubber", "bar": "#phaseBar", "count": "#stepNo"},
+  "url": {
+    "fields": [
+      {"k": "ex", "sel": "#presetSel"},
+      {"k": "unitIn", "sel": "#unitIn"},
+      {"k": "randN", "sel": "#randN"},
+      {"k": "randSeed", "sel": "#randSeed"},
+      {"k": "edges", "sel": "#chkEdges"},
+      {"k": "x", "sel": "#chkX"},
+      {"k": "labels", "sel": "#chkLabels"},
+      {"k": "names", "sel": "#chkNames"},
+      {"k": "lb", "sel": "#lbLP, #lbGrow, #lbInput", "group": true},
+      {"k": "tour", "sel": "#ubBest, #ubInput", "group": true}
+    ]
+  },
+  "steady": {"prerun": true}
+};
+</script>
+
+
+</main>
+</div>
+<script>
+/* the frame: shadow tree where the browser did not build it; the site's mobile menu; the way back */
+(function () {
+  var h = document.getElementById('wi-frame'), t = h && h.querySelector('template[shadowrootmode]');
+  if (t && !h.shadowRoot) { try { h.attachShadow({ mode: 'open' }).appendChild(t.content); t.remove(); } catch (e) {} }
+  var r = h && h.shadowRoot, btn = r && r.getElementById('menu-toggle');
+  if (btn) {
+    var nav = btn.parentNode, setOpen = function (open) { nav.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+    btn.addEventListener('click', function (e) { e.stopPropagation(); setOpen(!nav.classList.contains('is-open')); });
+    document.addEventListener('click', function () { if (nav.classList.contains('is-open')) setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+  }
+  /* several units use this page: show the one the visitor came from */
+  var us = document.querySelectorAll('.wi-way-unit'), from = '';
+  try { from = new URL(document.referrer).pathname.replace(/(index)?(\.html)?$/, ''); } catch (e) {}
+  if (us.length > 1) {
+    var hit = null; us.forEach(function (a) { if (from && a.getAttribute('data-unit').replace(/(\.html)?$/, '') === from) hit = a; });
+    us.forEach(function (a) { if (hit ? a !== hit : true) a.classList.add('wi-way-more'); });
+    if (!hit) document.querySelector('.wi-way').classList.add('wi-way-list');
+  }
+})();
 </script>
 </body>
 </html>

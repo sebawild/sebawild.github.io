@@ -1,26 +1,23 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en" data-wi-frame="site">
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tree decompositions and treewidth · separators, dynamic programming, cops and robber</title>
+<link rel="canonical" href="https://www.wild-inter.net/teaching/animations/treewidth">
 <link rel="stylesheet" href="/fonts/pagella/stylesheet.css">
 <link rel="stylesheet" href="/fonts/epigrafica/stylesheet.css">
 <link rel="stylesheet" href="/css/animations.css">
+<link rel="stylesheet" href="/assets/animations/frame.css">
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tree decompositions and treewidth · separators, dynamic programming, cops and robber</title>
+<script>
+  /* MathJax (see /assets/mathjax/wi-mathjax.js); no speech/braille enrichment: it makes typesetting much slower */
+  window.MathJax = {
+    options: { enableEnrichment: false, enableSpeech: false, enableBraille: false, enableExplorer: false,
+               menuOptions: { settings: { enrich: false, speech: false, braille: false } } }
+  };
+</script>
 <style>
   :root {
-    --wi-bg:#f5ebd9; --wi-panel:#faf6ed; --wi-panel-2:#fcf9f3; --wi-controls:#ecddc5;
-    --wi-border:#b9a793; --wi-border-soft:#d4c5b4; --wi-border-strong:#8d897c;
-    --wi-ink:#46433a; --wi-ink-strong:#38362e; --wi-ink-soft:#6b675c; --wi-ink-faint:#8b8779;
-    --wi-accent:#902015; --wi-accent-dark:#6d180f; --wi-accent-soft:#c28577; --wi-link:#821d13;
-    --wi-active:#cc2f22; --wi-examine:#b07d18; --wi-queue:#2a6a63; --wi-relax:#4a7c3f;
-    --wi-inert:#b6b1a1;
-    --wi-font-body:texgyrepagella, Palatino, "Palatino Linotype", "Palatino LT STD", "URWPalladioL", "URW Palladio L", serif;
-    --wi-font-head:epigrafica, Optima, "URWClassicoT", "URW Classico", "URW Classico T", sans-serif;
-    --wi-font-mono:"SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
-    --wi-radius:4px; --wi-radius-lg:5px;
-
     /* pieces of G − S, one hue each; light fill + ink */
     --p0:#2a6a63; --p0l:#d3e5e1;
     --p1:#b07d18; --p1l:#f1e3c2;
@@ -32,7 +29,7 @@
     --stageh:500px;
   }
   * { box-sizing:border-box; }
-  body { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
+  main.wi-anim { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
          font-size:19px; line-height:1.5; margin:0; padding:20px 26px 48px; }
   h1,h2,h3,.sim-title,.wi-caption { font-family:var(--wi-font-head); letter-spacing:.05em; }
   h1 { font-size:1.55rem; color:var(--wi-accent); margin:0; }
@@ -247,7 +244,7 @@
     .stage > .col + .col, .lower > .col + .col { margin-top:14px; }
   }
   @media (max-width:760px) {
-    body { padding:16px 12px 40px; font-size:17px; }
+    main.wi-anim { padding:16px 12px 40px; font-size:17px; }
     h1 { font-size:1.3rem; }
     .controls, .opbar { gap:8px 12px; padding:10px 12px; }
     .seg { flex-wrap:wrap; overflow:visible; }
@@ -324,7 +321,7 @@
   @keyframes fxVanish { from { opacity:1; transform:none; } to { opacity:0; transform:scale(.2); } }
   @keyframes fxDraw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
   /* a bag flying from the graph into the tree */
-  #flyLayer { position:fixed; left:0; top:0; width:100vw; height:100vh; pointer-events:none; z-index:45; overflow:visible; }
+  #flyLayer { position:fixed; left:0; top:0; width:calc(100 * var(--wi-vw, 1vw)); height:calc(100 * var(--wi-vh, 1vh)); pointer-events:none; z-index:45; overflow:visible; }
   .fly-box { fill:var(--wi-panel-2); fill-opacity:.93; stroke:var(--wi-active); stroke-width:2.4; }
   .fly-e { stroke:var(--wi-border-strong); stroke-width:1.8; }
   .fly-e.fill { stroke:var(--wi-examine); stroke-dasharray:5 4; }
@@ -332,7 +329,7 @@
   .fly-v.own { fill:var(--wi-ink-soft); stroke:var(--wi-ink-soft); }
   .fly-l { font-family:var(--wi-font-body); fill:var(--wi-ink-strong); text-anchor:middle; dominant-baseline:central; }
   .fly-l.own { fill:var(--wi-panel-2); }
-  #rain { position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:50; display:none; }
+  #rain { position:fixed; inset:0; width:calc(100 * var(--wi-vw, 1vw)); height:calc(100 * var(--wi-vh, 1vh)); pointer-events:none; z-index:50; display:none; }
   #cheer { position:fixed; left:50%; top:22%; transform:translate(-50%,-10px) scale(.96); z-index:51; pointer-events:none;
            font-family:var(--wi-font-head); letter-spacing:.06em; font-size:1.15rem; color:var(--wi-ink-strong);
            background:var(--wi-panel-2); border:1px solid var(--wi-border-strong); border-radius:var(--wi-radius-lg);
@@ -375,22 +372,179 @@
     * { animation-duration:.001ms !important; transition-duration:.001ms !important; }
   }
 </style>
-<style>
-/* wild-inter.net: re-assert the site type stack over the page's own styles */
-h1, h2, h3, h4, h5, h6, .sim-title, .wi-caption {
-  font-family: var(--wi-font-head);
-  letter-spacing: .05em;
-}
-h1, h2, h3 { color: var(--wi-accent); }
-body { font-family: var(--wi-font-body); }
-</style>
+
+<script src="/assets/mathjax/wi-mathjax.js" data-output="chtml"></script>
+<script defer src="/assets/mathjax/v4/tex-chtml.js"></script>
 <script data-goatcounter="https://wild-inter-net.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<!-- the shared layer of the animation pages: last in <head>, after the page's own styles -->
+<link rel="stylesheet" href="/assets/animations/kit.css">
+<script src="/assets/animations/kit.js"></script>
 </head>
 <body>
+<div id="wi-frame">
+<template shadowrootmode="open">
+<link rel="stylesheet" href="/fonts/fontawesome/fontawesome-all.min.css">
+<link rel="stylesheet" href="/css/main.css">
+<style>
+  :host { display:block; }
+  :host([data-bare]) .wi-site { display:none; }
+  /* the site's header and footer exactly as on every other page of the site (the 800 px column, centered):
+     the logo and the menu stay where they are when a visitor comes from a unit page; only the stage is wide */
+  .wi-site-bottom { margin-top:36px; }
+</style>
+<div class="wi-site wi-site-top js"><header class="site-header">
 
-<div class="wi-topbar">
-  <a class="wi-home" href="https://www.wild-inter.net/">wild-inter.net</a>
+  <div class="wrapper"><a class="site-title" href="/">
+      <img class="site-mark" src="/assets/two-pivots.svg"
+           alt="" width="100" height="100" aria-hidden="true">
+      <span class="site-wordmark">
+        <span class="site-name">Sebastian Wild</span>
+        <span class="site-tagline">Algorithms Group &middot; Universität Marburg</span>
+      </span>
+    </a>
+
+    <nav class="site-nav" aria-label="Main">
+
+      <button type="button" class="menu-icon" id="menu-toggle"
+              aria-expanded="false" aria-controls="site-nav-menu">
+        <svg viewBox="0 0 18 15" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.031C17.335,0,18,0.665,18,1.484L18,1.484z"/>
+          <path fill="currentColor" d="M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0c0-0.82,0.665-1.484,1.484-1.484 h15.031C17.335,6.031,18,6.696,18,7.516L18,7.516z"/>
+          <path fill="currentColor" d="M18,13.516C18,14.335,17.335,15,16.516,15H1.484C0.665,15,0,14.335,0,13.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.031C17.335,12.031,18,12.696,18,13.516L18,13.516z"/>
+        </svg>
+        <span class="visually-hidden">Menu</span>
+      </button>
+
+      <div class="trigger" id="site-nav-menu">
+          <a class="page-link" href="/research/"
+             >Research</a>
+          <a class="page-link" href="/teaching/"
+             >Teaching</a>
+          <a class="page-link" href="/posts/"
+             >Blog</a>
+          <a class="page-link" href="/about/"
+             >About</a>
+      </div>
+
+    </nav>
+
+  </div>
+
+</header>
+
+<script>
+  /* Mobile menu. Without JS the CSS leaves the menu permanently expanded,
+     so navigation still works — see the `.js` guard in _sass/_layout.scss. */
+  (function () {
+    var btn = document.getElementById('menu-toggle');
+    if (!btn) return;
+    var nav = btn.parentNode;
+
+    function setOpen(open) {
+      nav.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    btn.addEventListener('click', function () {
+      setOpen(!nav.classList.contains('is-open'));
+    });
+
+    document.addEventListener('click', function (e) {
+      if (nav.classList.contains('is-open') && !nav.contains(e.target)) setOpen(false);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && nav.classList.contains('is-open')) {
+        setOpen(false);
+        btn.focus();
+      }
+    });
+  })();
+</script>
 </div>
+<slot></slot>
+<div class="wi-site wi-site-bottom"><footer class="site-footer">
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Sebastian Wild</h2>
+
+    <div class="footer-col-wrapper">
+
+      <div class="footer-col footer-col-1">
+        <p>Contact:</p>
+
+        <ul class="link-group">
+          <li><a href="mailto:%77%69%6C%64@%69%6E%66%6F%72%6D%61%74%69%6B.%75%6E%69-%6D%61%72%62%75%72%67.%64%65" title="Contact me">wild at informatik.uni-marburg.de</a></li>
+          <li><a href="mailto:%77%69%6C%64@%6C%69%76%65%72%70%6F%6F%6C.%61%63.%75%6B" title="Contact me">wild at liverpool.ac.uk</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x34EE39A78B149255">PGP</a></li>
+          <li><a href="mailto:%73%65%62%61%77%69%6C%64@%67%6D%61%69%6C.%63%6F%6D" title="Contact me">sebawild at gmail</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x38600ABC14973198">PGP</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://www.uni-marburg.de/de/fb12/arbeitsgruppen/algorith/team/sebastian-wild">Website at UMR</a></li>
+          <li><a href="https://www.liverpool.ac.uk/computer-science/staff/sebastian-wild">Website at UoL</a></li>
+          <li><a href="https://tcs.csc.liv.ac.uk">TCS @ Liverpool</a></li>
+        </ul>
+
+        <p class="footer-note">
+          Retired addresses (no longer read):
+          <span class="retired">wild at uwaterloo.ca</span>,
+          <span class="retired">wild at cs.uni-kl.de</span>.
+        </p>
+      </div>
+
+      <div class="footer-col footer-col-2">
+        <p>Elsewhere:</p>
+
+        <ul class="link-group">
+          <li><a href="https://github.com/sebawild" title="GitHub sebawild"><i class="fab fa-github" aria-hidden="true"></i> GitHub sebawild</a></li>
+          <li><a rel="me" href="https://mathstodon.xyz/@wild" title="Mastodon @wild@mathstodon.xyz"><i class="fab fa-mastodon" aria-hidden="true"></i> @wild@mathstodon.xyz</a></li>
+          <li><a href="https://bsky.app/profile/sebastianwild.bsky.social" title="Bluesky @sebastianwild.bsky.social"><span aria-hidden="true">🦋</span> @sebastianwild</a></li>
+          <li><a href="https://www.linkedin.com/in/sebastian-wild-liverpool/"><i class="fab fa-linkedin" aria-hidden="true"></i> LinkedIn profile</a></li>
+          <li><a href="https://www.youtube.com/c/SebastianWildLectures"><i class="fab fa-youtube" aria-hidden="true"></i> YouTube channel</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://orcid.org/0000-0002-6061-9177" title="ORCID: 0000-0002-6061-9177"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-orcid"/></svg>
+ 0000-0002-6061-9177</a></li>
+          <li><a href="https://scholar.google.de/citations?user=aMyZiK0AAAAJ"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-google-scholar"/></svg>
+ Google Scholar</a></li>
+          <li><a href="https://dblp.uni-trier.de/pers/hd/w/Wild:Sebastian"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-dblp"/></svg>
+ dblp</a></li>
+          <li><a href="https://www.semanticscholar.org/author/3124206"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-semantic-scholar"/></svg>
+ Semantic Scholar</a></li>
+          <li><a href="https://arxiv.org/a/wild_s_2"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-arxiv"/></svg>
+ arXiv</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col footer-col-3">
+        <p>Quick links:</p>
+        <ul class="link-group">
+          <li><a href="/publications/">my publications</a></li>
+          <li><a href="/cv.html">my CV</a></li>
+          <li><a href="/feed.xml">RSS feed</a></li>
+          <li><a href="https://disk.wild-inter.net/sharing/WwXHITc2j">my library</a></li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</footer>
+</div>
+</template>
+<div class="wi-frame-way hide-p">
+  <span class="wi-way"><a class="wi-way-unit" href="/teaching/advalg/winter26-27/06-fpt-advanced" data-unit="/teaching/advalg/winter26-27/06-fpt-advanced">← Unit 6: Advanced Parameterized Ideas</a><a class="wi-way-all" href="/teaching/">Teaching</a>
+  </span>
+  <span class="wi-size" title="Size of this page; it is remembered for this page only (unlike the zoom of the browser)">
+    <button type="button" data-wik-size="-" aria-label="Smaller">A−</button><button type="button" data-wik-size="0" data-wik-size-now aria-label="Default size">100 %</button><button type="button" data-wik-size="+" aria-label="Larger">A+</button>
+  </span>
+</div>
+<main class="wi-anim" id="content">
 
 <div class="titlebar">
   <h1>Tree decompositions &nbsp;·&nbsp; treewidth, separators, and dynamic programming</h1>
@@ -529,7 +683,7 @@ body { font-family: var(--wi-font-body); }
 <div class="stage" id="stage">
   <div class="col">
     <div class="sim-box">
-      <div class="sim-title"><span id="gTitle">Graph G</span><span class="rhs" id="gMeta"></span></div>
+      <div class="sim-title"><span id="gTitle">Graph \(G\)</span><span class="rhs" id="gMeta"></span></div>
       <div class="view"><svg id="gSvg" class="stagesvg"></svg>
         <div class="zoomctl"><button data-z="in" title="zoom in">+</button><button data-z="out" title="zoom out">−</button><button data-z="fit" title="fit (double-click the background)">⤢</button><button data-z="move" aria-pressed="false"><svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><path d="M6.5 1v11M1 6.5h11M6.5 1l-2 2M6.5 1l2 2M6.5 12l-2-2M6.5 12l2-2M1 6.5l2-2M1 6.5l2 2M12 6.5l-2-2M12 6.5l-2 2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button><button data-z="lock" aria-pressed="false"></button></div>
       </div>
@@ -585,16 +739,16 @@ body { font-family: var(--wi-font-body); }
       <div class="err" id="parseErr"></div>
     </div>
     <div class="hint">
-      The graph-editor format: the number of vertices <i>V</i>, the number of edges <i>E</i>, then <i>E</i> lines
-      <code>v w</code> (a third number on an edge line, a weight, is ignored), then optionally <i>V</i> lines
-      <code>x y</code> with the drawing (any scale, <i>y</i> pointing down). Vertices are <code>0 … V−1</code>;
+      The graph-editor format: the number of vertices \(V\), the number of edges \(E\), then \(E\) lines
+      <code>v w</code> (a third number on an edge line, a weight, is ignored), then optionally \(V\) lines
+      <code>x y</code> with the drawing (any scale, \(y\) pointing down). Vertices are <code>0 … V−1</code>;
       lines starting with <code>#</code> are ignored. Without coordinates the graph is laid out automatically.
       <br><br>
       Two optional additions after that:
       <code>weights w<sub>0</sub> … w<sub>V−1</sub></code> on one line gives the vertex weights for the
       independent-set problem (default 1), and a block
-      <code>TD b</code> followed by <i>b</i> lines, one bag each (its vertices; <code>-</code> for an empty bag), and
-      <i>b</i>−1 lines <code>s t</code>, the tree edges between bags <code>0 … b−1</code>, fixes the tree decomposition.
+      <code>TD b</code> followed by \(b\) lines, one bag each (its vertices; <code>-</code> for an empty bag), and
+      \(b-1\) lines <code>s t</code>, the tree edges between bags <code>0 … b−1</code>, fixes the tree decomposition.
       Bag 0 is the root. Without a <code>TD</code> block the page computes one: an optimal decomposition from an
       exact treewidth computation for up to 18 vertices, otherwise one from the minimum-fill-in elimination
       ordering.
@@ -1107,11 +1261,11 @@ const keyOf = a => a.join("");
 const PROBLEMS = {
   mwis: {
     name: "Maximum-weight independent set", short: "Independent set", q: 2, edges: false,
-    sym: ["·", "∈"], symTitle: ["v ∉ S", "v ∈ S"],
+    sym: ["·", "∈"], symTitle: ["\\(v \\notin S\\)", "\\(v \\in S\\)"],
     better: (a, b) => a > b, worst: -INF,
-    fmt: v => v === -INF ? "−∞" : String(v),
+    fmt: v => v === -INF ? "\\(-\\infty\\)" : String(v),
     feasible: v => v !== -INF,
-    rootName: "c[r, ∅]",
+    rootName: "\\(c[r, \\emptyset]\\)",
     entry(G, o, st, T, nodes) {
       const X = o.bag;
       if (o.type === "leaf") return { val: 0, line: "leaf" };
@@ -1145,11 +1299,11 @@ const PROBLEMS = {
   },
   vc: {
     name: "Minimum-weight vertex cover", short: "Vertex cover", q: 2, edges: false,
-    sym: ["·", "∈"], symTitle: ["v ∉ S", "v ∈ S"],
+    sym: ["·", "∈"], symTitle: ["\\(v \\notin S\\)", "\\(v \\in S\\)"],
     better: (a, b) => a < b, worst: INF,
-    fmt: v => v === INF ? "+∞" : String(v),
+    fmt: v => v === INF ? "\\(+\\infty\\)" : String(v),
     feasible: v => v !== INF,
-    rootName: "c[r, ∅]",
+    rootName: "\\(c[r, \\emptyset]\\)",
     entry(G, o, st, T, nodes) {
       const X = o.bag;
       if (o.type === "leaf") return { val: 0, line: "leaf" };
@@ -1187,7 +1341,7 @@ const PROBLEMS = {
     better: (a, b) => a && !b, worst: false,
     fmt: v => v ? "true" : "false",
     feasible: v => !!v,
-    rootName: "c[r, ∅]",
+    rootName: "\\(c[r, \\emptyset]\\)",
     entry(G, o, st, T, nodes) {
       const X = o.bag;
       if (o.type === "leaf") return { val: true, line: "leaf" };
@@ -1216,9 +1370,9 @@ const PROBLEMS = {
     name: "Minimum dominating set", short: "Dominating set", q: 3, edges: true,
     sym: ["1", "0", "<span class=hat0>0</span>"], symTitle: ["in the dominating set", "not in the set, already dominated", "not in the set, not necessarily dominated"],
     better: (a, b) => a < b, worst: INF,
-    fmt: v => v === INF ? "+∞" : String(v),
+    fmt: v => v === INF ? "\\(+\\infty\\)" : String(v),
     feasible: v => v !== INF,
-    rootName: "c[r, ∅]",
+    rootName: "\\(c[r, \\emptyset]\\)",
     entry(G, o, st, T, nodes) {
       const X = o.bag, ONE = 0, ZERO = 1, HAT = 2;
       const sub = (c, repl) => keyOf(nodes[c].bag.map(u => (repl && u in repl) ? repl[u] : st[X.indexOf(u)]));
@@ -2092,7 +2246,7 @@ class View {
     this.lockKey = "wi-tw-lock-" + svg.id;
     this.moveMode = false; this.dragTarget = null; this.onDrag = null;
     try { this.locked = localStorage.getItem(this.lockKey) === "1"; } catch (e) { this.locked = false; }
-    svg.innerHTML = '<g class="vp"></g>';
+    WIKit.html(svg, '<g class="vp"></g>');
     this.g = svg.firstChild;
     this.W = 0; this.H = 0;
     if (window.ResizeObserver) new ResizeObserver(es => {
@@ -2239,7 +2393,7 @@ class View {
       const b = ctl.querySelector('[data-z="lock"]');
       b.setAttribute("aria-pressed", on ? "true" : "false");
       b.title = on ? "Zoom and pan are locked: click to unlock" : "Lock zoom and pan (the wheel then scrolls the page)";
-      b.innerHTML = on ? LOCK_SVG : UNLOCK_SVG;
+      WIKit.html(b, on ? LOCK_SVG : UNLOCK_SVG);
       ctl.querySelectorAll('[data-z]:not([data-z="lock"])').forEach(x => x.disabled = on);
     }
   }
@@ -2614,7 +2768,7 @@ function drawGraph(spec) {
     out.push('<circle class="robber' + (cops.caught ? " caught" : "") + '" cx="' + (p.x - 13) + '" cy="' + (p.y - 14) + '" r="8"></circle>');
     if (cops.caught) out.push('<path d="M' + (p.x - 19) + ' ' + (p.y - 20) + 'l12 12m0 -12l-12 12" stroke="#fff" stroke-width="2.2"></path>');
   }
-  GV.g.innerHTML = out.join("");
+  WIKit.html(GV.g, out.join(""));
   const w = graphWorld();
   GV.setWorld(w, "g" + S.presetKey);
   applyHover();
@@ -2734,7 +2888,7 @@ function drawTree(spec) {
     out.push("</g></g>");
   }
   if (spec.note) out.push('<text class="treenote" x="' + T.world.x0 + '" y="' + (T.world.y1 + 18) + '">' + esc(spec.note) + "</text>");
-  TV.g.innerHTML = out.join("");
+  WIKit.html(TV.g, out.join(""));
   S.treeShown = { fam, pos: new Map([...at].map(([k, v]) => [k, { x: v.x, y: v.y }])) };
   /* the smooth move */
   if (moving) {
@@ -2805,7 +2959,7 @@ function applyHover() {
 
 function showTip(ev, html) {
   const t = el("tooltip");
-  t.innerHTML = html; t.style.display = "block";
+  WIKit.html(t, html); t.style.display = "block";
   const r = t.getBoundingClientRect();
   let x = ev.clientX + 14, y = ev.clientY + 14;
   if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 12;
@@ -2843,7 +2997,7 @@ function add(o) {
 }
 function renderPhases() {
   const bar = el("phaseBar"), cur = S.cur;
-  bar.innerHTML = "";
+  WIKit.html(bar, "");
   S.phases.forEach(p => {
     if (p.to < p.from) return;
     const span = p.to - p.from + 1;
@@ -2853,7 +3007,7 @@ function renderPhases() {
     /* aligned with the slider: step k sits at k / (n − 1) of the track */
     const n1 = Math.max(1, S.steps.length - 1), lo = Math.max(0, (p.from - 0.5) / n1), hi = p.to >= S.steps.length - 1 ? 1 : Math.min(1, (p.to + 0.5) / n1);
     b.style.left = (100 * lo).toFixed(3) + "%"; b.style.width = (100 * (hi - lo)).toFixed(3) + "%";
-    b.innerHTML = '<span class="fill' + (pct === 0 ? " empty" : "") + '" style="width:' + pct.toFixed(2) + '%"></span><span class="lab">' + esc(p.name) + "</span>";
+    WIKit.html(b, '<span class="fill' + (pct === 0 ? " empty" : "") + '" style="width:' + pct.toFixed(2) + '%"></span><span class="lab">' + esc(p.name) + "</span>");
     b.title = p.name + " — steps " + (p.from + 1) + "–" + (p.to + 1);
     b.addEventListener("click", () => { stopPlay(); S.cur = p.from; render(); });
     bar.appendChild(b);
@@ -2927,20 +3081,25 @@ function initSplitters() {
 const K = s => '<span class="kw">' + s + "</span>";
 const CM = s => '<span class="cm">' + s + "</span>";
 /* blocks: [{label, lines:[{k, t}], numbered}] ; active: Set of keys */
+/* built by the kit when the blocks change (README, "Code panels"): code lines with WIKit.code, recurrences as
+   one formula each; a step only moves the highlight */
 function renderCode(title, blocks, active, note) {
   el("codeTitle").textContent = title;
-  const out = [];
-  for (const b of blocks) {
-    if (b.label) out.push('<div class="sublabel">' + b.label + "</div>");
-    let ln = 0;
-    for (const l of b.lines) {
-      const on = active && l.k && active.has(l.k) ? " on" : "";
-      const num = b.numbered && !l.nonum ? ++ln : "";
-      out.push('<div class="cline' + on + '">' + (b.numbered ? '<span class="ln">' + num + "</span>" : "") + "<span>" + l.t + "</span></div>");
+  const body = el("codeBody");
+  const key = blocks.map(b => (b.label || "") + "\u0001" + (b.tex || b.lines.map(l => l.t).join("\u0002"))).join("\u0003");
+  if (body._key !== key) {
+    body._key = key; WIKit.html(body, ""); body._lines = []; body._recs = [];
+    for (const b of blocks) {
+      if (b.label) { const d = document.createElement("div"); d.className = "sublabel"; d.textContent = b.label; body.appendChild(d); }
+      if (b.tex) { const r = document.createElement("div"); r.className = "wi-rec"; body.appendChild(r); WIKit.html(r, "\\[" + b.tex + "\\]"); body._recs.push(r); continue; }
+      const c = document.createElement("div"); body.appendChild(c);
+      const els = WIKit.code(c, b.lines.map(l => l.t), { kw: [], nonum: b.numbered ? b.lines.map((l, i) => l.nonum ? i + 1 : 0).filter(Boolean) : true });
+      els.forEach((d, i) => body._lines.push({ d, k: b.lines[i].k }));
     }
   }
-  el("codeBody").innerHTML = out.join("");
-  el("codeNote").innerHTML = note || "";
+  body._lines.forEach(({ d, k }) => d.classList.toggle("cur", !!(active && k && active.has(k))));
+  body._recs.forEach(r => WIKit.mark(r, active ? [...active] : []));
+  WIKit.html(el("codeNote"), note || "");
 }
 
 /* ==========================================================================
@@ -2953,12 +3112,12 @@ const LIGHT_CUR = "#f6e6df", LIGHT_SEL = "#f0d7cd";
 const fillSep = { fill: SEP_FILL, stroke: "var(--wi-accent-dark)", inv: true };
 
 function setStatus(html, phaseName) {
-  el("statusBox").innerHTML = html;
+  WIKit.html(el("statusBox"), html);
   el("phaseName").textContent = phaseName || "";
 }
 function setInfo(title, html, meta) {
   el("infoTitle").textContent = title;
-  el("infoBody").innerHTML = html;
+  WIKit.html(el("infoBody"), html);
   el("infoMeta").textContent = meta || "";
   el("infoBox").style.display = html ? "" : "none";
 }
@@ -2981,23 +3140,23 @@ function invalidFrame() {
 }
 function twValue() { return S.exact ? S.exact.tw : S.twKnown; }
 function twText() {
-  if (S.exact) return "tw(G) = " + S.exact.tw;
-  if (S.twKnown !== null && S.twKnown !== undefined) return "tw(G) = " + S.twKnown;
-  return "tw(G) ≤ " + S.bestKnown;
+  if (S.exact) return "\\(\\mathrm{tw}(G) = " + WIKit.tex(S.exact.tw, 1) + "\\)";
+  if (S.twKnown !== null && S.twKnown !== undefined) return "\\(\\mathrm{tw}(G) = " + WIKit.tex(S.twKnown, 1) + "\\)";
+  return "\\(\\mathrm{tw}(G) \\le " + WIKit.tex(S.bestKnown, 1) + "\\)";
 }
 
 /* ============================================================== definition */
 
 const DEF_CODE = [
   { label: "Tree decomposition", lines: [
-    { k: "def", t: "a pair ( T, {X<sub>t</sub>}<sub>t ∈ V(T)</sub> ):  T a tree, every bag X<sub>t</sub> ⊆ V(G), such that" },
-    { k: "T1", t: "(T1)  ⋃<sub>t</sub> X<sub>t</sub> = V(G)" + "         " + CM("every vertex is in some bag") },
-    { k: "T2", t: "(T2)  for every edge uv ∈ E(G) there is a t with u, v ∈ X<sub>t</sub>" },
-    { k: "T3", t: "(T3)  for every u ∈ V(G), T<sub>u</sub> = { t : u ∈ X<sub>t</sub> } is a connected subtree of T" },
+    { k: "def", t: "a pair $( T, \\{X_{t}\\}_{t \\in V(T)} )$:  $T$ a tree, every bag $X_{t} \\subseteq V(G)$, such that" },
+    { k: "T1", t: "(T1)  $\\bigcup_t X_t = V(G)$         // every vertex is in some bag" },
+    { k: "T2", t: "(T2)  for every edge $uv \\in E(G)$ there is a $t$ with $u, v \\in X_t$" },
+    { k: "T3", t: "(T3)  for every $u \\in V(G)$, $T_u = \\{\\, t : u \\in X_t \\,\\}$ is a connected subtree of $T$" },
   ] },
   { label: "Width", lines: [
-    { k: "width", t: "width = max<sub>t</sub> |X<sub>t</sub>| − 1" },
-    { k: "tw", t: "tw(G) = minimum width over all tree decompositions of G" }
+    { k: "width", t: "width $= \\max_{t} |X_{t}| - 1$" },
+    { k: "tw", t: "$\\mathrm{tw}(G) =$ minimum width over all tree decompositions of $G$" }
   ] }
 ];
 
@@ -3063,15 +3222,13 @@ MODES.def = {
     const bagsOf = v => V.where[v];
     if (st.k === "intro") {
       act.add("def");
-      txt = "A tree decomposition of <i>G</i> with <b>" + td.bags.length + "</b> bags. On the right, every bag is drawn " +
-        "with the vertices it contains; the tree edges connect bags, not vertices. Step through the three conditions " +
-        "(T1)–(T3), or hover a vertex to see all bags containing it.";
+      txt = "A tree decomposition of \\(G\\) with <b>" + td.bags.length + "</b> bags. On the right, every bag is drawn with the vertices it contains; the tree edges connect bags, not vertices. Step through the three conditions (T1)–(T3), or hover a vertex to see all bags containing it.";
     } else if (st.k === "T1") {
       act.add("T1");
       const B = bagsOf(st.v);
       gs.rings.push({ v: st.v, cls: B.length ? "cur" : "bad" });
       B.forEach(t => { ts.ncls.set(t, "cur"); mf.set(t + "," + st.v, { fill: "var(--wi-active)", inv: true }); });
-      txt = B.length ? "Vertex <b>" + st.v + "</b> lies in " + (B.length === 1 ? "bag t" + B[0] : B.length + " bags: " + B.map(t => "t" + t).join(", ")) + '. <span class="ok">✓</span>'
+      txt = B.length ? "Vertex <b>" + st.v + "</b> lies in " + (B.length === 1 ? "bag \\(t" + WIKit.tex(B[0], 1) + "\\)" : B.length + " bags: " + B.map(t => "t" + t).join(", ")) + '. <span class="ok">✓</span>'
         : "Vertex <b>" + st.v + '</b> lies in <b>no</b> bag. <span class="bad">(T1) fails.</span>';
     } else if (st.k === "T2") {
       act.add("T2");
@@ -3082,7 +3239,7 @@ MODES.def = {
         ts.ncls.set(t, "cur");
         mf.set(t + "," + u, { fill: "var(--wi-active)", inv: true }); mf.set(t + "," + v, { fill: "var(--wi-active)", inv: true });
         const all = bagsOf(u).filter(s => td.bags[s].includes(v));
-        txt = "Edge <b>" + u + "–" + v + "</b>: both ends are in bag t" + t + (all.length > 1 ? " (and in " + (all.length - 1) + " more)" : "") + '. <span class="ok">✓</span>';
+        txt = "Edge <b>" + u + "–" + v + "</b>: both ends are in bag \\(t" + WIKit.tex(t, 1) + "\\)" + ((all.length > 1 ? " (and in " + (all.length - 1) + " more)" : "")) + ". <span class=\"ok\">✓</span>";
       } else txt = "Edge <b>" + u + "–" + v + '</b>: no bag contains both ends. <span class="bad">(T2) fails.</span>';
     } else if (st.k === "T3") {
       act.add("T3");
@@ -3094,7 +3251,7 @@ MODES.def = {
       }));
       for (const piece of P) { const s = new Set(piece); for (const t of piece) for (const y of td.tadj[t]) if (s.has(y)) ts.ecls.set(t + "-" + y, "hot"); }
       if (!P.length) txt = "Vertex <b>" + st.v + "</b> is in no bag, so (T3) holds trivially — but (T1) does not.";
-      else if (P.length === 1) txt = "The bags containing <b>" + st.v + "</b> (" + P[0].map(t => "t" + t).join(", ") + ") form a connected subtree of <i>T</i>. " + '<span class="ok">✓</span>';
+      else if (P.length === 1) txt = "The bags containing <b>" + st.v + "</b> (" + (P[0].map(t => "t" + t).join(", ")) + ") form a connected subtree of \\(T\\). <span class=\"ok\">✓</span>";
       else txt = "The bags containing <b>" + st.v + "</b> fall apart into " + P.length + " pieces: " +
         P.map(p => "{" + p.map(t => "t" + t).join(", ") + "}").join(" and ") + '. <span class="bad">(T3) fails</span>: some bag on the path between the pieces must also contain ' + st.v + ".";
     } else if (st.k === "hist") {
@@ -3110,7 +3267,7 @@ MODES.def = {
       txt = "<b>" + h.label.charAt(0).toUpperCase() + h.label.slice(1) + ".</b> " +
         (S.hint ? '<span class="bad">' + S.hint + "</span> " : "") +
         (V.ok ? '<span class="ok">All three conditions hold</span>: a tree decomposition of width <b>' + k + "</b>." +
-                '<span class="ans">' + (twValue() != null ? (twValue() === k ? "Optimal: " : "Compare: ") + twText() + "." : "The treewidth of G is at most " + S.bestKnown + ".") + "</span>"
+                '<span class="ans">' + (twValue() != null ? (twValue() === k ? "Optimal: " : "Compare: ") + twText() + "." : "The treewidth of \\(G\\) is at most " + S.bestKnown + ".") + "</span>"
               : "Still violated: " + parts.join(" · ") + ".");
       if (V.ok) { act.add("width"); act.add("tw"); }
     } else if (st.k === "width") {
@@ -3123,7 +3280,7 @@ MODES.def = {
       txt = (V.ok ? 'All three conditions hold: this <span class="ok">is</span> a tree decomposition. '
                   : 'This is <span class="bad">not</span> a tree decomposition (violations are marked). ') +
         "The largest bag has " + (k + 1) + " vertices, so the width is <b>" + k + "</b>." +
-        '<span class="ans">' + (S.exact || S.twKnown != null ? (twValue() === k && V.ok ? "Optimal: " : "Compare: ") + twText() + "." : "The treewidth of G is at most " + S.bestKnown + ".") + "</span>";
+        '<span class="ans">' + (S.exact || S.twKnown != null ? (twValue() === k && V.ok ? "Optimal: " : "Compare: ") + twText() + "." : "The treewidth of \\(G\\) is at most " + S.bestKnown + ".") + "</span>";
     }
     /* editing overlay */
     if (S.edit) {
@@ -3131,9 +3288,7 @@ MODES.def = {
         ts.ncls.set(S.selBag, ((ts.ncls.get(S.selBag) || "") + " sel").trim());
         for (const v of td.bags[S.selBag]) gs.vfill[v] = { fill: LIGHT_SEL, stroke: "var(--wi-accent-dark)" };
       }
-      txt += '<br><span style="font-size:.84em;color:var(--wi-ink-soft)">Click vertices of <i>G</i> to put them into the selected bag (dashed) or take them out; ' +
-        "<i>Next bag</i> (Enter) starts a new bag below it. Click a bag to select it; Shift-click another bag to hang the selected one there. " +
-        "Undo: Ctrl+Z, or step back.</span>";
+      txt += "<br><span style=\"font-size:.84em;color:var(--wi-ink-soft)\">Click vertices of \\(G\\) to put them into the selected bag (dashed) or take them out; <i>Next bag</i> (Enter) starts a new bag below it. Click a bag to select it; Shift-click another bag to hang the selected one there. Undo: Ctrl+Z, or step back.</span>";
     }
     ts.mfill = (t, v) => mf.get(t + "," + v) || null;
     drawGraph(gs); drawTree(ts);
@@ -3152,8 +3307,7 @@ MODES.def = {
       row("T3", !V.T3.length, "(T3)", "every vertex's bags form a subtree", "disconnected for " + vs(V.T3)) +
       '<li class="' + (act.has("width") ? "on" : "") + '"><span class="mark"></span><span class="nm">width</span><span>' + (V.width < 0 ? "—" : V.width) +
       " &nbsp;(" + twText() + ")</span></li></ul>", td.bags.length + " bags");
-    renderCode("Definition", DEF_CODE, act, "Hover a vertex: all bags containing it light up, and by (T3) they are always a connected piece of the tree. " +
-      "Hover a bag: its vertices light up in <i>G</i>.");
+    renderCode("Definition", DEF_CODE, act, "Hover a vertex: all bags containing it light up, and by (T3) they are always a connected piece of the tree. Hover a bag: its vertices light up in \\(G\\).");
   },
   vertexClick(v) {
     if (!S.edit) return false;
@@ -3194,7 +3348,7 @@ MODES.def = {
   nextBag() {
     const sel = S.selBag;
     if (sel < 0 || sel >= S.defTD.bags.length) { S.hint = "Select a bag first: the new one hangs below it."; render(); return; }
-    if (!S.defTD.bags[sel].length) { S.hint = "The selected bag is still empty: click vertices of G to fill it."; render(); return; }
+    if (!S.defTD.bags[sel].length) { S.hint = "The selected bag is still empty: click vertices of \\(G\\) to fill it."; render(); return; }
     const t = S.defTD.bags.length;
     defEdit(td => { td.bags.push([]); td.tadj.push([sel]); td.tadj[sel].push(t); return { sel: t }; }, "new bag t" + t + " below t" + sel, "t" + t);
   },
@@ -3218,23 +3372,23 @@ MODES.def = {
 
 const SEP_CODE = [
   { label: "Adjacent bags", lines: [
-    { k: "edge", t: "for a tree edge st:  X<sub>s</sub> ∩ X<sub>t</sub> separates the vertices that appear only on s's side" },
-    { k: "edge", t: "                      of T from those that appear only on t's side" }] },
+    { k: "edge", t: "for a tree edge $st$:  $X_s \\cap X_t$ separates the vertices that appear only on $s$'s side" },
+    { k: "edge", t: "                      of $T$ from those that appear only on $t$'s side" }] },
   { label: "Removing a bag", lines: [
-    { k: "bag", t: "every component of G − X<sub>t</sub> lies within one component of T − t" }] },
+    { k: "bag", t: "every component of $G - X_{t}$ lies within one component of $T - t$" }] },
   { label: "Balanced separator", numbered: true, lines: [
-    { k: "wdef", nonum: true, t: "if G has a tree decomposition of width k, then some bag X<sub>t</sub> is a balanced" },
-    { k: "wdef", nonum: true, t: "separator: every component of G − X<sub>t</sub> has at most n/2 vertices" },
-    { k: "w1", t: "t := any bag" },
-    { k: "w2", t: K("while") + " some component C of G − X<sub>t</sub> has |C| > n/2:" },
-    { k: "w3", t: "    t := the neighbour of t on C's side of T" },
-    { k: "w4", t: K("return") + " X<sub>t</sub>             " + CM("|X<sub>t</sub>| ≤ k + 1") }] },
+    { k: "wdef", nonum: true, t: "if $G$ has a tree decomposition of width $k$, then some bag $X_{t}$ is a balanced" },
+    { k: "wdef", nonum: true, t: "separator: every component of $G - X_t$ has at most $n/2$ vertices" },
+    { k: "w1", t: "$t \\mathrel{:=}$ any bag" },
+    { k: "w2", t: "**while** some component $C$ of $G - X_{t}$ has $|C| > n/2$:" },
+    { k: "w3", t: "    $t \\mathrel{:=}$ the neighbour of $t$ on $C$'s side of $T$" },
+    { k: "w4", t: "**return** $X_t$             // $|X_t| \\le k + 1$" }] },
   { label: "Conversely: separators ⇒ decomposition", numbered: true, lines: [
-    { k: "r0", nonum: true, t: "decompose(C):   " + CM("C a piece of G;  N(C) = its neighbours outside C") },
-    { k: "rleaf", t: K("if") + " C is small: " + K("return") + " one bag C ∪ N(C)" },
-    { k: "rsep", t: "S := a balanced separator of G[C]" },
-    { k: "rbag", t: "make the bag S ∪ N(C)" },
-    { k: "rrec", t: K("for each") + " component D of G[C] − S: hang decompose(D) below it" }] }
+    { k: "r0", nonum: true, t: "decompose($C$):   // $C$ a piece of $G$;  $N(C) =$ its neighbours outside $C$" },
+    { k: "rleaf", t: "**if** $C$ is small: **return** one bag $C \\cup N(C)$" },
+    { k: "rsep", t: "$S \\mathrel{:=}$ a balanced separator of $G[C]$" },
+    { k: "rbag", t: "make the bag $S \\cup N(C)$" },
+    { k: "rrec", t: "**for each** component $D$ of $G[C] - S$: hang decompose($D$) below it" }] }
 ];
 
 /* ---- try it yourself (Separators) ----
@@ -3327,32 +3481,26 @@ MODES.sep = {
     if (ev.k === "split" && !ev.start) ev.S.forEach(v => { if (!gs.vfill[v]) gs.vfill[v] = fillSep; });
     const C0 = P ? P.C : [], Sx = P ? P.S : [];
     let txt = "";
-    const curTxt = P ? " Now working on the piece C = " + vs(P.C) + " (teal, " + P.C.length + " vertices)" +
-      (T.pending.length > 1 ? "; click a vertex of another piece (faded) or its “?” in the tree to work there instead." : ".") : "";
+    const curTxt = P ? " Now working on the piece \\(C =\\) " + vs(P.C) + " (teal, " + P.C.length + " vertices)" + ((T.pending.length > 1 ? "; click a vertex of another piece (faded) or its “?” in the tree to work there instead." : ".")) : "";
     if (ev.k === "start") {
       act.add("r0"); act.add("rsep");
-      txt = "Pick a separator: click vertices of <i>G</i>. As soon as removing them disconnects the piece, the recursion starts: " +
-        "separator ∪ N(C) becomes a bag, and every part is decomposed on its own below it. " +
-        "<i>Make the bag now</i> (Enter) makes the bag before the piece falls apart; the rest of the piece then hangs below it as one part.";
+      txt = "Pick a separator: click vertices of \\(G\\). As soon as removing them disconnects the piece, the recursion starts: separator \\(\\cup N(C)\\) becomes a bag, and every part is decomposed on its own below it. <i>Make the bag now</i> (Enter) makes the bag before the piece falls apart; the rest of the piece then hangs below it as one part.";
     } else if (ev.k === "pick") {
       act.add("rsep");
-      txt = (Sx.length ? "S = " + vs(Sx) + ": " : "") + "<i>G</i>[C] − S is still connected. Keep picking (click a red vertex to take it back).";
+      txt = "" + ((Sx.length ? "\\(S =\\) " + vs(Sx) + ": " : "")) + "\\(G[C] - S\\) is still connected. Keep picking (click a red vertex to take it back).";
     } else if (ev.k === "split" && ev.parts.length === 1) {
       act.add("rbag"); act.add("rrec");
-      txt = "S = " + vs(ev.S) + " leaves the piece connected, but the bag is made now: s" + ev.id + " = S ∪ N(C) = " + vs(T.bags[ev.id]) +
-        ", and the rest C − S (" + ev.parts[0].length + " vertices) is decomposed below it. Moving a small separator step by step like this is how a path-like decomposition arises." + curTxt;
+      txt = "\\(S =\\) " + vs(ev.S) + " leaves the piece connected, but the bag is made now: \\(s" + WIKit.tex(ev.id, 1) + " = S \\cup N(C) =\\) " + vs(T.bags[ev.id]) + ", and the rest \\(C - S\\) (" + (ev.parts[0].length) + " vertices) is decomposed below it. Moving a small separator step by step like this is how a path-like decomposition arises." + curTxt;
     } else if (ev.k === "split") {
       act.add("rsep"); act.add("rbag"); act.add("rrec");
       const half = ev.C.length / 2, big = Math.max(...ev.parts.map(D => D.length));
-      txt = ev.start ? "<i>G</i> is disconnected already: the empty separator splits it, the root bag is empty, and every component is decomposed on its own."
-        : "S = " + vs(ev.S) + " disconnects the piece of " + ev.C.length + " vertices into " + ev.parts.length + " parts of sizes " +
-          ev.parts.map(D => D.length).join(", ") + " (" + (big <= half ? '<span class="ok">balanced</span>: all ≤ |C|/2' : "not balanced: |C|/2 = " + half) + "). " +
-          "New bag s" + ev.id + " = S ∪ N(C) = " + vs(T.bags[ev.id]) + ".";
-      if (ev.auto.length) txt += " Single vertices get their bag {v} ∪ N(v) right away.";
+      txt = ev.start ? "\\(G\\) is disconnected already: the empty separator splits it, the root bag is empty, and every component is decomposed on its own."
+        : "\\(S =\\) " + vs(ev.S) + " disconnects the piece of " + ev.C.length + " vertices into " + ev.parts.length + " parts of sizes " + (ev.parts.map(D => D.length).join(", ")) + " (" + ((big <= half ? "<span class=\"ok\">balanced</span>: all \\(\\le|C|/2\\)" : "not balanced: \\(|C|/2 = " + WIKit.tex(half, 1) + "\\)")) + "). New bag \\(s" + WIKit.tex(ev.id, 1) + " = S \\cup N(C) =\\) " + vs(T.bags[ev.id]) + ".";
+      if (ev.auto.length) txt += " Single vertices get their bag \\(\\{v\\} \\cup N(v)\\) right away.";
       txt += curTxt;
     } else if (ev.k === "leaf") {
       act.add("rleaf");
-      txt = "The whole piece " + vs(ev.C) + " went into one bag s" + ev.id + " = C ∪ N(C) = " + vs(T.bags[ev.id]) + "." + curTxt;
+      txt = "The whole piece " + vs(ev.C) + " went into one bag \\(s" + WIKit.tex(ev.id, 1) + " = C \\cup N(C) =\\) " + vs(T.bags[ev.id]) + "." + curTxt;
     }
     if (ev.k === "pick" || ev.k === "start") txt += curTxt && T.pending.length > 1 ? curTxt : "";
     const done = !P, td = sepTryTD(T), w = tdWidth(td);
@@ -3360,8 +3508,7 @@ MODES.sep = {
       T.bags.forEach((b, i) => { if (b.length === w + 1) ts.ncls.set(i, ((ts.ncls.get(i) || "") + " cur").trim()); });
       txt += (txt ? "<br>" : "") + "Done: a tree decomposition of width <b>" + w + "</b>, built from your separators." +
         '<span class="ans">' + twText() + (twValue() != null && twValue() === w ? ": as good as it gets." : ".") + "</span>" +
-        (twValue() != null && w > twValue() ? '<span style="font-size:.86em;color:var(--wi-ink-soft)">Splitting only when a piece falls apart cannot always reach tw(G): ' +
-          "every bag also carries the whole boundary N(C). Try <i>Make the bag now</i> with small sets S, moving the separator through the graph step by step.</span>" : "");
+        (twValue() != null && w > twValue() ? "<span style=\"font-size:.86em;color:var(--wi-ink-soft)\">Splitting only when a piece falls apart cannot always reach tw(G): every bag also carries the whole boundary N(C). Try <i>Make the bag now</i> with small sets \\(S\\), moving the separator through the graph step by step.</span>" : "");
     }
     if (S.hint) { txt = '<span class="bad">' + S.hint + "</span> " + txt; S.hint = ""; }
     ts.mfill = (t, v) => mf.get(t + "," + v) || null;
@@ -3374,16 +3521,11 @@ MODES.sep = {
     el("bagNowBtn").disabled = done || !P || !P.S.length;
     setStatus(txt, S.phases[st.ph] ? S.phases[st.ph].name : "");
     setInfo("Pieces still to decompose", T.pending.length
-      ? '<table class="mini"><tr><th>piece C</th><th>size</th><th>N(C)</th><th>S so far</th></tr>' +
-        T.pending.map((Q, j) => '<tr' + (j === T.cur ? ' style="font-weight:bold"' : "") + "><td>" + vs(Q.C) + "</td><td>" + Q.C.length + "</td><td>" +
-          (Q.N.length ? vs(Q.N) : "∅") + "</td><td>" + (Q.S.length ? vs(Q.S) : "—") + "</td></tr>").join("") + "</table>" +
-        '<div class="dpnote">Every bag is S ∪ N(C): the boundary N(C) has to come along, so that the edges leaving C are inside a bag. ' +
-        "Small separators keep both small.</div>"
+      ? "<table class=\"mini\"><tr><th>piece \\(C\\)</th><th>size</th><th>N(C)</th><th>\\(S\\) so far</th></tr>" + (T.pending.map((Q, j) => '<tr' + (j === T.cur ? ' style="font-weight:bold"' : "") + "><td>" + vs(Q.C) + "</td><td>" + Q.C.length + "</td><td>" +
+          (Q.N.length ? vs(Q.N) : "\\(\\emptyset\\)") + "</td><td>" + (Q.S.length ? vs(Q.S) : "—") + "</td></tr>").join("")) + "</table><div class=\"dpnote\">Every bag is \\(S \\cup N(C)\\): the boundary N(C) has to come along, so that the edges leaving \\(C\\) are inside a bag. Small separators keep both small.</div>"
       : '<div class="placeholder">Nothing left: every piece has its bag.</div>', "width so far " + (w < 0 ? "—" : w));
     renderCode("Bags are separators", SEP_CODE, act,
-      "Your choices are the sets S; the page only does the bookkeeping. With <i>Make the bag now</i>, S need not separate: then C − S is one part. " +
-      "With that, every tree decomposition can be built this way (an elimination ordering, read from the end, picks one vertex at a time). " +
-      "Splitting only at real separators is the black-box converse, which loses a constant factor: on the 2×6 ladder it cannot get below width 3.");
+      "Your choices are the sets \\(S\\); the page only does the bookkeeping. With <i>Make the bag now</i>, \\(S\\) need not separate: then \\(C - S\\) is one part. With that, every tree decomposition can be built this way (an elimination ordering, read from the end, picks one vertex at a time). Splitting only at real separators is the black-box converse, which loses a constant factor: on the 2×6 ladder it cannot get below width 3.");
   },
   vertexClick(v) {
     if (S.sepMode !== "try") return false;
@@ -3470,13 +3612,9 @@ MODES.sep = {
       st.A.forEach(t => ts.boxFill.set(t, pieceFill(0))); st.B.forEach(t => ts.boxFill.set(t, pieceFill(1)));
       ts.ecls.set(st.p + "-" + st.c, "cut");
       for (const t of [st.p, st.c]) for (const v of st.Sx) mf.set(t + "," + v, { fill: SEP_FILL, inv: true });
-      const Ss = st.Sx.length ? vs(st.Sx) : "∅";
-      txt = "Cut the tree edge <b>t" + st.p + "–t" + st.c + "</b>. The intersection X<sub>" + st.p + "</sub> ∩ X<sub>" + st.c + "</sub> = " + Ss +
-        " separates " + (st.VA.length ? vs(st.VA) : "nothing") + " from " + (st.VB.length ? vs(st.VB) : "nothing") + ": " +
-        (st.VA.length && st.VB.length ? 'no edge of <i>G</i> runs between the two colours. <span class="ok">✓</span>' : "one side is empty here.");
-      infoT = "Why"; info = '<div class="placeholder">A vertex seen on both sides of the cut would, by (T3), be in both t' + st.p + " and t" + st.c +
-        ", so it is in the intersection. An edge between a teal and a gold vertex would, by (T2), need a bag holding both ends — " +
-        "but every bag is on one side, and the vertex from the other side does not appear there.</div>";
+      const Ss = st.Sx.length ? vs(st.Sx) : "\\(\\emptyset\\)";
+      txt = "Cut the tree edge <b>t" + st.p + "–t" + st.c + "</b>. The intersection \\(X_{" + WIKit.tex(st.p, 1) + "} \\cap X_{" + WIKit.tex(st.c, 1) + "} = " + WIKit.tex(Ss, 1) + "\\) separates " + ((st.VA.length ? vs(st.VA) : "nothing")) + " from " + ((st.VB.length ? vs(st.VB) : "nothing")) + ": " + ((st.VA.length && st.VB.length ? "no edge of \\(G\\) runs between the two colours. <span class=\"ok\">✓</span>" : "one side is empty here."));
+      infoT = "Why"; info = "<div class=\"placeholder\">A vertex seen on both sides of the cut would, by (T3), be in both \\(t" + WIKit.tex(st.p, 1) + "\\) and \\(t" + WIKit.tex(st.c, 1) + "\\), so it is in the intersection. An edge between a teal and a gold vertex would, by (T2), need a bag holding both ends — but every bag is on one side, and the vertex from the other side does not appear there.</div>";
     } else if (st.k === "bag") {
       act.add("bag");
       const X = td.bags[st.t];
@@ -3484,14 +3622,12 @@ MODES.sep = {
       X.forEach(v => mf.set(st.t + "," + v, { fill: SEP_FILL, inv: true }));
       st.branches.forEach((b, i) => { b.verts.forEach(v => gs.halo[v] = pieceFill(i)); b.bags.forEach(t => ts.boxFill.set(t, pieceFill(i))); });
       ts.ncls.set(st.t, "cur");
-      txt = "Remove bag <b>t" + st.t + "</b> = " + vs(X) + ". The tree falls apart into " + st.branches.length + " subtree" + (st.branches.length === 1 ? "" : "s") +
-        ", and <i>G</i> − X<sub>" + st.t + "</sub> into " + st.comps.length + " component" + (st.comps.length === 1 ? "" : "s") + ". " +
-        "Each component stays within one subtree (same colour): a bag of size " + X.length + " separates everything hanging off it.";
+      txt = "Remove bag <b>\\(t" + WIKit.tex(st.t, 1) + "\\)</b> = " + vs(X) + ". The tree falls apart into " + st.branches.length + " subtree" + ((st.branches.length === 1 ? "" : "s")) + ", and \\(G - X_{" + WIKit.tex(st.t, 1) + "}\\) into " + st.comps.length + " component" + ((st.comps.length === 1 ? "" : "s")) + ". Each component stays within one subtree (same colour): a bag of size " + X.length + " separates everything hanging off it.";
       infoT = "Components of G − X_t";
       info = '<table class="mini"><tr><th>component</th><th>size</th><th>inside the subtree at</th></tr>' +
         st.comps.map(C => {
           const bi = st.branches.findIndex(b => b.verts.includes(C[0]));
-          return "<tr><td>" + vs(C) + "</td><td>" + C.length + '</td><td style="color:' + pieceInk(bi) + '">t' + st.branches[bi].y + "</td></tr>";
+          return "<tr><td>" + vs(C) + "</td><td>" + C.length + "</td><td style=\"color:" + pieceInk(bi) + "\">\\(t" + WIKit.tex(st.branches[bi].y, 1) + "\\)</td></tr>";
         }).join("") + "</table>";
       infoM = "n = " + n;
     } else if (st.k === "walk") {
@@ -3505,20 +3641,13 @@ MODES.sep = {
       const half = n / 2;
       if (st.big) {
         act.add(st.i === 0 ? "w1" : "w3"); act.add("w2");
-        txt = (st.i === 0 ? "Start at bag <b>t" + st.t + "</b>. " : "Now at bag <b>t" + st.t + "</b>. ") +
-          "The largest component of <i>G</i> − X<sub>" + st.t + "</sub> has <b>" + st.big.length + "</b> &gt; n/2 = " + half + " vertices (red). " +
-          "It lies on the side of <b>t" + st.next + "</b>: step there.";
+        txt = "" + ((st.i === 0 ? "Start at bag <b>\\(t" + WIKit.tex(st.t, 1) + "\\)</b>. " : "Now at bag <b>\\(t" + WIKit.tex(st.t, 1) + "\\)</b>. ")) + "The largest component of \\(G - X_{" + WIKit.tex(st.t, 1) + "}\\) has <b>" + st.big.length + "</b> \\(\\gt n/2 = " + WIKit.tex(half, 1) + "\\) vertices (red). It lies on the side of <b>\\(t" + WIKit.tex(st.next, 1) + "\\)</b>: step there.";
       } else {
         act.add("w4");
-        txt = "At bag <b>t" + st.t + "</b> every component of <i>G</i> − X<sub>" + st.t + "</sub> has at most n/2 = " + half + " vertices. " +
-          '<span class="ok">X<sub>' + st.t + "</sub> = " + vs(X) + " is a balanced separator</span> of size " + X.length + " ≤ width + 1.";
+        txt = "At bag <b>\\(t" + WIKit.tex(st.t, 1) + "\\)</b> every component of \\(G - X_{" + WIKit.tex(st.t, 1) + "}\\) has at most \\(n/2 = " + WIKit.tex(half, 1) + "\\) vertices. <span class=\"ok\">\\(X_{" + WIKit.tex(st.t, 1) + "} =\\) " + vs(X) + " is a balanced separator</span> of size " + X.length + " ≤ width + 1.";
       }
       infoT = "Components of G − X_t";
-      info = '<table class="mini"><tr><th>component</th><th>size</th><th></th></tr>' +
-        st.comps.map((C, i) => "<tr><td>" + vs(C) + "</td><td>" + C.length + "</td><td>" + (C.length > half ? '<span class="bad">&gt; n/2</span>' : "≤ n/2") + "</td></tr>").join("") + "</table>" +
-        '<div class="dpnote">The walk never turns back: after stepping from t to t′ towards the big component C, a big component at t′ on t\'s side ' +
-        "would be disjoint from C, and two disjoint sets of more than n/2 vertices do not fit into G. So the walk ends, after at most " +
-        "as many steps as the tree has bags.</div>";
+      info = "<table class=\"mini\"><tr><th>component</th><th>size</th><th></th></tr>" + (st.comps.map((C, i) => "<tr><td>" + vs(C) + "</td><td>" + C.length + "</td><td>" + (C.length > half ? "<span class=\"bad\">\\(\\gt n/2\\)</span>" : "\\(\\le n/2\\)") + "</td></tr>").join("")) + "</table><div class=\"dpnote\">The walk never turns back: after stepping from \\(t\\) to \\(t'\\) towards the big component \\(C\\), a big component at \\(t'\\) on t's side would be disjoint from \\(C\\), and two disjoint sets of more than \\(n/2\\) vertices do not fit into \\(G\\). So the walk ends, after at most as many steps as the tree has bags.</div>";
       infoM = "n = " + n;
     } else if (st.k === "rec1" || st.k === "rec2" || st.k === "recdone") {
       S.tree = S.convTree; S.treeKey = "conv" + S.layout + S.tdVersion + "-" + S.presetKey;
@@ -3536,36 +3665,27 @@ MODES.sep = {
         if (st.k === "rec1" && !c.leaf) {
           act.add("r0");
           c.C.forEach(v => gs.halo[v] = pieceFill(0));
-          txt = "decompose(C) for the piece C = " + vs(c.C) + " (" + c.C.length + " vertices, teal)" +
-            (c.N.length ? ", whose neighbours outside are N(C) = " + vs(c.N) + " (gold ring)." : ", which has no neighbours outside.") +
-            " Find a small separator that splits C into halves.";
+          txt = "decompose(C) for the piece \\(C =\\) " + vs(c.C) + " (" + c.C.length + " vertices, teal)" + ((c.N.length ? ", whose neighbours outside are \\(N(C) =\\) " + vs(c.N) + " (gold ring)." : ", which has no neighbours outside.")) + " Find a small separator that splits \\(C\\) into halves.";
         } else if (c.leaf) {
           act.add("rleaf");
           c.C.forEach(v => gs.halo[v] = pieceFill(0));
           ts.ncls.set(c.id, "cur"); ts.fresh = new Set([c.id]);
-          txt = "The piece " + vs(c.C) + " is small: it gets one bag C ∪ N(C) = " + vs(cb[c.id]) + ", size " + cb[c.id].length + ".";
+          txt = "The piece " + vs(c.C) + " is small: it gets one bag \\(C \\cup N(C) =\\) " + vs(cb[c.id]) + ", size " + (cb[c.id].length) + ".";
         } else {
           act.add("rsep"); act.add("rbag"); act.add("rrec");
           c.S.forEach(v => gs.vfill[v] = fillSep);
           c.pieces.forEach((D, i) => D.forEach(v => gs.halo[v] = pieceFill(i + 2)));
           ts.ncls.set(c.id, "cur"); ts.fresh = new Set([c.id]);
           c.S.forEach(v => mf.set(c.id + "," + v, { fill: SEP_FILL, inv: true }));
-          txt = "Separator S = " + vs(c.S) + " (" + (c.exact ? "a smallest one" : "found by a sweep across the drawing") +
-            ") splits C into " + c.pieces.length + " part" + (c.pieces.length === 1 ? "" : "s") + " of sizes " + c.pieces.map(D => D.length).join(", ") +
-            " ≤ |C|/2. New bag S ∪ N(C) = " + vs(cb[c.id]) + ". Each part is decomposed on its own below this bag; N(C) must be in the bag so that " +
-            "the edges leaving C are covered, and the separator vertices are handed down to the parts they touch.";
+          txt = "Separator \\(S =\\) " + vs(c.S) + " (" + ((c.exact ? "a smallest one" : "found by a sweep across the drawing")) + ") splits \\(C\\) into " + c.pieces.length + " part" + ((c.pieces.length === 1 ? "" : "s")) + " of sizes " + (c.pieces.map(D => D.length).join(", ")) + " \\(\\le|C|/2\\). New bag \\(S \\cup N(C) =\\) " + vs(cb[c.id]) + ". Each part is decomposed on its own below this bag; N(C) must be in the bag so that the edges leaving \\(C\\) are covered, and the separator vertices are handed down to the parts they touch.";
         }
       } else {
         const w = tdWidth(S.conv.td);
         cb.forEach((b, i) => { if (b.length === w + 1) ts.ncls.set(i, "cur"); });
-        txt = "Done: a valid tree decomposition built from separators alone, of width <b>" + w + "</b>. " +
-          "Its bags are separator plus boundary, so if every piece of <i>G</i> has a balanced separator of size s, the width is O(s). " +
-          '<span class="ans">' + twText() + (S.gridK ? " for the " + S.gridK + "×" + S.gridK + " grid: √n, the size of its best balanced separators." : ".") + "</span>";
+        txt = "Done: a valid tree decomposition built from separators alone, of width <b>" + w + "</b>. Its bags are separator plus boundary, so if every piece of \\(G\\) has a balanced separator of size \\(s\\), the width is O(s). <span class=\"ans\">" + twText() + ((S.gridK ? " for the " + S.gridK + "×" + S.gridK + " grid: \\(\\sqrt{n}\\), the size of its best balanced separators." : ".")) + "</span>";
       }
       infoT = "Decomposition from separators";
-      info = '<div class="placeholder">Each call gets a piece C. Its bag is S ∪ N(C); the bag stays small because pieces shrink geometrically, ' +
-        "and on planar graphs separators of size O(√n) exist (the planar separator theorem), so planar graphs have treewidth O(√n). " +
-        "The grid shows this is tight: the k×k grid has treewidth exactly k.</div>";
+      info = "<div class=\"placeholder\">Each call gets a piece \\(C\\). Its bag is \\(S \\cup N(C)\\); the bag stays small because pieces shrink geometrically, and on planar graphs separators of size \\(O(\\sqrt{n})\\) exist (the planar separator theorem), so planar graphs have treewidth \\(O(\\sqrt{n})\\). The grid shows this is tight: the \\(k\\times k\\) grid has treewidth exactly \\(k\\).</div>";
       infoM = "width so far " + Math.max(0, ...[...made].map(i => cb[i].length)) + "−1";
     }
     ts.mfill = (t, v) => mf.get(t + "," + v) || null;
@@ -3630,7 +3750,7 @@ function flyBag(o) {
   const pad = 26 * gg.s, sR = { x: sx0 - pad, y: sy0 - pad, w: sx1 - sx0 + 2 * pad, h: sy1 - sy0 + 2 * pad };
   const edges = elimBagEdges(o.id, node.bag);
   let stopped = false;
-  const stop = () => { stopped = true; L.innerHTML = ""; };
+  const stop = () => { stopped = true; WIKit.html(L, ""); };
   FX.stops.push(stop);
   const t0 = performance.now(), total = o.pre + o.dur;
   const frame = now => {
@@ -3653,7 +3773,7 @@ function flyBag(o) {
       h += '<circle class="fly-v' + (own ? " own" : "") + '" cx="' + q.x + '" cy="' + q.y + '" r="' + r + '"></circle>' +
            '<text class="fly-l' + (own ? " own" : "") + '" x="' + q.x + '" y="' + q.y + '" style="font-size:' + fs.toFixed(1) + 'px">' + v + "</text>";
     }
-    L.innerHTML = h + "</g>";
+    WIKit.html(L, h + "</g>");
     if (t < total) fxFrame(frame);
     else { stop(); o.land(); }
   };
@@ -3662,13 +3782,13 @@ function flyBag(o) {
 
 const ELIM_CODE = [
   { label: "Tree decomposition from an elimination ordering π", numbered: true, lines: [
-    { k: "for", t: K("for") + " i = 1, …, n:" },
-    { k: "look", t: "    v := π(i);   N := neighbours of v that are not yet eliminated" },
-    { k: "fill", t: "    make N a clique by adding the missing edges   " + CM("the fill-in") },
-    { k: "bag", t: "    create the bag X<sub>v</sub> := {v} ∪ N" },
-    { k: "hang", t: "    every bag without a parent that contains v becomes a child of X<sub>v</sub>" },
-    { k: "del", t: "    delete v" },
-    { k: "width", nonum: true, t: "width = max<sub>v</sub> |N|;     tw(G) = min over all orderings π" }] }
+    { k: "for", t: "**for** $i = 1, \\ldots, n$:" },
+    { k: "look", t: "    $v \\mathrel{:=} \\pi(i)$;   $N \\mathrel{:=}$ neighbours of $v$ that are not yet eliminated" },
+    { k: "fill", t: "    make $N$ a clique by adding the missing edges   // the fill-in" },
+    { k: "bag", t: "    create the bag $X_{v} \\mathrel{:=} \\{v\\} \\cup N$" },
+    { k: "hang", t: "    every bag without a parent that contains $v$ becomes a child of $X_{v}$" },
+    { k: "del", t: "    delete $v$" },
+    { k: "width", nonum: true, t: "width $= \\max_v |N|$;     $\\mathrm{tw}(G) = \\min$ over all orderings $\\pi$" }] }
 ];
 
 MODES.elim = {
@@ -3756,18 +3876,14 @@ MODES.elim = {
       gs.rings.push({ v: r.v, cls: "cur" });
       r.N.forEach(x => gs.halo[x] = pieceFill(1));
       for (const x of r.N) { const k = edgeIndex(r.v, x); if (k >= 0) gs.ecls.set(k, "hot"); else gs.extra.push({ u: r.v, v: x, cls: "hot" }); }
-      txt = "Next: vertex <b>" + r.v + "</b>. Its neighbours still present are N = " + (r.N.length ? vs(r.N) : "∅") + " — degree " + r.N.length + ".";
+      txt = "Next: vertex <b>" + r.v + "</b>. Its neighbours still present are \\(N =\\) " + ((r.N.length ? vs(r.N) : "\\(\\emptyset\\)")) + " — degree " + r.N.length + ".";
     } else if (st.k === "elim") {
       act.add("fill"); act.add("bag"); act.add("hang"); act.add("del");
       const r = rec[st.i];
       ts.ncls.set(st.i, "cur");
       r.N.forEach(x => gs.halo[x] = pieceFill(1));
       const kids = rec.map((q, j) => j).filter(j => j < st.i && rec[j].par === st.i);
-      txt = "Eliminate <b>" + r.v + "</b>: " + (r.fill.length ? r.fill.length + " fill-in edge" + (r.fill.length > 1 ? "s" : "") + " (dashed) make N a clique" : "N is already a clique") +
-        ", and the bag X<sub>" + r.v + "</sub> = " + vs(r.bag) + " is created as a new root" +
-        (kids.length ? "; " + (kids.length > 1 ? "the bags " : "the bag ") + kids.map(j => "X<sub>" + rec[j].v + "</sub>").join(", ") + (kids.length > 1 ? " contain " : " contains ") + r.v +
-          " and " + (kids.length > 1 ? "have" : "has") + " no parent yet, so " + (kids.length > 1 ? "they become children" : "it becomes a child") + " of X<sub>" + r.v + "</sub>." : ".") +
-        " Width so far: <b>" + w + "</b>.";
+      txt = "Eliminate <b>" + r.v + "</b>: " + ((r.fill.length ? "" + r.fill.length + " fill-in edge" + ((r.fill.length > 1 ? "s" : "")) + " (dashed) make \\(N\\) a clique" : "N is already a clique")) + ", and the bag \\(X_{" + WIKit.tex(r.v, 1) + "} =\\) " + vs(r.bag) + " is created as a new root" + ((kids.length ? "; " + ((kids.length > 1 ? "the bags " : "the bag ")) + (kids.map(j => "\\(X_{" + WIKit.tex(rec[j].v, 1) + "}\\)").join(", ")) + ((kids.length > 1 ? " contain " : " contains ")) + r.v + " and " + ((kids.length > 1 ? "have" : "has")) + " no parent yet, so " + ((kids.length > 1 ? "they become children" : "it becomes a child")) + " of \\(X_{" + WIKit.tex(r.v, 1) + "}\\)." : ".")) + " Width so far: <b>" + w + "</b>.";
     } else if (st.k === "done") {
       act.add("width");
       rec.forEach((r, j) => { if (r.N.length === w) ts.ncls.set(j, "cur"); });
@@ -3788,14 +3904,11 @@ MODES.elim = {
                 td: () => (S.elimTDKey === S.elimOrder.join(",") ? S.elimTD : (S.elimTDKey = S.elimOrder.join(","), S.elimTD = tdFromOrder(G, S.elimOrder, true))) };
     setStatus(txt, S.phases[st.ph] ? S.phases[st.ph].name : "");
     const done = rec.slice(0, i);
-    setInfo("Eliminated so far", done.length ? '<table class="mini"><tr><th>v</th><th>N at elimination</th><th>fill-in</th></tr>' +
-      done.map(r => "<tr><td>" + r.v + "</td><td>" + (r.N.length ? vs(r.N) : "∅") + "</td><td>" + (r.fill.map(e => e.join("–")).join(", ") || "—") + "</td></tr>").join("") + "</table>"
+    setInfo("Eliminated so far", done.length ? "<table class=\"mini\"><tr><th>\\(v\\)</th><th>\\(N\\) at elimination</th><th>fill-in</th></tr>" + (done.map(r => "<tr><td>" + r.v + "</td><td>" + (r.N.length ? vs(r.N) : "\\(\\emptyset\\)") + "</td><td>" + (r.fill.map(e => e.join("–")).join(", ") || "—") + "</td></tr>").join("")) + "</table>"
       : '<div class="placeholder">Nothing yet. Every vertex will produce one bag; the tree grows from the bottom up.</div>',
       "width " + (w < 0 ? "—" : w));
     renderCode("Elimination orderings", ELIM_CODE, act,
-      "An arrow points from a bag to its parent, the bag made later by the first of its neighbours to go: the tree grows from the leaves to the root, one root at a time. " +
-      "Try the star K<sub>1,6</sub>: eliminating the leaves first costs nothing (width 1); eliminating the centre first turns the six leaves into a clique (width 6). " +
-      "Many redundant bags appear (contained in their parent); <i>Use this decomposition</i> merges them away.");
+      "An arrow points from a bag to its parent, the bag made later by the first of its neighbours to go: the tree grows from the leaves to the root, one root at a time. Try the star \\(K_{1,6}\\): eliminating the leaves first costs nothing (width 1); eliminating the centre first turns the six leaves into a clique (width 6). Many redundant bags appear (contained in their parent); <i>Use this decomposition</i> merges them away.");
   },
   canUndo() { return S.elimTry && S.clickOrder.length > 0; },
   canRedo() { return S.elimTry && S.elimRedo.length > 0; },
@@ -3818,102 +3931,109 @@ MODES.elim = {
 
 /* ============================================================== dynamic programming */
 
+/* the recurrences as formulas (one array per problem); \class{rk rk-KEY} marks the rows the step highlights */
+const REC_TEX = {
+  mwis: "\\begin{array}{l@{\\quad}l@{\\qquad}l}\\class{rk rk-leaf}{\\text{leaf:}} & \\class{rk rk-leaf}{\\(c\\)[\\(t,\\setminus\\)emptyset] = 0} &  \\\\ \\class{rk rk-intro-dep}{\\text{introduce } v\\text{:}} & \\class{rk rk-intro-dep}\\(\\{c[t,S] = -\\setminus\\text{ infty}\\}\\) & \\class{rk rk-intro-dep}{\\text{if } S \\text{ is not independent}} \\\\  & \\class{rk rk-intro-out}\\(\\{c[t,S] = c[t',S]\\}\\) & \\class{rk rk-intro-out}{\\text{if } v \\notin \\(S\\)} \\\\  & \\class{rk rk-intro-in}{\\(c[t,S] = c\\)[\\(t', S \\setminus\\)setminus \\(\\setminus\\{v\\setminus\\}\\)] \\(+ w(v)\\)} & \\class{rk rk-intro-in}{\\text{if } v \\in \\(S\\)} \\\\ \\class{rk rk-forget}{\\text{forget } w\\text{:}} & \\class{rk rk-forget}{\\(c[t,S] = \\setminus\\max\\setminus\\){\\(\\setminus, c[t',S],\\setminus\\); \\(c\\)[\\(t', S \\setminus\\)cup \\(\\setminus\\{w\\setminus\\}\\)] \\,\\}} &  \\\\ \\class{rk rk-join}{\\text{join:}} & \\class{rk rk-join}\\(\\{c[t,S] = c[t_{1},S] + c[t_{2},S] - w(S)\\}\\) &  \\\\ \\class{rk rk-answer}{\\text{answer:}} & \\class{rk rk-answer}{\\(c\\)[\\(r,\\setminus\\)emptyset]} & \\end{array}",
+  vc: "\\begin{array}{l@{\\quad}l@{\\qquad}l}\\class{rk rk-leaf}{\\text{leaf:}} & \\class{rk rk-leaf}{\\(c\\)[\\(t,\\setminus\\)emptyset] = 0} &  \\\\ \\class{rk rk-intro-uncov}{\\text{introduce } v\\text{:}} & \\class{rk rk-intro-uncov}\\(\\{c[t,S] = +\\setminus\\text{ infty}\\}\\) & \\class{rk rk-intro-uncov}{\\text{if } S \\text{ is not a vertex cover of } G[X_t]} \\\\  & \\class{rk rk-intro-out}\\(\\{c[t,S] = c[t',S]\\}\\) & \\class{rk rk-intro-out}{\\text{if } v \\notin \\(S\\)} \\\\  & \\class{rk rk-intro-in}{\\(c[t,S] = c\\)[\\(t', S \\setminus\\)setminus \\(\\setminus\\{v\\setminus\\}\\)] \\(+ w(v)\\)} & \\class{rk rk-intro-in}{\\text{if } v \\in \\(S\\)} \\\\ \\class{rk rk-forget}{\\text{forget } w\\text{:}} & \\class{rk rk-forget}{\\(c[t,S] = \\setminus\\min\\setminus\\){\\(\\setminus, c[t',S],\\setminus\\); \\(c\\)[\\(t', S \\setminus\\)cup \\(\\setminus\\{w\\setminus\\}\\)] \\,\\}} &  \\\\ \\class{rk rk-join}{\\text{join:}} & \\class{rk rk-join}\\(\\{c[t,S] = c[t_{1},S] + c[t_{2},S] - w(S)\\}\\) &  \\\\ \\class{rk rk-answer}{\\text{answer:}} & \\class{rk rk-answer}{\\(c\\)[\\(r,\\setminus\\)emptyset]} & \\end{array}",
+  col3: "\\begin{array}{l@{\\quad}l@{\\qquad}l}\\class{rk rk-leaf}{\\text{leaf:}} & \\class{rk rk-leaf}{\\(c\\)[\\(t,\\setminus\\)emptyset] = \\mathit{true}} &  \\\\ \\class{rk rk-intro-bad}{\\text{introduce } v\\text{:}} & \\class{rk rk-intro-bad}{\\(c[t,f] = \\setminus\\)mathit{false}} & \\class{rk rk-intro-bad}{\\text{if } f(u) = f(v) \\text{ for some neighbour } u \\in \\(X_{t} \\setminus\\)text{ of } v} \\\\  & \\class{rk rk-intro-ok}{\\(c[t,f] = c\\)[\\(t', f|\\)_\\(\\{X_{t'}\\}\\)]} & \\class{rk rk-intro-ok}{\\text{otherwise}} \\\\ \\class{rk rk-forget}{\\text{forget } w\\text{:}} & \\class{rk rk-forget}{\\(c[t,f] = \\setminus\\)bigvee_\\(\\{i = 1, 2, 3\\} c\\)[\\(t', f \\setminus\\)cup \\(\\setminus\\{w \\setminus\\text{ mapsto } i\\setminus\\}\\)]} &  \\\\ \\class{rk rk-join}{\\text{join:}} & \\class{rk rk-join}\\(\\{c[t,f] = c[t_{1},f] \\setminus\\text{ wedge } c[t_{2},f]\\}\\) &  \\\\ \\class{rk rk-answer}{\\text{answer:}} & \\class{rk rk-answer}{\\(c\\)[\\(r,\\setminus\\)emptyset]} & \\end{array}",
+  domset: "\\begin{array}{l@{\\quad}l@{\\qquad}l}\\class{rk rk-leaf}{\\text{leaf:}} & \\class{rk rk-leaf}{\\(c\\)[\\(t,\\setminus\\)emptyset] = 0} &  \\\\ \\class{rk rk-intro-0}{\\text{introduce } v\\text{:}} & \\class{rk rk-intro-0}\\(\\{c[t,f] = +\\setminus\\text{ infty}\\}\\) & \\class{rk rk-intro-0}{\\text{if } f(v) = 0} \\\\  & \\class{rk rk-intro-hat}{\\(c[t,f] = c\\)[\\(t', f|\\)_\\(\\{X_{t'}\\}\\)]} & \\class{rk rk-intro-hat}{\\text{if } f(v) = \\hat 0} \\\\  & \\class{rk rk-intro-1}{\\(c[t,f] = 1 + c\\)[\\(t', f|\\)_\\(\\{X_{t'}\\}\\)]} & \\class{rk rk-intro-1}{\\text{if } f(v) = 1} \\\\ \\class{rk rk-edge-10}{\\text{introduce } uv\\text{:}} & \\class{rk rk-edge-10}\\(\\{c[t,f] = c[t', f_{v \\setminus\\mathrm{to} \\setminus\\mathrm{hat} 0}]\\}\\) & \\class{rk rk-edge-10}{\\text{if } (f(u), f(v)) = (1, 0)} \\\\  & \\class{rk rk-edge-01}\\(\\{c[t,f] = c[t', f_{u \\setminus\\mathrm{to} \\setminus\\mathrm{hat} 0}]\\}\\) & \\class{rk rk-edge-01}{\\text{if } (f(u), f(v)) = (0, 1)} \\\\  & \\class{rk rk-edge-else}\\(\\{c[t,f] = c[t', f]\\}\\) & \\class{rk rk-edge-else}{\\text{otherwise}} \\\\ \\class{rk rk-forget}{\\text{forget } w\\text{:}} & \\class{rk rk-forget}{\\(c[t,f] = \\setminus\\min\\setminus\\){\\(\\setminus, c\\)\\([t', f_{w \\setminus\\mathrm{to} 1}],\\setminus\\); \\(c[t', f_{w \\setminus\\mathrm{to} 0}] \\setminus,\\setminus\\)}} &  \\\\ \\class{rk rk-join}{\\text{join:}} & \\class{rk rk-join}{\\(c[t,f] = \\setminus\\min\\setminus\\)text{ over } f_1, f_2 \\text{ consistent with } f \\text{ of } c[t_1,f_1] + c[t_2,f_2] - |f^{-1}(1)|} &  \\\\  & \\class{rk rk-join}{\\(f(v) = 1 \\setminus\\)Rightarrow \\(f_{1}(v) = f_{2}(v) = 1\\);\\quad \\(f(v) = \\setminus\\)hat 0 \\Rightarrow \\(f_{1}(v) = f_{2}(v) = \\setminus\\)hat 0;} &  \\\\  & \\class{rk rk-join}{\\(f(v) = 0 \\setminus\\)Rightarrow \\((f_{1}(v), f_{2}(v)) \\setminus\\)in \\{(0, \\hat 0), (\\hat 0, 0)\\}} &  \\\\ \\class{rk rk-answer}{\\text{answer:}} & \\class{rk rk-answer}{\\(c\\)[\\(r,\\setminus\\)emptyset]} & \\end{array}"
+};
 const DP_CODE = {
   mwis: [
     { label: "Table", lines: [
-      { k: "def", t: "c[t, S] = max weight of an independent set Ŝ of G<sub>t</sub> with Ŝ ∩ X<sub>t</sub> = S      (−∞ if none)" }] },
-    { label: "Recurrences", lines: [
-      { k: "leaf", t: "leaf:          c[t, ∅] = 0" },
-      { k: "intro-dep", t: "introduce v:   c[t, S] = −∞                        if S is not independent" },
-      { k: "intro-out", t: "               c[t, S] = c[t′, S]                  if v ∉ S" },
-      { k: "intro-in", t: "               c[t, S] = c[t′, S ∖ {v}] + w(v)     if v ∈ S" },
-      { k: "forget", t: "forget w:      c[t, S] = max{ c[t′, S], c[t′, S ∪ {w}] }" },
-      { k: "join", t: "join:          c[t, S] = c[t₁, S] + c[t₂, S] − w(S)" },
-      { k: "answer", t: "answer:        c[r, ∅]" }] }
+      { k: "def", t: "$c[t, S] = \\max$ weight of an independent set $\\hat S$ of $G_t$ with $\\hat S \\cap X_t = S$      ($-\\infty$ if none)" }] },
+    { label: "Recurrences", tex: REC_TEX.mwis, lines: [
+      { k: "leaf", t: "leaf:          $c[t, \\emptyset] = 0$" },
+      { k: "intro-dep", t: "introduce $v$:   $c[t, S] = -\\infty$                        if $S$ is not independent" },
+      { k: "intro-out", t: "               $c[t, S] = c[t', S]$                  if $v \\notin S$" },
+      { k: "intro-in", t: "               $c[t, S] = c[t', S \\setminus \\{v\\}] + w(v)$     if $v \\in S$" },
+      { k: "forget", t: "forget $w$:      $c[t, S] = \\max \\{ c[t', S], c[t', S \\cup \\{w\\}] \\}$" },
+      { k: "join", t: "join:          $c[t, S] = c[t_{1}, S] + c[t_{2}, S] - w(S)$" },
+      { k: "answer", t: "answer:        $c[r, \\emptyset]$" }] }
   ],
   vc: [
     { label: "Table", lines: [
-      { k: "def", t: "c[t, S] = min weight of a vertex cover Ŝ of G<sub>t</sub> with Ŝ ∩ X<sub>t</sub> = S      (+∞ if none)" }] },
-    { label: "Recurrences", lines: [
-      { k: "leaf", t: "leaf:          c[t, ∅] = 0" },
-      { k: "intro-uncov", t: "introduce v:   c[t, S] = +∞                        if S is not a vertex cover of G[X<sub>t</sub>]" },
-      { k: "intro-out", t: "               c[t, S] = c[t′, S]                  if v ∉ S" },
-      { k: "intro-in", t: "               c[t, S] = c[t′, S ∖ {v}] + w(v)     if v ∈ S" },
-      { k: "forget", t: "forget w:      c[t, S] = min{ c[t′, S], c[t′, S ∪ {w}] }" },
-      { k: "join", t: "join:          c[t, S] = c[t₁, S] + c[t₂, S] − w(S)" },
-      { k: "answer", t: "answer:        c[r, ∅]" }] }
+      { k: "def", t: "$c[t, S] = \\min$ weight of a vertex cover $\\hat S$ of $G_t$ with $\\hat S \\cap X_t = S$      ($+\\infty$ if none)" }] },
+    { label: "Recurrences", tex: REC_TEX.vc, lines: [
+      { k: "leaf", t: "leaf:          $c[t, \\emptyset] = 0$" },
+      { k: "intro-uncov", t: "introduce $v$:   $c[t, S] = +\\infty$                        if $S$ is not a vertex cover of $G[X_{t}]$" },
+      { k: "intro-out", t: "               $c[t, S] = c[t', S]$                  if $v \\notin S$" },
+      { k: "intro-in", t: "               $c[t, S] = c[t', S \\setminus \\{v\\}] + w(v)$     if $v \\in S$" },
+      { k: "forget", t: "forget $w$:      $c[t, S] = \\min \\{ c[t', S], c[t', S \\cup \\{w\\}] \\}$" },
+      { k: "join", t: "join:          $c[t, S] = c[t_{1}, S] + c[t_{2}, S] - w(S)$" },
+      { k: "answer", t: "answer:        $c[r, \\emptyset]$" }] }
   ],
   col3: [
     { label: "Table", lines: [
-      { k: "def", t: "c[t, f] = true  iff  f : X<sub>t</sub> → {1, 2, 3} extends to a proper colouring of G<sub>t</sub>" }] },
-    { label: "Recurrences", lines: [
-      { k: "leaf", t: "leaf:          c[t, ∅] = true" },
-      { k: "intro-bad", t: "introduce v:   c[t, f] = false             if f(u) = f(v) for some neighbour u ∈ X<sub>t</sub> of v" },
-      { k: "intro-ok", t: "               c[t, f] = c[t′, f|<sub>X<sub>t′</sub></sub>]          otherwise" },
-      { k: "forget", t: "forget w:      c[t, f] = ⋁<sub>i = 1, 2, 3</sub> c[t′, f ∪ {w ↦ i}]" },
-      { k: "join", t: "join:          c[t, f] = c[t₁, f] ∧ c[t₂, f]" },
-      { k: "answer", t: "answer:        c[r, ∅]" }] }
+      { k: "def", t: "$c[t, f] = \\mathit{true}$  iff  $f : X_{t} \\to \\{1, 2, 3\\}$ extends to a proper colouring of $G_{t}$" }] },
+    { label: "Recurrences", tex: REC_TEX.col3, lines: [
+      { k: "leaf", t: "leaf:          $c[t, \\emptyset] = \\mathit{true}$" },
+      { k: "intro-bad", t: "introduce $v$:   $c[t, f] = \\mathit{false}$             if $f(u) = f(v)$ for some neighbour $u \\in X_{t}$ of $v$" },
+      { k: "intro-ok", t: "               $c[t, f] = c[t', f|_{\\mathit{Xt}'}]$          otherwise" },
+      { k: "forget", t: "forget $w$:      $c[t, f] = ⋁_{i = 1, 2, 3} c[t', f \\cup \\{w ↦ i\\}]$" },
+      { k: "join", t: "join:          $c[t, f] = c[t_{1}, f] \\wedge c[t_{2}, f]$" },
+      { k: "answer", t: "answer:        $c[r, \\emptyset]$" }] }
   ],
   domset: [
     { label: "Table", lines: [
-      { k: "def", t: "f : X<sub>t</sub> → {1, 0, <span class=hat0>0</span>}:   1 = in D,   0 = not in D and dominated,   <span class=hat0>0</span> = not in D, may be undominated" },
-      { k: "def", t: "c[t, f] = min |D| over D ⊆ V<sub>t</sub> with D ∩ X<sub>t</sub> = f<sup>−1</sup>(1), every vertex of V<sub>t</sub> ∖ X<sub>t</sub> and of f<sup>−1</sup>(0)" },
-      { k: "def", t: "          dominated by D in G<sub>t</sub>                                    (+∞ if none)" }] },
-    { label: "Recurrences", lines: [
-      { k: "leaf", t: "leaf:            c[t, ∅] = 0" },
-      { k: "intro-0", t: "introduce v:     c[t, f] = +∞                    if f(v) = 0" },
-      { k: "intro-hat", t: "                 c[t, f] = c[t′, f|<sub>X<sub>t′</sub></sub>]          if f(v) = <span class=hat0>0</span>" },
-      { k: "intro-1", t: "                 c[t, f] = 1 + c[t′, f|<sub>X<sub>t′</sub></sub>]      if f(v) = 1" },
-      { k: "edge-10", t: "introduce uv:    c[t, f] = c[t′, f<sub>v→<span class=hat0>0</span></sub>]          if (f(u), f(v)) = (1, 0)" },
-      { k: "edge-01", t: "                 c[t, f] = c[t′, f<sub>u→<span class=hat0>0</span></sub>]          if (f(u), f(v)) = (0, 1)" },
-      { k: "edge-else", t: "                 c[t, f] = c[t′, f]               otherwise" },
-      { k: "forget", t: "forget w:        c[t, f] = min{ c[t′, f<sub>w→1</sub>], c[t′, f<sub>w→0</sub>] }" },
-      { k: "join", t: "join:            c[t, f] = min over f₁, f₂ consistent with f of  c[t₁, f₁] + c[t₂, f₂] − |f<sup>−1</sup>(1)|" },
-      { k: "join", t: "                 f(v) = 1 ⇒ f₁(v) = f₂(v) = 1;   f(v) = <span class=hat0>0</span> ⇒ f₁(v) = f₂(v) = <span class=hat0>0</span>;" },
-      { k: "join", t: "                 f(v) = 0 ⇒ (f₁(v), f₂(v)) ∈ {(0, <span class=hat0>0</span>), (<span class=hat0>0</span>, 0)}" },
-      { k: "answer", t: "answer:          c[r, ∅]" }] }
+      { k: "def", t: "$f : X_t \\to \\{1, 0, \\hat 0\\}$:   $1$ = in $D$,   $0$ = not in $D$ and dominated,   $\\hat 0$ = not in $D$, may be undominated" },
+      { k: "def", t: "$c[t, f] = \\min|D|$ over $D \\subseteq V_{t}$ with $D \\cap X_{t} = f^{-1}(1)$, every vertex of $V_{t} \\setminus X_{t}$ and of $f^{-1}(0)$" },
+      { k: "def", t: "          dominated by $D$ in $G_t$                                    ($+\\infty$ if none)" }] },
+    { label: "Recurrences", tex: REC_TEX.domset, lines: [
+      { k: "leaf", t: "leaf:            $c[t, \\emptyset] = 0$" },
+      { k: "intro-0", t: "introduce $v$:     $c[t, f] = +\\infty$                    if $f(v) = 0$" },
+      { k: "intro-hat", t: "                 $c[t, f] = c[t', f|_{\\mathit{Xt}'}]$          if $f(v) = 0̂$" },
+      { k: "intro-1", t: "                 $c[t, f] = 1 + c[t', f|_{\\mathit{Xt}'}]$      if $f(v) = 1$" },
+      { k: "edge-10", t: "introduce $uv$:    $c[t, f] = c[t', f_{v\\to 0̂}]$          if $(f(u), f(v)) = (1, 0)$" },
+      { k: "edge-01", t: "                 $c[t, f] = c[t', f_{u\\to 0̂}]$          if $(f(u), f(v)) = (0, 1)$" },
+      { k: "edge-else", t: "                 $c[t, f] = c[t', f]$               otherwise" },
+      { k: "forget", t: "forget $w$:        $c[t, f] = \\min \\{ c[t', f_{w\\to 1}], c[t', f_{w\\to 0}] \\}$" },
+      { k: "join", t: "join:            $c[t, f] = \\min$ over $f_{1}, f_{2}$ consistent with $f$ of  $c[t_{1}, f_{1}] + c[t_{2}, f_{2}] - |f^{-1}(1)|$" },
+      { k: "join", t: "                 $f(v) = 1 \\Rightarrow f_{1}(v) = f_{2}(v) = 1$;   $f(v) = 0̂ \\Rightarrow f_{1}(v) = f_{2}(v) = 0̂$;" },
+      { k: "join", t: "                 $f(v) = 0 \\Rightarrow(f_{1}(v), f_{2}(v)) \\in \\{(0, 0̂), (0̂, 0)\\}$" },
+      { k: "answer", t: "answer:          $c[r, \\emptyset]$" }] }
   ]
 };
 const NICE_CODE = [
   { label: "Nice tree decomposition (rooted, r the root)", lines: [
-    { k: "n-def", t: "X<sub>r</sub> = ∅ and X<sub>ℓ</sub> = ∅ for every leaf ℓ; every other node t is one of" },
-    { k: "n-intro", t: "introduce v:  one child t′,  X<sub>t</sub> = X<sub>t′</sub> ∪ {v}" },
-    { k: "n-forget", t: "forget w:     one child t′,  X<sub>t</sub> = X<sub>t′</sub> ∖ {w}" },
-    { k: "n-join", t: "join:         two children,  X<sub>t</sub> = X<sub>t₁</sub> = X<sub>t₂</sub>" }] },
+    { k: "n-def", t: "$X_{r} = \\emptyset$ and $X_{\\ell} = \\emptyset$ for every leaf $\\ell$; every other node $t$ is one of" },
+    { k: "n-intro", t: "introduce $v$:  one child $t'$,  $X_t = X_{t'} \\cup \\{v\\}$" },
+    { k: "n-forget", t: "forget $w$:     one child $t'$,  $X_t = X_{t'} \\setminus \\{w\\}$" },
+    { k: "n-join", t: "join:         two children,  $X_{t} = X_{t_{1}} = X_{t_{2}}$" }] },
   { label: "", lines: [
-    { k: "n-edge", t: "introduce uv: one child t′,  X<sub>t</sub> = X<sub>t′</sub> ∋ u, v     " + CM("once per edge") },
-    { k: "n-gt", t: "V<sub>t</sub> = vertices in bags below t;  G<sub>t</sub> = (V<sub>t</sub>, edges introduced below t)" }] },
+    { k: "n-edge", t: "introduce $uv$: one child $t'$,  $X_t = X_{t'} \\ni u, v$     // once per edge" },
+    { k: "n-gt", t: "$V_t$ = vertices in bags below $t$;  $G_t = (V_t$, edges introduced below $t)$" }] },
   { label: "", lines: [
-    { k: "n-gt", t: "V<sub>t</sub> = vertices in bags below t;  G<sub>t</sub> = G[V<sub>t</sub>]" }] }
+    { k: "n-gt", t: "$V_t$ = vertices in bags below $t$;  $G_t = G[V_t]$" }] }
 ];
 
 const SUBSET = pk => pk === "mwis" || pk === "vc";
 const PLAIN_CODE = [
   { label: "Table", lines: [
-    { k: "def", t: "for every independent S ⊆ B<sub>t</sub>:   c[t, S] = max{ w(I) : I ⊆ V<sub>t</sub> independent, I ∩ B<sub>t</sub> = S }" },
-    { k: "def", t: "V<sub>t</sub> = vertices in bags of the subtree below t;   G<sub>t</sub> = G[V<sub>t</sub>]" }] },
+    { k: "def", t: "for every independent $S \\subseteq B_{t}$:   $c[t, S] = \\max \\{ w(I) : I \\subseteq V_{t} \\text{ independent}, I \\cap B_{t} = S \\}$" },
+    { k: "def", t: "$V_t$ = vertices in bags of the subtree below $t$;   $G_t = G[V_t]$" }] },
   { label: "Algorithm", numbered: true, lines: [
-    { k: "p1", t: K("procedure") + " minWeightIndSetTreeDecomposition(G, w, (T, (B<sub>t</sub>)<sub>t</sub>)):" },
-    { k: "p2", t: "    root T at r" },
-    { k: "p3", t: "    " + K("for each") + " node t of T in postorder traversal" },
-    { k: "p4", t: "        " + K("for each") + " S ⊆ B<sub>t</sub>" },
-    { k: "p5", t: "            " + K("if") + " S independent set in G" },
-    { k: "p6", t: "                c[t, S] := w(S)" },
-    { k: "p7", t: "                " + K("for each") + " child t′ of t" },
-    { k: "p8", t: "                    best := −∞" },
-    { k: "p9", t: "                    " + K("for each") + " S′ ⊆ B<sub>t′</sub> with S′ ∩ B<sub>t</sub> = S ∩ B<sub>t′</sub>" },
-    { k: "p10", t: "                        best := max(best, c[t′, S′] − w(S′ ∩ B<sub>t</sub>))" },
-    { k: "p11", t: "                    c[t, S] := c[t, S] + best" },
-    { k: "p12", t: "            " + K("else") + " c[t, S] := −∞ " + K("end if") },
-    { k: "p13", t: "    " + K("return") + " max<sub>S</sub> c[r, S]" }] },
+    { k: "p1", t: "**procedure** minWeightIndSetTreeDecomposition($G$, $w$, $(T, (B_{t})_{t})$):" },
+    { k: "p2", t: "    root $T$ at $r$" },
+    { k: "p3", t: "    **for each** node $t$ of $T$ in postorder traversal" },
+    { k: "p4", t: "        **for each** $S \\subseteq B_{t}$" },
+    { k: "p5", t: "            **if** $S$ independent set in $G$" },
+    { k: "p6", t: "                $c[t, S] \\mathrel{:=} w(S)$" },
+    { k: "p7", t: "                **for each** child $t'$ of $t$" },
+    { k: "p8", t: "                    $\\mathit{best} \\mathrel{:=} -\\infty$" },
+    { k: "p9", t: "                    **for each** $S' \\subseteq B_{t'}$ with $S' \\cap B_{t} = S \\cap B_{t'}$" },
+    { k: "p10", t: "                        $\\mathit{best} \\mathrel{:=} \\max(\\mathit{best}, c[t', S'] - w(S' \\cap B_{t}))$" },
+    { k: "p11", t: "                    $c[t, S] \\mathrel{:=} c[t, S] + \\mathit{best}$" },
+    { k: "p12", t: "            **else** $c[t, S] \\mathrel{:=} -\\infty$ **end if**" },
+    { k: "p13", t: "    **return** $\\max_{S} c[r, S]$" }] },
   { label: "Traceback (recover an optimal independent set)", numbered: true, lines: [
-    { k: "b1", t: K("procedure") + " traceback(t, S):" },
-    { k: "b2", t: "    I := S" },
-    { k: "b3", t: "    " + K("for each") + " child t′ of t" },
-    { k: "b4", t: "        S′ := argmax{ c[t′, S′] − w(S′ ∩ B<sub>t</sub>) : S′ ⊆ B<sub>t′</sub>, S′ ∩ B<sub>t</sub> = S ∩ B<sub>t′</sub> }" },
-    { k: "b5", t: "        I := I ∪ traceback(t′, S′)" },
-    { k: "b6", t: "    " + K("return") + " I" },
-    { k: "b0", nonum: true, t: "call: traceback(r, S*) for S* with c[r, S*] = max<sub>S</sub> c[r, S]" }] }
+    { k: "b1", t: "**procedure** traceback($t$, $S$):" },
+    { k: "b2", t: "    $I \\mathrel{:=} S$" },
+    { k: "b3", t: "    **for each** child $t'$ of $t$" },
+    { k: "b4", t: "        $S' \\mathrel{:=} \\operatorname{argmax}\\{ c[t', S'] - w(S' \\cap B_{t}) : S' \\subseteq B_{t'}, S' \\cap B_{t} = S \\cap B_{t'} \\}$" },
+    { k: "b5", t: "        $I \\mathrel{:=} I \\cup \\mathrm{traceback}(t', S')$" },
+    { k: "b6", t: "    **return** $I$" },
+    { k: "b0", nonum: true, t: "call: traceback($r$, $S^*$) for $S^*$ with $c[r, S^*] = \\max_S c[r, S]$" }] }
 ];
 /* the given decomposition, rooted at t0, as drawn in the DP tab */
 function dpPlainTree() {
@@ -3967,34 +4087,29 @@ function expandText(D, t) {
   for (const c of kids) {
     const ch = mine.filter(o => o.orig === c);
     const f = ch.filter(o => o.type === "forget").map(o => o.v), i = ch.filter(o => o.type === "intro").map(o => o.v);
-    parts.push("the edge to t" + c + " becomes a path: going up from t" + c +
-      (f.length ? ", forget " + f.join(", ") : "") + (i.length ? (f.length ? ", then" : ",") + " introduce " + i.join(", ") : "") + (f.length + i.length ? "" : ": nothing to do"));
+    parts.push("the edge to \\(t" + WIKit.tex(c, 1) + "\\) becomes a path: going up from \\(t" + WIKit.tex(c, 1) + "\\)" + ((f.length ? ", forget " + f.join(", ") : "")) + ((i.length ? (f.length ? ", then" : ",") + " introduce " + i.join(", ") : "")) + ((f.length + i.length ? "" : ": nothing to do")));
   }
   if (t === 0) { const f = mine.filter(o => o.orig === 0 && o.type === "forget").map(o => o.v); if (f.length) parts.push("above the root, forget " + f.join(", ") + " down to an empty bag"); }
   const ed = nice.nodes.filter(o => o.grp === t && o.type === "edge").length;
   if (ed) parts.push(ed + " introduce-edge node" + (ed > 1 ? "s" : ""));
-  return "<b>t" + t + "</b> = " + vs(td.bags[t]) + ": " + parts.join("; ") + ".";
+  return "<b>\\(t" + WIKit.tex(t, 1) + "\\)</b> = " + vs(td.bags[t]) + ": " + parts.join("; ") + ".";
 }
 
 const isPlainTree = () => !!(S.tree && /^plain/.test(S.tree.fam || ""));
 
 const NICE_NOTE = pk =>
-  "<b>Optimization</b> of the basic algorithm: in a nice decomposition every entry reads one or two child entries instead of all compatible S′, " +
-  "so a node costs " + PROBLEMS[pk].q + "<sup>w</sup> · w<sup>O(1)</sup> instead of 4<sup>w</sup> · w<sup>2</sup>. " +
-  (pk === "col3" ? "3-colouring is written in the same style as the independent-set recurrences; " :
-   pk === "vc" ? "Vertex cover is the mirror image of independent set: S is a vertex cover iff V ∖ S is independent, so the tables are the same up to complement, c<sub>VC</sub>[t, S] = w(V<sub>t</sub>) − c<sub>IS</sub>[t, X<sub>t</sub> ∖ S], and min-weight vertex cover = w(V) − max-weight independent set. " : "") +
-  (PROBLEMS[pk].edges ? "This problem uses a nice decomposition <b>with introduce-edge nodes</b>: an edge only counts once its node has been passed. "
-                      : "Here G<sub>t</sub> is the subgraph induced by V<sub>t</sub>; no introduce-edge nodes are needed. ") +
-  "Hover a table row to see the partial solution it stands for. Recurrences as in Cygan et al., <i>Parameterized Algorithms</i>, Ch. 7, who write X<sub>t</sub> for the bag B<sub>t</sub>.";
+  "<b>Optimization</b> of the basic algorithm: in a nice decomposition every entry reads one or two child entries instead of all compatible \\(S'\\), so a node costs \\(" + WIKit.tex(PROBLEMS[pk].q, 1) + "^{w} \\cdot w^{O(1)}\\) instead of \\(4^{w} \\cdot w^{2}\\). " + ((pk === "col3" ? "3-colouring is written in the same style as the independent-set recurrences; " :
+   pk === "vc" ? "Vertex cover is the mirror image of independent set: \\(S\\) is a vertex cover iff \\(V \\setminus S\\) is independent, so the tables are the same up to complement, \\(c_{\\mathrm{VC}}[t, S] = w(V_{t}) - c_{\\mathrm{IS}}[t, X_{t} \\setminus S]\\), and min-weight vertex cover \\(= w(V) -\\) max-weight independent set. " : "")) + ((PROBLEMS[pk].edges ? "This problem uses a nice decomposition <b>with introduce-edge nodes</b>: an edge only counts once its node has been passed. "
+                      : "Here \\(G_{t}\\) is the subgraph induced by \\(V_{t}\\); no introduce-edge nodes are needed. ")) + "Hover a table row to see the partial solution it stands for. Recurrences as in Cygan et al., <i>Parameterized Algorithms</i>, Ch. 7, who write \\(X_{t}\\) for the bag \\(B_{t}\\).";
 function symHtml(pk, s) {
   if (SUBSET(pk)) return s ? '<span class="sym-in">1</span>' : "0";
   if (pk === "col3") return '<span class="s' + (s + 1) + '">' + (s + 1) + "</span>";
   return s === 0 ? '<span class="sym-in">1</span>' : s === 1 ? "0" : '<span class="sym-hat"><span class=hat0>0</span></span>';
 }
 function stateText(pk, bag, st) {
-  if (SUBSET(pk)) return "S = " + setStr(bag.filter((_, i) => st[i]));
-  if (pk === "col3") return "f = (" + bag.map((v, i) => v + "↦" + (st[i] + 1)).join(", ") + ")";
-  return "f = (" + bag.map((v, i) => v + "↦" + PROBLEMS.domset.sym[st[i]]).join(", ") + ")";
+  if (SUBSET(pk)) return "\\(S =\\) " + (setStr(bag.filter((_, i) => st[i])));
+  if (pk === "col3") return "\\(f =\\) (" + (bag.map((v, i) => v + "↦" + (st[i] + 1)).join(", ")) + ")";
+  return "\\(f =\\) (" + (bag.map((v, i) => v + "↦" + PROBLEMS.domset.sym[st[i]]).join(", ")) + ")";
 }
 /* fill of a vertex that carries symbol s */
 function symFill(pk, s, forgotten) {
@@ -4144,15 +4259,12 @@ MODES.dp = {
     const o = x >= 0 ? nice.nodes[x] : null;
     if (st.k === "intro") {
       act.add("n-def"); act.add("n-intro"); act.add("n-forget"); act.add("n-join"); if (P.edges) act.add("n-edge");
-      txt = "The decomposition (width " + S.valid.width + ") is turned into a <b>nice</b> one with " + nice.nodes.length +
-        " nodes: every node introduces or forgets one vertex, or joins two identical bags" + (P.edges ? ", or introduces one edge" : "") + ". " +
-        "The tables c[t, ·] are filled bottom-up: one entry per " + (SUBSET(pk) ? "subset S" : "assignment f") + " of the bag, " +
-        P.q + "<sup>|X<sub>t</sub>|</sup> ≤ " + P.q + "<sup>" + (S.valid.width + 1) + "</sup> entries.";
+      txt = "The decomposition (width " + S.valid.width + ") is turned into a <b>nice</b> one with " + nice.nodes.length + " nodes: every node introduces or forgets one vertex, or joins two identical bags" + ((P.edges ? ", or introduces one edge" : "")) + ". The tables \\(c[t, \\cdot]\\) are filled bottom-up: one entry per " + ((SUBSET(pk) ? "subset \\(S\\)" : "assignment \\(f\\)")) + " of the bag, \\(" + WIKit.tex(P.q, 1) + "^{|X_{t}|} \\le " + WIKit.tex(P.q, 1) + "^{" + WIKit.tex(S.valid.width + 1, 1) + "}\\) entries.";
     } else if (st.k === "node") {
       act.add(o.type === "leaf" ? "leaf" : o.type === "join" ? "join" : o.type === "forget" ? "forget" : "");
       const nm = o.type === "leaf" ? "Leaf" : o.type === "intro" ? "Introduce vertex <b>" + o.v + "</b>" : o.type === "forget" ? "Forget vertex <b>" + o.v + "</b>"
         : o.type === "join" ? "Join" : "Introduce edge <b>" + o.e[0] + "–" + o.e[1] + "</b>";
-      txt = nm + ", X<sub>t</sub> = " + (o.bag.length ? vs(o.bag) : "∅") + ". ";
+      txt = "" + nm + ", \\(X_{t} =\\) " + ((o.bag.length ? vs(o.bag) : "\\(\\emptyset\\)")) + ". ";
       if (st.row === null || st.row < 0) {
         for (const r of T[x].values()) act.add(r.line);
         txt += nodeExplain(pk, o) + (st.row === -1 ? " Now the " + T[x].size + " entries, one at a time." : "");
@@ -4166,15 +4278,12 @@ MODES.dp = {
     } else if (st.k === "answer") {
       act.add("answer");
       const v = T[nice.root].get("").val;
-      txt = "The root has the empty bag, and V<sub>r</sub> = V(G), so the answer is c[r, ∅] = <b>" + P.fmt(v) + "</b>." +
-        '<span class="ans">' + answerText(pk, v) + "</span>";
+      txt = "The root has the empty bag, and \\(V_{r} = V(G)\\), so the answer is \\(c[r, \\emptyset] =\\) <b>" + P.fmt(v) + "</b>.<span class=\"ans\">" + answerText(pk, v) + "</span>";
     } else if (st.k === "tb") {
       const k = D.tb.chosen.get(x), r = T[x].get(k);
       act.add(r.line);
-      txt = "Traceback, top-down: at this " + typeName(o) + " node the optimum uses the entry " + (o.bag.length ? stateText(pk, o.bag, r.st) : "for ∅") +
-        (o.type === "forget" && r.use[0] ? ", which decides vertex <b>" + o.v + "</b>: " +
-          P.symTitle[Number(r.use[0][1][nice.nodes[o.ch[0]].bag.indexOf(o.v)])].replace(/^v /, o.v + " ") + "." : ".") +
-        " Decided vertices are coloured in <i>G</i>.";
+      txt = "Traceback, top-down: at this " + typeName(o) + " node the optimum uses the entry " + ((o.bag.length ? stateText(pk, o.bag, r.st) : "for \\(\\emptyset\\)")) + ((o.type === "forget" && r.use[0] ? ", which decides vertex <b>" + o.v + "</b>: " +
+          P.symTitle[Number(r.use[0][1][nice.nodes[o.ch[0]].bag.indexOf(o.v)])].replace(/^v /, o.v + " ") + "." : ".")) + " Decided vertices are coloured in \\(G\\).";
     } else if (st.k === "solution") {
       act.add("answer");
       const v = T[nice.root].get("").val;
@@ -4214,10 +4323,7 @@ MODES.dp = {
     let txt;
     if (st.sub === 0) {
       el("tMeta").textContent = td.bags.length + " bags, width " + S.valid.width;
-      txt = "<b>The optimization.</b> The basic algorithm" + (pk === "mwis" ? " (switch above)" : "") + " works on any decomposition, but at every tree edge it compares each entry S " +
-        "of the parent with each entry S′ of the child: up to 2<sup>w+1</sup> · 2<sup>w+1</sup> pairs. A simple way to avoid this is to rebuild the decomposition " +
-        "so that neighbouring bags differ in at most one vertex, a <b>nice</b> tree decomposition. Then every table entry is read off one or two child entries. " +
-        "Here is the given decomposition (width " + S.valid.width + "), rooted at t0; each bag has its own colour. Step forward to expand the bags one by one, from the root down.";
+      txt = "<b>The optimization.</b> The basic algorithm" + ((pk === "mwis" ? " (switch above)" : "")) + " works on any decomposition, but at every tree edge it compares each entry \\(S\\) of the parent with each entry \\(S'\\) of the child: up to \\(2^{w+1} \\cdot 2^{w+1}\\) pairs. A simple way to avoid this is to rebuild the decomposition so that neighbouring bags differ in at most one vertex, a <b>nice</b> tree decomposition. Then every table entry is read off one or two child entries. Here is the given decomposition (width " + S.valid.width + "), rooted at \\(t0\\); each bag has its own colour. Step forward to expand the bags one by one, from the root down.";
     } else if (st.sub === 1) {
       el("tMeta").textContent = S.tree.nodes.length + " nodes so far";
       act.add("n-intro"); act.add("n-forget"); act.add("n-join"); if (P.edges) act.add("n-edge");
@@ -4226,14 +4332,7 @@ MODES.dp = {
     } else {
       el("tMeta").textContent = nice.nodes.length + " nodes, from " + td.bags.length + " bags";
       act.add("n-intro"); act.add("n-forget"); act.add("n-join"); if (P.edges) act.add("n-edge");
-      txt = "<b>The nice decomposition.</b> In short: root T, then replace " +
-        "<br>• every tree edge between t and its child t′ by a path that first <i>forgets</i> the vertices of B<sub>t′</sub> ∖ B<sub>t</sub> one by one, then <i>introduces</i> those of B<sub>t</sub> ∖ B<sub>t′</sub>; " +
-        "<br>• a node with d ≥ 2 children by d − 1 <i>join</i> nodes, all with copies of its bag; " +
-        "<br>• and let every leaf start from an empty bag, and the root forget everything down to an empty bag." +
-        (P.edges ? "<br>• For dominating set, every edge also gets an <i>introduce-edge</i> node, placed above the topmost node containing both ends. " : "<br>") +
-        "The width stays " + S.valid.width + "; the " + td.bags.length + " bags became " + nice.nodes.length + " nodes, O(w · N) in general. " +
-        "The tables c[t, ·] are now filled bottom-up: one entry per " + (SUBSET(pk) ? "subset S" : "assignment f") + " of the bag, " +
-        P.q + "<sup>|X<sub>t</sub>|</sup> ≤ " + P.q + "<sup>" + (S.valid.width + 1) + "</sup> entries.";
+      txt = "<b>The nice decomposition.</b> In short: root \\(T\\), then replace <br>• every tree edge between \\(t\\) and its child \\(t'\\) by a path that first <i>forgets</i> the vertices of \\(B_{t'} \\setminus B_{t}\\) one by one, then <i>introduces</i> those of \\(B_{t} \\setminus B_{t'}\\); <br>• a node with \\(d \\ge 2\\) children by \\(d - 1\\) <i>join</i> nodes, all with copies of its bag; <br>• and let every leaf start from an empty bag, and the root forget everything down to an empty bag." + ((P.edges ? "<br>• For dominating set, every edge also gets an <i>introduce-edge</i> node, placed above the topmost node containing both ends. " : "<br>")) + "The width stays " + S.valid.width + "; the " + td.bags.length + " bags became " + nice.nodes.length + " nodes, \\(O(w \\cdot N)\\) in general. The tables \\(c[t, \\cdot]\\) are now filled bottom-up: one entry per " + ((SUBSET(pk) ? "subset \\(S\\)" : "assignment \\(f\\)")) + " of the bag, \\(" + WIKit.tex(P.q, 1) + "^{|X_{t}|} \\le " + WIKit.tex(P.q, 1) + "^{" + WIKit.tex(S.valid.width + 1, 1) + "}\\) entries.";
     }
     drawGraph(gs); drawTree(ts);
     setStatus(txt, S.phases[st.ph] ? S.phases[st.ph].name : "");
@@ -4277,7 +4376,7 @@ MODES.dp = {
     if (st.k === "invalid") return invalidFrame();
     const G = S.G, pk = "mwis", P = PROBLEMS.mwis, D = S.cache.dpp, T = D.T, td = S.TD, n = G.n;
     S.tree = dpPlainTree(); S.treeKey = "dpplain" + S.dpLayout + D.key;
-    el("tTitle").textContent = "Tree decomposition (root t0)";
+    WIKit.html(el("tTitle"), "Tree decomposition (root \\(t0\\))");
     const postIdx = new Map(D.post.map((t, i) => [t, i]));
     const gs = { vcls: [], vfill: [], ecls: new Map(), rings: [], badge: G.w.slice() };
     const ts = { ncls: new Map(), focus: -1 };
@@ -4344,59 +4443,46 @@ MODES.dp = {
 
     /* ---- status ---- */
     const B = x >= 0 ? td.bags[x] : null, kids = x >= 0 ? D.R.children[x] : [];
-    const setE = a => a.length ? setStr(a) : "∅", sOf = (bag, stt) => setE(bag.filter((_, i) => stt[i]));
+    const setE = a => a.length ? setStr(a) : "\\(\\emptyset\\)", sOf = (bag, stt) => setE(bag.filter((_, i) => stt[i]));
     if (st.k === "intro") {
       act.add("p1"); act.add("p2");
-      txt = "This algorithm works directly on the given decomposition (width " + S.valid.width + "). Root T at r = t0; " +
-        "then the nodes are processed in postorder, each one after all its children. For every S ⊆ B<sub>t</sub>, c[t, S] is the largest weight " +
-        "of an independent set of G<sub>t</sub> = G[V<sub>t</sub>] that meets the bag exactly in S; V<sub>t</sub> collects the vertices in the bags below t. " +
-        "That is 2<sup>|B<sub>t</sub>|</sup> ≤ 2<sup>" + (S.valid.width + 1) + "</sup> entries per node.";
+      txt = "This algorithm works directly on the given decomposition (width " + S.valid.width + "). Root \\(T\\) at \\(r = t0\\); then the nodes are processed in postorder, each one after all its children. For every \\(S \\subseteq B_{t}, c[t, S]\\) is the largest weight of an independent set of \\(G_{t} = G[V_{t}]\\) that meets the bag exactly in \\(S\\); \\(V_{t}\\) collects the vertices in the bags below \\(t\\). That is \\(2^{|B_{t}|} \\le 2^{" + WIKit.tex(S.valid.width + 1, 1) + "}\\) entries per node.";
     } else if (st.k === "node") {
-      txt = "Node <b>t" + x + "</b>, B<sub>t</sub> = " + vs(B) + (kids.length ? ", children " + kids.map(c => "t" + c).join(", ") : ", a leaf") + ". ";
+      txt = "Node <b>\\(t" + WIKit.tex(x, 1) + "\\)</b>, \\(B_{t} =\\) " + vs(B) + ((kids.length ? ", children " + kids.map(c => "t" + c).join(", ") : ", a leaf")) + ". ";
       if (!stepRow && !(S.hoverRow && S.hoverRow.x === x)) {
         ["p3", "p4", "p5", "p6", "p12"].forEach(k => act.add(k));
         if (kids.length) ["p7", "p8", "p9", "p10", "p11"].forEach(k => act.add(k));
         txt += kids.length
-          ? "For every independent S ⊆ B<sub>t</sub>: start with w(S); then, for each child t′, add the best entry c[t′, S′] among the S′ that agree with S on " +
-            "B<sub>t</sub> ∩ B<sub>t′</sub>, minus w(S′ ∩ B<sub>t</sub>), which w(S) has counted already. Sets S with an edge inside get −∞."
-          : "No children: c[t, S] = w(S) for every independent S ⊆ B<sub>t</sub>, and −∞ for the others.";
+          ? "For every independent \\(S \\subseteq B_{t}\\): start with w(S); then, for each child \\(t'\\), add the best entry \\(c[t', S']\\) among the \\(S'\\) that agree with \\(S\\) on \\(B_{t} \\cap B_{t'}\\), minus \\(w(S' \\cap B_{t})\\), which w(S) has counted already. Sets \\(S\\) with an edge inside get \\(-\\infty\\)."
+          : "No children: \\(c[t, S] = w(S)\\) for every independent \\(S \\subseteq B_{t}\\), and \\(-\\infty\\) for the others.";
         if (st.row === -1) txt += " Now the " + T[x].size + " entries, one at a time.";
       } else {
         const r = fr, Sx = sOf(B, r.st), ci = stepRow && focusRow === rows[st.row] ? st.ci : (r.indep ? r.kids.length - 1 : -1);
         if (!r.indep) {
           act.add("p4"); act.add("p5"); act.add("p12");
-          txt += "S = " + Sx + ": " + r.conflict[0] + " and " + r.conflict[1] + " are adjacent, so S is not independent: c[t, S] := −∞.";
+          txt += "\\(S = " + WIKit.tex(Sx, 1) + "\\): " + (r.conflict[0]) + " and " + (r.conflict[1]) + " are adjacent, so \\(S\\) is not independent: \\(c[t, S] := -\\infty\\).";
         } else if (ci < 0) {
           act.add("p4"); act.add("p5"); act.add("p6");
-          txt += "S = " + Sx + " is independent: c[t, S] := w(S) = " + r.partial[0] + "." + (kids.length ? "" : " No children, so that is the final value.");
+          txt += "\\(S = " + WIKit.tex(Sx, 1) + "\\) is independent: \\(c[t, S] := w(S) = " + WIKit.tex(r.partial[0], 1) + "\\)." + ((kids.length ? "" : " No children, so that is the final value."));
         } else {
           ["p7", "p8", "p9", "p10", "p11"].forEach(k => act.add(k));
           const kd = r.kids[ci], Bc = td.bags[kd.c], I = Bc.filter(v => B.includes(v));
           const bst = T[kd.c].get(kd.bestKey).st;
-          txt += "S = " + Sx + ", child t′ = <b>t" + kd.c + "</b>: the S′ ⊆ B<sub>t′</sub> that agree with S on B<sub>t</sub> ∩ B<sub>t′</sub> = " + (I.length ? vs(I) : "∅") +
-            ", i.e. S′ ∩ B<sub>t</sub> = S ∩ B<sub>t′</sub> = " + setE(I.filter(v => r.st[B.indexOf(v)])) + ": " + kd.cand.size + " entr" + (kd.cand.size === 1 ? "y" : "ies") + " (gold). " +
-            "best = max of c[t′, S′] − w(S′ ∩ B<sub>t</sub>) = " + P.fmt(kd.best) + ", for S′ = " + sOf(Bc, bst) + " (green). " +
-            "c[t, S] := " + P.fmt(r.partial[ci]) + " + " + P.fmt(kd.best) + " = " + P.fmt(r.partial[ci + 1]) + "." +
-            (ci === r.kids.length - 1 ? "" : " Next child.");
+          txt += "\\(S = " + WIKit.tex(Sx, 1) + "\\), child \\(t' =\\) <b>\\(t" + WIKit.tex(kd.c, 1) + "\\)</b>: the \\(S' \\subseteq B_{t'}\\) that agree with \\(S\\) on \\(B_{t} \\cap B_{t'} =\\) " + ((I.length ? vs(I) : "\\(\\emptyset\\)")) + ", i.e. \\(S' \\cap B_{t} = S \\cap B_{t'} =\\) " + (setE(I.filter(v => r.st[B.indexOf(v)]))) + ": " + kd.cand.size + " entr" + ((kd.cand.size === 1 ? "y" : "ies")) + " (gold). best = max of \\(c[t', S'] - w(S' \\cap B_{t}) =\\) " + P.fmt(kd.best) + ", for \\(S' = " + WIKit.tex(sOf(Bc, bst), 1) + "\\) (green). \\(c[t, S] :=\\) " + P.fmt(r.partial[ci]) + " + " + P.fmt(kd.best) + " = " + P.fmt(r.partial[ci + 1]) + "." + ((ci === r.kids.length - 1 ? "" : " Next child."));
         }
       }
-      txt += '<br><span style="font-size:.84em;color:var(--wi-ink-soft)">Grey vertices lie only in bags below t: finished. ' +
-        "Everything they could influence passes through the bag (red).</span>";
+      txt += "<br><span style=\"font-size:.84em;color:var(--wi-ink-soft)\">Grey vertices lie only in bags below \\(t\\): finished. Everything they could influence passes through the bag (red).</span>";
     } else if (st.k === "answer") {
       act.add("p13"); act.add("b0");
-      txt = "All tables are filled, and V<sub>r</sub> = V(G). The answer is the best entry at the root: max<sub>S</sub> c[r, S] = <b>" + P.fmt(D.best) +
-        "</b>, for S = " + sOf(td.bags[0], T[0].get(D.rootKey).st) + "." + '<span class="ans">' + answerText(pk, D.best) + "</span>";
+      txt = "All tables are filled, and \\(V_{r} = V(G)\\). The answer is the best entry at the root: \\(\\max_{S} c[r, S] =\\) <b>" + P.fmt(D.best) + "</b>, for \\(S =\\) " + (sOf(td.bags[0], T[0].get(D.rootKey).st)) + ".<span class=\"ans\">" + answerText(pk, D.best) + "</span>";
     } else if (st.k === "tb") {
       const r = T[x].get(D.tb.chosen.get(x));
       act.add("b1"); act.add("b2"); if (st.i === 0) act.add("b0");
       if (r.kids.length) { act.add("b3"); act.add("b4"); act.add("b5"); }
-      txt = "Traceback, top-down: traceback(t" + x + ", " + sOf(B, r.st) + ") adds S = " + sOf(B, r.st) + " to I" +
-        (r.kids.length ? "; for each child, line 4 picks the compatible S′ that gave best, and recurses: " +
-          r.kids.map(kd => "t" + kd.c + " → " + sOf(td.bags[kd.c], T[kd.c].get(kd.bestKey).st)).join(", ") : "") +
-        ". Decided vertices are coloured in <i>G</i>.";
+      txt = "Traceback, top-down: traceback(t" + x + ", " + sOf(B, r.st) + ") adds \\(S = " + WIKit.tex(sOf(B, r.st), 1) + "\\) to I" + ((r.kids.length ? "; for each child, line 4 picks the compatible \\(S'\\) that gave best, and recurses: " + (r.kids.map(kd => "\\(t" + WIKit.tex(kd.c, 1) + " \\to\\) " + (sOf(td.bags[kd.c], T[kd.c].get(kd.bestKey).st))).join(", ")) : "")) + ". Decided vertices are coloured in \\(G\\).";
     } else if (st.k === "solution") {
       act.add("b6");
-      txt = "Solution recovered from the tables: the union of the sets S along the traceback." + '<span class="ans">' + answerText(pk, D.best, asg) + "</span>";
+      txt = "Solution recovered from the tables: the union of the sets \\(S\\) along the traceback.<span class=\"ans\">" + answerText(pk, D.best, asg) + "</span>";
     }
     drawGraph(gs); drawTree(ts);
     el("tMeta").textContent = td.bags.length + " bags, width " + S.valid.width;
@@ -4404,11 +4490,9 @@ MODES.dp = {
 
     /* ---- tables ---- */
     if (x >= 0) this.tablesPlain(x, st, focusRow, kidsRead, !!S.hoverRow);
-    else setInfo("Tables", '<div class="placeholder">Step forward: the first table belongs to a leaf of T, the first node in postorder.</div>', "");
+    else setInfo("Tables", "<div class=\"placeholder\">Step forward: the first table belongs to a leaf of \\(T\\), the first node in postorder.</div>", "");
     renderCode("Weighted independent set on a tree decomposition", PLAIN_CODE, act,
-      "Pseudocode from the lecture. It works on any tree decomposition, but line 9 compares every entry S with every entry S′ of the child: " +
-      "O(4<sup>w</sup> · w<sup>2</sup> · N) time for N nodes. The <b>optimized</b> version (switch above) first makes the decomposition <i>nice</i>; " +
-      "then every entry reads just one or two child entries. Hover a table row to see the partial solution it stands for.");
+      "Pseudocode from the lecture. It works on any tree decomposition, but line 9 compares every entry \\(S\\) with every entry \\(S'\\) of the child: \\(O(4^{w} \\cdot w^{2} \\cdot N)\\) time for \\(N\\) nodes. The <b>optimized</b> version (switch above) first makes the decomposition <i>nice</i>; then every entry reads just one or two child entries. Hover a table row to see the partial solution it stands for.");
   },
   tablesPlain(x, st, focusRow, kidsRead, keepScroll) {
     const oldTops = keepScroll ? [...document.querySelectorAll("#infoBody .dptab")].map(b => b.scrollTop) : null;
@@ -4418,9 +4502,7 @@ MODES.dp = {
     const stepRow = st.k === "node" && st.row !== null && st.row >= 0;
     const table = (y, title, isCur, kd) => {
       const by = td.bags[y], out = [];
-      out.push('<div class="dptab" data-tab="' + y + '"><table><caption>' + title + "</caption><tr>" +
-        by.map(v => "<th>" + v + "</th>").join("") + (by.length ? "" : "<th>∅</th>") + '<th class="val">c</th>' +
-        (kd ? '<th class="val" title="c[t′, S′] − w(S′ ∩ B_t), for the S′ that agree with S">c′</th>' : "") + "</tr>");
+      out.push("<div class=\"dptab\" data-tab=\"" + y + "\"><table><caption>" + title + "</caption><tr>" + (by.map(v => "<th>" + v + "</th>").join("")) + ((by.length ? "" : "<th>\\(\\emptyset\\)</th>")) + "<th class=\"val\">\\(c\\)</th>" + ((kd ? "<th class=\"val\" title=\"c[t′, S′] − w(S′ ∩ B_t), for the S′ that agree with S\">\\(c'\\)</th>" : "")) + "</tr>");
       let shown = 0, idx = -1;
       for (const [k, e] of T[y]) {
         idx++;
@@ -4446,10 +4528,9 @@ MODES.dp = {
     };
     const kids = D.R.children[x];
     let html = '<div class="dpwrap">' + table(x, "t" + x + " (this node)", true, null);
-    kids.forEach((c, i) => { html += table(c, "child t" + c, false, r && r.indep && i < kidsRead ? r.kids[i] : null); });
+    kids.forEach((c, i) => { html += table(c, "child \\(t" + WIKit.tex(c, 1) + "\\)", false, r && r.indep && i < kidsRead ? r.kids[i] : null); });
     html += "</div>";
-    html += '<div class="dpnote">Rows: 1 = in S, 0 = not in S. Current entry in red. In a child t′, the gold rows are the S′ that agree with S on B<sub>t</sub> ∩ B<sub>t′</sub>, ' +
-      "with c′ = c[t′, S′] − w(S′ ∩ B<sub>t</sub>); the best of them in green.</div>";
+    html += "<div class=\"dpnote\">Rows: 1 = in \\(S\\), 0 = not in \\(S\\). Current entry in red. In a child \\(t'\\), the gold rows are the \\(S'\\) that agree with \\(S\\) on \\(B_{t} \\cap B_{t'}\\), with \\(c' = c[t', S'] - w(S' \\cap B_{t})\\); the best of them in green.</div>";
     setInfo("Tables", html, "c[t, ·]: " + T[x].size + " entries");
     if (oldTops) { document.querySelectorAll("#infoBody .dptab").forEach((b, i) => b.scrollTop = oldTops[i] || 0); return; }
     document.querySelectorAll("#infoBody .dptab").forEach(box => {
@@ -4467,8 +4548,7 @@ MODES.dp = {
     const rows = Array.from(T[x].keys());
     const table = (y, title, isCur) => {
       const oy = nice.nodes[y], Ty = T[y], out = [];
-      out.push('<div class="dptab" data-tab="' + y + '"><table><caption>' + title + "</caption><tr>" +
-        oy.bag.map(v => "<th>" + v + "</th>").join("") + (oy.bag.length ? "" : "<th>∅</th>") + '<th class="val">c</th></tr>');
+      out.push("<div class=\"dptab\" data-tab=\"" + y + "\"><table><caption>" + title + "</caption><tr>" + (oy.bag.map(v => "<th>" + v + "</th>").join("")) + ((oy.bag.length ? "" : "<th>\\(\\emptyset\\)</th>")) + "<th class=\"val\">\\(c\\)</th></tr>");
       let shown = 0, idx = -1;
       for (const [k, e] of Ty) {
         idx++;
@@ -4489,9 +4569,9 @@ MODES.dp = {
       return out.join("");
     };
     let html = '<div class="dpwrap">' + table(x, "this node", true);
-    o.ch.forEach((c, i) => { html += table(c, o.ch.length > 1 ? "child t" + (i + 1) : "child t′", false); });
+    o.ch.forEach((c, i) => { html += table(c, o.ch.length > 1 ? "child \\(t" + WIKit.tex(i + 1, 1) + "\\)" : "child \\(t'\\)", false); });
     html += "</div>";
-    html += '<div class="dpnote">Rows: ' + (SUBSET(pk) ? "1 = in S, 0 = not in S" : pk === "col3" ? "the colour of each bag vertex" : "1 = in D, 0 = dominated, <span class=hat0>0</span> = not necessarily dominated") +
+    html += '<div class="dpnote">Rows: ' + (SUBSET(pk) ? "1 = in \\(S\\), 0 = not in \\(S\\)" : pk === "col3" ? "the colour of each bag vertex" : "1 = in \\(D\\), 0 = dominated, <span class=hat0>0</span> = not necessarily dominated") +
       ". Current entry in red; the child entries it reads in gold, the one it takes in green.</div>";
     setInfo("Tables", html, "c[t, ·]: " + T[x].size + " entries");
     /* keep the interesting rows in view without scrolling the page */
@@ -4519,74 +4599,74 @@ function typeName(o) { return o.type === "leaf" ? "leaf" : o.type === "intro" ? 
 function nodeExplain(pk, o) {
   if (o.type === "leaf") return "The only entry is for the empty bag: " + (pk === "col3" ? "true" : "0") + ".";
   if (pk === "mwis") {
-    if (o.type === "intro") return "Every entry is read from the child; where " + o.v + " ∈ S its weight " + S.G.w[o.v] + " is added, and sets S with an edge inside (red edges) get −∞.";
+    if (o.type === "intro") return "Every entry is read from the child; where \\(" + WIKit.tex(o.v, 1) + " \\in S\\) its weight " + (S.G.w[o.v]) + " is added, and sets \\(S\\) with an edge inside (red edges) get \\(-\\infty\\).";
     if (o.type === "forget") return o.v + " leaves the bag for good: each entry takes the better of the two child entries, with and without " + o.v + ".";
-    if (o.type === "join") return "The two subtrees share only the bag, so their best solutions for the same S combine; w(S) was counted twice.";
+    if (o.type === "join") return "The two subtrees share only the bag, so their best solutions for the same \\(S\\) combine; w(S) was counted twice.";
   }
   if (pk === "vc") {
-    if (o.type === "intro") return "Every entry is read from the child; where " + o.v + " ∈ S its weight " + S.G.w[o.v] + " is added, and sets S that leave an edge of the bag uncovered (red edges) get +∞.";
-    if (o.type === "forget") return o.v + " leaves the bag for good: each entry takes the cheaper of the two child entries, with and without " + o.v + ". Edges at " + o.v + " are all in G<sub>t</sub> by now, so both choices are already checked.";
-    if (o.type === "join") return "The two subtrees share only the bag, so their cheapest covers for the same S combine; w(S) was counted twice.";
+    if (o.type === "intro") return "Every entry is read from the child; where \\(" + WIKit.tex(o.v, 1) + " \\in S\\) its weight " + (S.G.w[o.v]) + " is added, and sets \\(S\\) that leave an edge of the bag uncovered (red edges) get \\(+\\infty\\).";
+    if (o.type === "forget") return "" + o.v + " leaves the bag for good: each entry takes the cheaper of the two child entries, with and without " + o.v + ". Edges at " + o.v + " are all in \\(G_{t}\\) by now, so both choices are already checked.";
+    if (o.type === "join") return "The two subtrees share only the bag, so their cheapest covers for the same \\(S\\) combine; w(S) was counted twice.";
   }
   if (pk === "col3") {
     if (o.type === "intro") return "Every entry is read from the child, unless " + o.v + " has the colour of a neighbour in the bag.";
     if (o.type === "forget") return "Some colour for " + o.v + " must work: an OR over three child entries.";
     if (o.type === "join") return "Both subtrees must be colourable with the same colours on the bag: an AND.";
   }
-  if (o.type === "intro") return o.v + " has no edges yet in G<sub>t</sub>: it cannot be dominated (0 gives +∞), <span class=hat0>0</span> copies the child, 1 adds one to the size.";
-  if (o.type === "edge") return "The edge " + o.e[0] + "–" + o.e[1] + " is now available: an endpoint marked 0 may be dominated by the other endpoint if that one is in D.";
+  if (o.type === "intro") return "" + o.v + " has no edges yet in \\(G_{t}\\): it cannot be dominated (0 gives \\(+\\infty\\)), <span class=hat0>0</span> copies the child, 1 adds one to the size.";
+  if (o.type === "edge") return "The edge " + (o.e[0]) + "–" + (o.e[1]) + " is now available: an endpoint marked 0 may be dominated by the other endpoint if that one is in \\(D\\).";
   if (o.type === "forget") return o.v + " leaves the bag for good, so it must be in D (1) or already dominated (0): the smaller of the two.";
-  return "A vertex marked 0 needs domination from one side only; the vertices in D are counted twice.";
+  return "A vertex marked 0 needs domination from one side only; the vertices in \\(D\\) are counted twice.";
 }
 function entryExplain(pk, o, r, T, nice) {
-  const P = PROBLEMS[pk], val = P.fmt(r.val), fs = o.bag.length ? stateText(pk, o.bag, r.st) : "∅";
+  const P = PROBLEMS[pk], val = P.fmt(r.val), fs = o.bag.length ? stateText(pk, o.bag, r.st) : "\\(\\emptyset\\)";
   const cv = (c, k) => P.fmt(T[c].get(k).val);
-  const cs = (c, k) => { const b = nice.nodes[c].bag; return b.length ? stateText(pk, b, T[c].get(k).st).replace(/^[Sf] = /, "") : "∅"; };
-  const lhs = "c[t, " + fs.replace(/^[Sf] = /, "") + "]";
+  const cs = (c, k) => { const b = nice.nodes[c].bag; return b.length ? stateText(pk, b, T[c].get(k).st).replace(/^[Sf] = /, "") : "\\(\\emptyset\\)"; };
+  const lhs = "c[\\(t\\), " + fs.replace(/^[Sf] = /, "") + "]";
   const u = r.use, s = r.src;
   switch (r.line) {
     case "leaf": return lhs + " = " + val + ".";
-    case "intro-dep": return "For " + fs + ": " + r.conflict[0] + " and " + r.conflict[1] + " are adjacent, so S is not independent: " + lhs + " = −∞.";
-    case "intro-uncov": return "For " + fs + ": " + r.conflict[0] + " and " + r.conflict[1] + " are adjacent and both outside S, so the edge is uncovered: " + lhs + " = +∞.";
-    case "intro-out": return "For " + fs + ": " + o.v + " ∉ S, so " + lhs + " = c[t′, " + cs(u[0][0], u[0][1]) + "] = " + val + ".";
-    case "intro-in": return "For " + fs + ": " + o.v + " ∈ S, so " + lhs + " = c[t′, " + cs(u[0][0], u[0][1]) + "] + w(" + o.v + ") = " + cv(u[0][0], u[0][1]) + " + " + S.G.w[o.v] + " = " + val + ".";
+    case "intro-dep": return "For " + fs + ": " + (r.conflict[0]) + " and " + (r.conflict[1]) + " are adjacent, so \\(S\\) is not independent: \\(" + WIKit.tex(lhs, 1) + " = -\\infty\\).";
+    case "intro-uncov": return "For " + fs + ": " + (r.conflict[0]) + " and " + (r.conflict[1]) + " are adjacent and both outside \\(S\\), so the edge is uncovered: \\(" + WIKit.tex(lhs, 1) + " = +\\infty\\).";
+    case "intro-out": return "For " + fs + ": \\(" + WIKit.tex(o.v, 1) + " \\notin S\\), so \\(" + WIKit.tex(lhs, 1) + " = c[t', " + WIKit.tex(cs(u[0][0], u[0][1]), 1) + "] = " + WIKit.tex(val, 1) + "\\).";
+    case "intro-in": return "For " + fs + ": \\(" + WIKit.tex(o.v, 1) + " \\in S\\), so \\(" + WIKit.tex(lhs, 1) + " = c[t', " + WIKit.tex(cs(u[0][0], u[0][1]), 1) + "] + w(" + WIKit.tex(o.v, 1) + ") = " + WIKit.tex(cv(u[0][0], u[0][1]), 1) + " + " + WIKit.tex(S.G.w[o.v], 1) + " = " + WIKit.tex(val, 1) + "\\).";
     case "forget": return "For " + fs + ": " + lhs + " = " + (pk === "mwis" ? "max" : pk === "col3" ? "OR" : "min") + "{ " + s.map(([c, k]) => cv(c, k)).join(", ") + " } = " + val + ".";
     case "join":
-      if (pk === "domset") return "For " + fs + ": minimum over " + (s.length / 2) + " consistent pair" + (s.length > 2 ? "s" : "") + " (f₁, f₂) of c[t₁, f₁] + c[t₂, f₂] − " + r.st.filter(x => x === 0).length + " = " + val + ".";
+      if (pk === "domset") return "For " + fs + ": minimum over " + ((s.length / 2)) + " consistent pair" + ((s.length > 2 ? "s" : "")) + " \\((f_{1}, f_{2})\\) of \\(c[t_{1}, f_{1}] + c[t_{2}, f_{2}] -\\) " + (r.st.filter(x => x === 0).length) + " = " + val + ".";
       if (pk === "col3") return "For " + fs + ": " + cv(s[0][0], s[0][1]) + " ∧ " + cv(s[1][0], s[1][1]) + " = " + val + ".";
-      return "For " + fs + ": " + cv(s[0][0], s[0][1]) + " + " + cv(s[1][0], s[1][1]) + " − w(S) = " + val + ".";
+      return "For " + fs + ": \\(" + WIKit.tex(cv(s[0][0], s[0][1]), 1) + " + " + WIKit.tex(cv(s[1][0], s[1][1]), 1) + " - w(S) = " + WIKit.tex(val, 1) + "\\).";
     case "intro-bad": return "For " + fs + ": " + r.conflict[0] + " and " + r.conflict[1] + " are adjacent and have the same colour: false.";
     case "intro-ok": return "For " + fs + ": no conflict with the bag, so the child entry " + cs(u[0][0], u[0][1]) + " decides: " + val + ".";
-    case "intro-0": return "For " + fs + ": " + o.v + " has no neighbours in G<sub>t</sub> yet, so it cannot be dominated: +∞.";
-    case "intro-hat": return "For " + fs + ": " + o.v + " is not in D and need not be dominated yet: copy the child, " + val + ".";
-    case "intro-1": return "For " + fs + ": " + o.v + " ∈ D, one more vertex: " + cv(u[0][0], u[0][1]) + " + 1 = " + val + ".";
-    case "edge-10": case "edge-01": return "For " + fs + ": the new edge dominates the endpoint marked 0, so in the child it only needs <span class=hat0>0</span>: c[t′, " + cs(u[0][0], u[0][1]) + "] = " + val + ".";
+    case "intro-0": return "For " + fs + ": " + o.v + " has no neighbours in \\(G_{t}\\) yet, so it cannot be dominated: \\(+\\infty\\).";
+    case "intro-hat": return "For " + fs + ": " + o.v + " is not in \\(D\\) and need not be dominated yet: copy the child, " + val + ".";
+    case "intro-1": return "For " + fs + ": \\(" + WIKit.tex(o.v, 1) + " \\in D\\), one more vertex: " + cv(u[0][0], u[0][1]) + " + 1 = " + val + ".";
+    case "edge-10": case "edge-01": return "For " + fs + ": the new edge dominates the endpoint marked 0, so in the child it only needs <span class=hat0>0</span>: \\(c[t', " + WIKit.tex(cs(u[0][0], u[0][1]), 1) + "] = " + WIKit.tex(val, 1) + "\\).";
     case "edge-else": return "For " + fs + ": the new edge changes nothing here: copy the child, " + val + ".";
   }
   return lhs + " = " + val + ".";
 }
 function answerText(pk, v, asg) {
   const set = asg ? [...asg].filter(([, s]) => (SUBSET(pk) ? s === 1 : s === 0)).map(([u]) => u).sort(byNum) : null;
-  if (pk === "mwis") return "Maximum weight of an independent set: " + v + (set ? ", S = " + setStr(set) : "") + ".";
-  if (pk === "vc") return "Minimum weight of a vertex cover: " + v + (set ? ", S = " + setStr(set) : "") + ".";
+  if (pk === "mwis") return "Maximum weight of an independent set: " + v + (set ? ", \\(S = " + WIKit.tex(setStr(set), 1) + "\\)" : "") + ".";
+  if (pk === "vc") return "Minimum weight of a vertex cover: " + v + (set ? ", \\(S = " + WIKit.tex(setStr(set), 1) + "\\)" : "") + ".";
   if (pk === "col3") return v ? "G is 3-colourable." + (asg ? " The colouring is shown." : "") : "G is not 3-colourable.";
-  return "Smallest dominating set: " + v + " vertices" + (set ? ", D = " + setStr(set) : "") + ".";
+  return "Smallest dominating set: " + v + " vertices" + (set ? ", \\(D = " + WIKit.tex(setStr(set), 1) + "\\)" : "") + ".";
 }
 
 /* ============================================================== cops and robber */
 
 const COP_CODE = [
   { label: "The game (visible robber, cops in helicopters)", lines: [
-    { k: "g0", t: "the cops occupy a set X, the robber a vertex r ∉ X; everybody sees everybody" },
-    { k: "g1", t: "a round:  the cops announce where they will land, X′" },
-    { k: "g2", t: "          cops in X ∩ X′ stay; the others take off" },
-    { k: "g3", t: "          the robber runs along any path of G − (X ∩ X′)" },
-    { k: "g4", t: "          the cops land on X′; the robber is caught if he stands on X′" }] },
+    { k: "g0", t: "the cops occupy a set $X$, the robber a vertex $r \\notin X$; everybody sees everybody" },
+    { k: "g1", t: "a round:  the cops announce where they will land, $X'$" },
+    { k: "g2", t: "          cops in $X \\cap X'$ stay; the others take off" },
+    { k: "g3", t: "          the robber runs along any path of $G - (X \\cap X')$" },
+    { k: "g4", t: "          the cops land on $X'$; the robber is caught if he stands on $X'$" }] },
   { label: "Strategy from a tree decomposition of width k: k + 1 cops", numbered: true, lines: [
-    { k: "s1", t: "X := X<sub>t</sub> for t = the root bag" },
-    { k: "s2", t: K("repeat") + ":  C := the component of G − X<sub>t</sub> containing the robber" },
-    { k: "s3", t: "          t′ := the neighbour of t whose side of T holds C" },
-    { k: "s4", t: "          fly to X<sub>t′</sub>:  X<sub>t</sub> ∩ X<sub>t′</sub> stays and keeps the robber on C's side" }] }
+    { k: "s1", t: "$X \\mathrel{:=} X_{t}$ for $t =$ the root bag" },
+    { k: "s2", t: "**repeat**:  $C \\mathrel{:=}$ the component of $G - X_{t}$ containing the robber" },
+    { k: "s3", t: "          $t' \\mathrel{:=}$ the neighbour of $t$ whose side of $T$ holds $C$" },
+    { k: "s4", t: "          fly to $X_{t'}$:  $X_{t} \\cap X_{t'}$ stays and keeps the robber on $C's$ side" }] }
 ];
 
 MODES.cops = {
@@ -4605,12 +4685,12 @@ MODES.cops = {
       if (!S.valid.ok) return needValid("Cops and robber");
       const rounds = copsFollowTD(G, S.TD);
       S.copRounds = rounds;
-      el("copNote").innerHTML = "The cops use <b>" + (S.valid.width + 1) + "</b> helicopters: width + 1.";
+      WIKit.html(el("copNote"), "The cops use <b>" + (S.valid.width + 1) + "</b> helicopters: width + 1.");
       mkPhase("Start"); add({ k: "start" });
       rounds.forEach((r, i) => { mkPhase(String(i + 1), true); add({ k: "announce", i }); add({ k: "land", i }); });
       compactPhases();
     } else {
-      el("copNote").innerHTML = "Click a vertex to fly a cop there; to move one, click it and its target (either order).";
+      WIKit.html(el("copNote"), "Click a vertex to fly a cop there; to move one, click it and its target (either order).");
       mkPhase("Start");
       S.copHist.forEach((h, i) => { if (i === 1) mkPhase("Rounds"); add({ k: "hist", i }); });
     }
@@ -4638,9 +4718,9 @@ MODES.cops = {
         if (r.r1 !== null) gs.cops.robber = r.r1;
         if (r.from >= 0) { ts.ncls.set(r.from, "cur"); ts.ecls.set(r.from + "-" + r.to, "hot"); }
         ts.ncls.set(r.to, "sel");
-        txt = (st.i === 0 ? "The cops announce the root bag t" + r.to + " = " + vs(r.X2) + ". " :
-          "The robber is in the component of G − X<sub>t" + r.from + "</sub> on the side of <b>t" + r.to + "</b>. The cops announce X<sub>t" + r.to + "</sub> = " + vs(r.X2) + ". ") +
-          (r.stay.length ? "Cops on " + vs(r.stay) + " = X<sub>t" + r.from + "</sub> ∩ X<sub>t" + r.to + "</sub> stay put; " : "") +
+        txt = (st.i === 0 ? "The cops announce the root bag \\(t" + WIKit.tex(r.to, 1) + " =\\) " + vs(r.X2) + ". " :
+          "The robber is in the component of \\(G - X_{t" + WIKit.tex(r.from, 1) + "}\\) on the side of <b>\\(t" + WIKit.tex(r.to, 1) + "\\)</b>. The cops announce \\(X_{t" + WIKit.tex(r.to, 1) + "} =\\) " + vs(r.X2) + ". ") +
+          (r.stay.length ? "Cops on " + vs(r.stay) + " \\(= X_{t" + WIKit.tex(r.from, 1) + "} \\cap X_{t" + WIKit.tex(r.to, 1) + "}\\) stay put; " : "") +
           "while the others are in the air, the robber may run anywhere in the red region.";
       } else {
         act.add("g4"); act.add("s4");
@@ -4655,12 +4735,10 @@ MODES.cops = {
         ts.ncls.set(r.to, "cur");
         const C = r.caught ? [] : components(G, r.X2, null).find(K => K.includes(r.r2));
         txt = r.caught ? '<span class="ok">Caught</span> after ' + (st.i + 1) + " rounds: every vertex the robber could reach is now occupied."
-          : "The robber " + (r.r1 === null ? "chooses vertex <b>" + r.r2 + "</b>" : r.r1 === r.r2 ? "stays on <b>" + r.r2 + "</b>" : "runs to <b>" + r.r2 + "</b>") +
-            " and the cops land on X<sub>t" + r.to + "</sub>. He is trapped in a component of " + C.length + (C.length === 1 ? " vertex" : " vertices") +
-            " — and it only shrinks from here: the bags on its side of the tree get fewer.";
+          : "The robber " + ((r.r1 === null ? "chooses vertex <b>" + r.r2 + "</b>" : r.r1 === r.r2 ? "stays on <b>" + r.r2 + "</b>" : "runs to <b>" + r.r2 + "</b>")) + " and the cops land on \\(X_{t" + WIKit.tex(r.to, 1) + "}\\). He is trapped in a component of " + C.length + ((C.length === 1 ? " vertex" : " vertices")) + " — and it only shrinks from here: the bags on its side of the tree get fewer.";
       }
       info = '<table class="mini"><tr><th>round</th><th>bag</th><th>cops</th><th>robber</th></tr>' +
-        R.slice(0, st.i + 1).map((q, j) => "<tr><td>" + (j + 1) + "</td><td>t" + q.to + "</td><td>" + vs(q.X2) + "</td><td>" + (q.caught ? "caught" : q.r2) + "</td></tr>").join("") + "</table>";
+        R.slice(0, st.i + 1).map((q, j) => "<tr><td>" + ((j + 1)) + "</td><td>\\(t" + WIKit.tex(q.to, 1) + "\\)</td><td>" + vs(q.X2) + "</td><td>" + ((q.caught ? "caught" : q.r2)) + "</td></tr>").join("") + "</table>";
     } else if (st.k === "hist") {
       const h = S.copHist[st.i], last = st.i === S.copHist.length - 1, sel = last ? (S.copSel || {}) : {};
       gs.cops.at = h.X.filter(v => v !== sel.cop);
@@ -4698,8 +4776,7 @@ MODES.cops = {
     setStatus(txt, S.phases[st.ph] ? S.phases[st.ph].name : "");
     setInfo(st.k === "hist" ? "Why play" : "Rounds", info, "");
     renderCode("Cops and robber", COP_CODE, act,
-      "Seymour and Thomas: tw(G) ≤ k exactly when k + 1 cops can always catch a visible robber. The robber's region is a component of G minus a separator; " +
-      "the tree decomposition tells the cops which separator to hold next.");
+      "Seymour and Thomas: \\(\\mathrm{tw}(G) \\le k\\) exactly when \\(k + 1\\) cops can always catch a visible robber. The robber's region is a component of \\(G\\) minus a separator; the tree decomposition tells the cops which separator to hold next.");
   },
   vertexClick(v) {
     if (S.copMode !== "play") return false;
@@ -4770,20 +4847,20 @@ function renderLegends() {
   const st = S.steps[S.cur] || {};
   if (S.tab === "def") {
     g = it(sw(LIGHT_CUR, "var(--wi-active)"), "vertex / edge being checked") + it(ln("var(--wi-active)", true), "violation");
-    t = it(sw(LIGHT_CUR, "var(--wi-active)"), "bag containing it") + it(sw("var(--p0l)", "var(--wi-border)"), "a connected piece of T<sub>v</sub>");
+    t = it(sw(LIGHT_CUR, "var(--wi-active)"), "bag containing it") + it(sw("var(--p0l)", "var(--wi-border)"), "a connected piece of \\(T_{v}\\)");
   } else if (S.tab === "sep") {
     g = it(sw(SEP_FILL, "var(--wi-accent-dark)"), "separator") + it(sw("var(--p0l)", "var(--p0l)"), "one side") + it(sw("var(--p1l)", "var(--p1l)"), "other side");
-    if (st.k === "walk") g = it(sw(SEP_FILL, "var(--wi-accent-dark)"), "current bag") + it(sw("#f3cfc6", "#f3cfc6"), "component > n/2");
+    if (st.k === "walk") g = it(sw(SEP_FILL, "var(--wi-accent-dark)"), "current bag") + it(sw("#f3cfc6", "#f3cfc6"), "component \\(\\gt n/2\\)");
     t = it(ln("var(--wi-active)", true), "cut tree edge") + it(sw(LIGHT_CUR, "var(--wi-active)"), "current bag");
     if (st.k === "walk") t = it(sw(LIGHT_CUR, "var(--wi-active)"), "current bag") + it(ln("var(--wi-active)"), "the walk");
     if (st.k === "try") {
-      g = it(sw("var(--p0l)", "var(--p0l)"), "current piece C") + it(sw("transparent", "var(--wi-examine)", ";border-style:dashed;border-width:2px"), "N(C)") +
-          it(sw(SEP_FILL, "var(--wi-accent-dark)"), "separator S") + it(sw("var(--p2l)", "var(--p2l)", ";opacity:.6"), "other pieces (click to switch)");
+      g = it(sw("var(--p0l)", "var(--p0l)"), "current piece \\(C\\)") + it(sw("transparent", "var(--wi-examine)", ";border-style:dashed;border-width:2px"), "N(C)") +
+          it(sw(SEP_FILL, "var(--wi-accent-dark)"), "separator \\(S\\)") + it(sw("var(--p2l)", "var(--p2l)", ";opacity:.6"), "other pieces (click to switch)");
       t = it(sw(LIGHT_CUR, "var(--wi-active)"), "newest bag") + it(sw("transparent", "var(--wi-border-strong)", ";border-style:dashed"), "a piece still to decompose");
     } else if (/^rec/.test(st.k || "")) {
-      g = it(sw("var(--p0l)", "var(--p0l)"), "piece C") + it(sw("transparent", "var(--wi-examine)", ";border-style:dashed;border-width:2px"), "N(C)") +
-          it(sw(SEP_FILL, "var(--wi-accent-dark)"), "separator S") + it(sw("var(--p2l)", "var(--p2l)"), "") + it(sw("var(--p3l)", "var(--p3l)"), "parts of C − S");
-      t = it(sw(LIGHT_CUR, "var(--wi-active)"), "new bag S ∪ N(C)") + it(sw("var(--wi-panel-2)", "var(--wi-accent-dark)", ";border-style:dashed"), "bag of the caller");
+      g = it(sw("var(--p0l)", "var(--p0l)"), "piece \\(C\\)") + it(sw("transparent", "var(--wi-examine)", ";border-style:dashed;border-width:2px"), "N(C)") +
+          it(sw(SEP_FILL, "var(--wi-accent-dark)"), "separator \\(S\\)") + it(sw("var(--p2l)", "var(--p2l)"), "") + it(sw("var(--p3l)", "var(--p3l)"), "parts of \\(C - S\\)");
+      t = it(sw(LIGHT_CUR, "var(--wi-active)"), "new bag \\(S \\cup N(C)\\)") + it(sw("var(--wi-panel-2)", "var(--wi-accent-dark)", ";border-style:dashed"), "bag of the caller");
     }
   } else if (S.tab === "elim") {
     g = it(sw("var(--wi-panel-2)", "var(--wi-active)"), "next vertex") + it(sw("var(--p1l)", "var(--p1l)"), "its neighbours") + it(ln("var(--wi-examine)", true), "fill-in edge") +
@@ -4792,23 +4869,19 @@ function renderLegends() {
   } else if (S.tab === "dp") {
     g = it(sw(LIGHT_CUR, "var(--wi-active)"), "in the current bag") + it(sw("var(--wi-controls)", "var(--wi-border-strong)"), "forgotten") +
         it(sw("var(--wi-panel-2)", "var(--wi-border)", ";opacity:.4"), "not yet seen");
-    if (SUBSET(S.prob)) g += it(sw(SEP_FILL, "var(--wi-accent-dark)"), "in S");
+    if (SUBSET(S.prob)) g += it(sw(SEP_FILL, "var(--wi-accent-dark)"), "in \\(S\\)");
     if (S.prob === "col3") g += it(sw("var(--c1)", "var(--c1)"), "") + it(sw("var(--c2)", "var(--c2)"), "") + it(sw("var(--c3)", "var(--c3)"), "colours");
-    if (S.prob === "domset") g += it(sw(SEP_FILL, "var(--wi-accent-dark)"), "1: in D") + it(sw(LIGHT_SEL, "var(--wi-accent)"), "0: dominated") + it(sw("var(--wi-panel-2)", "var(--wi-examine)", ";border-style:dashed"), "<span class=hat0>0</span>");
+    if (S.prob === "domset") g += it(sw(SEP_FILL, "var(--wi-accent-dark)"), "1: in \\(D\\)") + it(sw(LIGHT_SEL, "var(--wi-accent)"), "0: dominated") + it(sw("var(--wi-panel-2)", "var(--wi-examine)", ";border-style:dashed"), "<span class=hat0>0</span>");
     if (isPlainTree()) t = it(sw(LIGHT_CUR, "var(--wi-active)"), "current node") + it(sw("#efe4d2", "var(--wi-border)"), "table filled") +
       (S.dpAlg === "plain" ? it(sw("transparent", "var(--wi-accent-dark)", ";border-style:dashed"), "child being read") : "");
-    else t = '<span class="item"><span class="bagtag intro" style="font-family:var(--wi-font-head);color:var(--wi-relax)">+v</span> introduce</span>' +
-        '<span class="item"><span style="font-family:var(--wi-font-head);color:var(--wi-examine)">−v</span> forget</span>' +
-        '<span class="item"><span style="font-family:var(--wi-font-head);color:var(--wi-queue)">join</span></span>' +
-        (PROBLEMS[S.prob].edges ? '<span class="item"><span style="font-family:var(--wi-font-head);color:var(--wi-accent)">u–v</span> introduce edge</span>' : "") +
-        it(sw("#efe4d2", "var(--wi-border)"), "table filled");
+    else t = "<span class=\"item\"><span class=\"bagtag intro\" style=\"font-family:var(--wi-font-head);color:var(--wi-relax)\">\\(+v\\)</span> introduce</span><span class=\"item\"><span style=\"font-family:var(--wi-font-head);color:var(--wi-examine)\">\\(-v\\)</span> forget</span><span class=\"item\"><span style=\"font-family:var(--wi-font-head);color:var(--wi-queue)\">join</span></span>" + ((PROBLEMS[S.prob].edges ? '<span class="item"><span style="font-family:var(--wi-font-head);color:var(--wi-accent)">u–v</span> introduce edge</span>' : "")) + (it(sw("#efe4d2", "var(--wi-border)"), "table filled"));
   } else if (S.tab === "cops") {
     g = '<span class="item"><span class="sw" style="border-radius:3px;background:#3d5f8c;border-color:#3d5f8c"></span>cop</span>' +
         '<span class="item"><span class="sw" style="border-radius:3px;border-color:#3d5f8c;border-style:dashed"></span>taking off / landing</span>' +
         it(sw("var(--wi-active)", "var(--wi-active)"), "robber") + it(sw("#f3cfc6", "#f3cfc6"), "where he can get to");
     t = it(sw(LIGHT_CUR, "var(--wi-active)"), S.copMode === "play" ? "bag containing all cops" : "bag the cops hold") + (S.copMode === "play" ? "" : it(ln("var(--wi-active)"), "their way through the tree"));
   }
-  el("gLegend").innerHTML = g; el("tLegend").innerHTML = t;
+  WIKit.html(el("gLegend"), g); WIKit.html(el("tLegend"), t);
 }
 
 function switchTab(tab, keepCur) {
@@ -4859,15 +4932,15 @@ function tdSig(td) {
 }
 function updateReadout() {
   const G = S.G, V = S.valid;
-  const parts = ["n = " + G.n, "m = " + G.E.length];
-  parts.push(S.exact ? "tw(G) = <b>" + S.exact.tw + "</b>" : S.twKnown !== null && S.twKnown !== undefined ? "tw(G) = <b>" + S.twKnown + "</b>" : "tw(G) ≤ <b>" + S.bestKnown + "</b>");
+  const parts = ["\\(n = " + WIKit.tex(G.n, 1) + "\\)", "\\(m = " + WIKit.tex(G.E.length, 1) + "\\)"];
+  parts.push(S.exact ? "\\(\\mathrm{tw}(G) =\\) <b>" + S.exact.tw + "</b>" : S.twKnown !== null && S.twKnown !== undefined ? "\\(\\mathrm{tw}(G) =\\) <b>" + S.twKnown + "</b>" : "\\(\\mathrm{tw}(G) \\le\\) <b>" + S.bestKnown + "</b>");
   const sh = S.shown, bad = t => '<span style="color:var(--wi-active)">' + t + "</span>";
   const inUse = sh && !sh.unfinished && sh.td && (() => { const t = typeof sh.td === "function" ? sh.td() : sh.td; return t && tdSig(t) === tdSig(S.TD); })();
   if (inUse) parts.push("this decomposition: width " + sh.width);
   else if (sh) parts.push(sh.label + ": " + (sh.unfinished ? bad("unfinished") : "width " + sh.width) +
                      '<span style="color:var(--wi-ink-faint)"> (not in use)</span>');
   else parts.push("this decomposition: " + (V.ok ? "width " + (V.width < 0 ? "—" : V.width) : bad("invalid")));
-  el("twReadout").innerHTML = parts.join(" · ");
+  WIKit.html(el("twReadout"), parts.join(" · "));
   el("gMeta").textContent = G.n + " vertices, " + G.E.length + " edges";
 }
 
@@ -4875,7 +4948,7 @@ function fillWalkStart() {
   const sel = el("walkStart"), td = S.TD, R = rootTree(td.tadj, 0);
   let deep = 0; for (const t of R.order) if (R.depth[t] >= R.depth[deep]) deep = t;
   if (S.walkStart === undefined || S.walkStart >= td.bags.length) S.walkStart = deep;
-  sel.innerHTML = td.bags.map((b, t) => '<option value="' + t + '">t' + t + " = " + setStr(b) + "</option>").join("");
+  WIKit.html(sel, td.bags.map((b, t) => '<option value="' + t + '">t' + t + " = " + setStr(b) + "</option>").join(""));
   sel.value = String(S.walkStart);
 }
 
@@ -4962,7 +5035,7 @@ function init() {
   S.prob = "mwis"; S.dpAlg = "plain"; S.gran = 0; S.sepMode = "watch"; S.elimTry = false; S.elimRedo = []; S.hint = ""; S.copMode = "td"; S.edit = false; S.tdVersion = 0;
   syncDpAlg();
   const sel = el("presetSel");
-  sel.innerHTML = PRESETS.map(p => '<option value="' + p.id + '">' + esc(p.name) + "</option>").join("");
+  WIKit.html(sel, PRESETS.map(p => '<option value="' + p.id + '">' + esc(p.name) + "</option>").join(""));
   sel.addEventListener("change", () => {
     const p = PRESETS.find(q => q.id === sel.value);
     el("inputText").value = p.text; loadText(p.text, p.id);
@@ -5189,8 +5262,8 @@ function celebrate(width, custom) {
   let note = el("cheer");
   if (!note) { note = document.createElement("div"); note.id = "cheer"; document.body.appendChild(note); }
   note.className = gold ? "gold" : "";
-  note.innerHTML = custom ? custom.html : gold ? "★ width " + width + " — optimal! ★" : "A tree decomposition of width " + width +
-    (tw != null ? '<span class="sub">tw(G) = ' + tw + " — can you get there?</span>" : "");
+  WIKit.html(note, custom ? custom.html : gold ? "★ width " + width + " — optimal! ★" : "A tree decomposition of width " + width +
+    (tw != null ? "<span class=\"sub\">\\(\\mathrm{tw}(G) = " + WIKit.tex(tw, 1) + "\\) — can you get there?</span>" : ""));
   note.classList.remove("show"); void note.offsetWidth; note.classList.add("show");
   clearTimeout(celebrate.nt); celebrate.nt = setTimeout(() => note.classList.remove("show"), gold ? 3600 : 2600);
   if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -5276,33 +5349,30 @@ function vertexTip(v) {
   const G = S.G, V = S.tab === "def" && S.edit ? S.defV : S.valid, B = V.where[v] || [];
   let h = '<span class="tt-h">vertex ' + v + "</span><br>degree " + G.adj[v].size + (S.tab === "dp" && SUBSET(S.prob) ? ", weight " + G.w[v] : "") +
     "<br>in bags " + (B.length ? B.map(t => "t" + t).join(", ") : "none");
-  if (V.pieces[v] && V.pieces[v].length > 1) h += '<br><span class="tt-s">these bags are not connected in T</span>';
+  if (V.pieces[v] && V.pieces[v].length > 1) h += "<br><span class=\"tt-s\">these bags are not connected in \\(T\\)</span>";
   return h;
 }
 function bagTip(t) {
   if (S.tab === "dp" && isPlainTree()) {
     const bag = S.TD.bags[t]; if (!bag) return "";
-    return '<span class="tt-h">bag t' + t + "</span><br>B<sub>t</sub> = " + setStr(bag) + "<br>" + Math.pow(2, bag.length) + " table entries";
+    return "<span class=\"tt-h\">bag \\(t" + WIKit.tex(t, 1) + "\\)</span><br>\\(B_{t} = " + WIKit.tex(setStr(bag), 1) + "\\)<br>" + Math.pow(2, bag.length) + " table entries";
   }
   if (S.tab === "dp" && S.cache.dp) {
     const nd = S.tree && S.tree.byId.get(t);
-    if (nd && nd.bagOf !== undefined) return '<span class="tt-h">bag t' + nd.bagOf + "</span><br>B<sub>t</sub> = " + setStr(nd.bag) + '<br><span class="tt-s">not expanded yet</span>';
+    if (nd && nd.bagOf !== undefined) return "<span class=\"tt-h\">bag \\(t" + WIKit.tex(nd.bagOf, 1) + "\\)</span><br>\\(B_{t} = " + WIKit.tex(setStr(nd.bag), 1) + "\\)<br><span class=\"tt-s\">not expanded yet</span>";
     const o = S.cache.dp.nice.nodes[t]; if (!o) return "";
     const P = PROBLEMS[S.prob];
-    return '<span class="tt-h">' + typeName(o) + (o.v !== undefined ? " " + o.v : o.e ? " " + o.e.join("–") : "") + "</span><br>X = " + setStr(o.bag) +
-      "<br>" + Math.pow(P.q, o.bag.length) + " table entries" + '<br><span class="tt-s">made while processing bag t' + o.orig + "</span>";
+    return "<span class=\"tt-h\">" + typeName(o) + ((o.v !== undefined ? " " + o.v : o.e ? " " + o.e.join("–") : "")) + "</span><br>\\(X = " + WIKit.tex(setStr(o.bag), 1) + "\\)<br>" + Math.pow(P.q, o.bag.length) + " table entries<br><span class=\"tt-s\">made while processing bag \\(t" + WIKit.tex(o.orig, 1) + "\\)</span>";
   }
   const node = S.tree && S.tree.byId.get(t); if (!node) return "";
-  if (S.tab === "elim") { const r = S.elimRec[t]; return '<span class="tt-h">bag of vertex ' + r.v + "</span><br>{" + r.v + "} ∪ N = " + setStr(r.bag); }
+  if (S.tab === "elim") { const r = S.elimRec[t]; return "<span class=\"tt-h\">bag of vertex " + r.v + "</span><br>\\(\\{" + WIKit.tex(r.v, 1) + "\\} \\cup N = " + WIKit.tex(setStr(r.bag), 1) + "\\)"; }
   const steps = S.steps[S.cur] || {};
-  if (S.tab === "sep" && /^rec/.test(steps.k || "")) return '<span class="tt-h">bag s' + t + "</span><br>" + setStr(node.bag);
+  if (S.tab === "sep" && /^rec/.test(steps.k || "")) return "<span class=\"tt-h\">bag \\(s" + WIKit.tex(t, 1) + "\\)</span><br>" + setStr(node.bag);
   if (S.tab === "sep" && steps.k === "try") return node.text ? '<span class="tt-h">a piece with ' + node.label.slice(4) + ' vertices</span><br><span class="tt-s">click to work on it</span>'
-    : '<span class="tt-h">bag s' + t + "</span><br>" + setStr(node.bag) + ", size " + node.bag.length;
+    : "<span class=\"tt-h\">bag \\(s" + WIKit.tex(t, 1) + "\\)</span><br>" + setStr(node.bag) + ", size " + node.bag.length;
   const td = S.tab === "def" && S.edit ? S.defTD : S.TD;
   if (!td.bags[t]) return "";
-  return '<span class="tt-h">bag t' + t + "</span><br>X<sub>t</sub> = " + setStr(td.bags[t]) + ", size " + td.bags[t].length +
-    "<br>tree neighbours " + td.tadj[t].map(y => "t" + y).join(", ") +
-    (S.tab === "def" && S.edit ? '<br><span class="tt-s">click to select; shift-click to hang the selected bag here</span>' : "");
+  return "<span class=\"tt-h\">bag \\(t" + WIKit.tex(t, 1) + "\\)</span><br>\\(X_{t} = " + WIKit.tex(setStr(td.bags[t]), 1) + "\\), size " + (td.bags[t].length) + "<br>tree neighbours " + (td.tadj[t].map(y => "t" + y).join(", ")) + ((S.tab === "def" && S.edit ? '<br><span class="tt-s">click to select; shift-click to hang the selected bag here</span>' : ""));
 }
 /* the bags drawn right now that contain both ends of edge i of G */
 function graphEdgeTip(i) {
@@ -5324,11 +5394,65 @@ function graphEdgeTip(i) {
 function edgeTip(key) {
   const [p, c] = key.split("-").map(Number), td = S.TD;
   const I = td.bags[p].filter(v => td.bags[c].includes(v));
-  return '<span class="tt-h">t' + p + " – t" + c + "</span><br>X<sub>" + p + "</sub> ∩ X<sub>" + c + "</sub> = " + setStr(I) + '<br><span class="tt-s">click: what it separates</span>';
+  return "<span class=\"tt-h\">t" + p + " – t" + c + "</span><br>\\(X_{" + WIKit.tex(p, 1) + "} \\cap X_{" + WIKit.tex(c, 1) + "} = " + WIKit.tex(setStr(I), 1) + "\\)<br><span class=\"tt-s\">click: what it separates</span>";
 }
 
 document.addEventListener("DOMContentLoaded", init);
 
+</script>
+
+<!-- animation kit, settings of this page (_tools/README-animation-kit.md) -->
+<script>
+window.WI_KIT_CONFIG = {
+  "bar": {"scrub": "#scrubber", "bar": "#phaseBar", "count": "#stepNo"},
+  "url": {
+    "fields": [
+      {"k": "tab", "sel": "#tabSeg button, #tabSeg [role=tab], #tabSeg a", "group": true},
+      {"k": "g", "sel": "#presetSel"},
+      {"k": "walk", "sel": "#walkStart"},
+      {"k": "order", "sel": "#orderSel"},
+      {"k": "copCount", "sel": "#copCount"},
+      {"k": "hideInf", "sel": "#hideInfChk"},
+      {"k": "follow", "sel": "#followChk"},
+      {"k": "defMode", "sel": "#defModeSeg button", "group": true},
+      {"k": "sepMode", "sel": "#sepModeSeg button", "group": true},
+      {"k": "elimMode", "sel": "#elimModeSeg button", "group": true},
+      {"k": "algorithm", "sel": "#dpAlgSeg button", "group": true},
+      {"k": "problem", "sel": "#probSeg button", "group": true},
+      {"k": "detail", "sel": "#granSeg button", "group": true},
+      {"k": "copMode", "sel": "#copModeSeg button", "group": true},
+      {"k": "layout", "sel": "#layoutSeg button", "group": true},
+      {"k": "bagStyle", "sel": "#bagStyleSeg button", "group": true}
+    ]
+  },
+  "steady": {"prerun": true}
+};
+</script>
+
+
+</main>
+</div>
+<script>
+/* the frame: shadow tree where the browser did not build it; the site's mobile menu; the way back */
+(function () {
+  var h = document.getElementById('wi-frame'), t = h && h.querySelector('template[shadowrootmode]');
+  if (t && !h.shadowRoot) { try { h.attachShadow({ mode: 'open' }).appendChild(t.content); t.remove(); } catch (e) {} }
+  var r = h && h.shadowRoot, btn = r && r.getElementById('menu-toggle');
+  if (btn) {
+    var nav = btn.parentNode, setOpen = function (open) { nav.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+    btn.addEventListener('click', function (e) { e.stopPropagation(); setOpen(!nav.classList.contains('is-open')); });
+    document.addEventListener('click', function () { if (nav.classList.contains('is-open')) setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+  }
+  /* several units use this page: show the one the visitor came from */
+  var us = document.querySelectorAll('.wi-way-unit'), from = '';
+  try { from = new URL(document.referrer).pathname.replace(/(index)?(\.html)?$/, ''); } catch (e) {}
+  if (us.length > 1) {
+    var hit = null; us.forEach(function (a) { if (from && a.getAttribute('data-unit').replace(/(\.html)?$/, '') === from) hit = a; });
+    us.forEach(function (a) { if (hit ? a !== hit : true) a.classList.add('wi-way-more'); });
+    if (!hit) document.querySelector('.wi-way').classList.add('wi-way-list');
+  }
+})();
 </script>
 </body>
 </html>

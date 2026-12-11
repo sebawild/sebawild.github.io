@@ -1,26 +1,23 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en" data-wi-frame="site">
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Constructing the string-matching automaton · step by step</title>
+<link rel="canonical" href="https://www.wild-inter.net/teaching/animations/string-matching-dfa-construction">
 <link rel="stylesheet" href="/fonts/pagella/stylesheet.css">
 <link rel="stylesheet" href="/fonts/epigrafica/stylesheet.css">
 <link rel="stylesheet" href="/css/animations.css">
+<link rel="stylesheet" href="/assets/animations/frame.css">
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Constructing the string-matching automaton · step by step</title>
+<script>
+  /* MathJax (see /assets/mathjax/wi-mathjax.js); no speech/braille enrichment: it makes typesetting much slower */
+  window.MathJax = {
+    options: { enableEnrichment: false, enableSpeech: false, enableBraille: false, enableExplorer: false,
+               menuOptions: { settings: { enrich: false, speech: false, braille: false } } }
+  };
+</script>
 <style>
-  /* Same token values as /css/animations.css, repeated so the page also works when opened directly. */
   :root {
-    --wi-bg:#f5ebd9; --wi-panel:#faf6ed; --wi-panel-2:#fcf9f3; --wi-controls:#ecddc5;
-    --wi-border:#b9a793; --wi-border-soft:#d4c5b4; --wi-border-strong:#9c866d;
-    --wi-ink:#46433a; --wi-ink-strong:#38362e; --wi-ink-soft:#6b675c; --wi-ink-faint:#8b8779;
-    --wi-accent:#902015; --wi-accent-dark:#6d180f; --wi-accent-soft:#c28577; --wi-link:#821d13;
-    --wi-active:#cc2f22; --wi-examine:#b07d18; --wi-queue:#2a6a63; --wi-relax:#4a7c3f;
-    --wi-inert:#b6b1a1;
-    --wi-font-body:texgyrepagella, "TeX Gyre Pagella", Palatino, "Palatino Linotype", "Palatino LT STD", "URWPalladioL", "URW Palladio L", serif;
-    --wi-font-head:epigrafica, Optima, "URWClassicoT", "URW Classico", "URW Classico T", sans-serif;
-    --wi-font-mono:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --wi-radius:4px; --wi-radius-lg:5px;
     /* the names used inside the drawings of the individual pages, mapped onto the palette */
     --accent:var(--wi-active); --accent-soft:#f6e6df; --muted:var(--wi-ink-faint); --ink:var(--wi-ink-strong);
     --line:var(--wi-border-soft); --card:var(--wi-panel); --field:var(--wi-panel); --ghost:var(--wi-ink-faint);
@@ -28,7 +25,7 @@
     --t-x:#e8f0e2;
   }
   * { box-sizing:border-box; }
-  body { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
+  main.wi-anim { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
          font-size:19px; line-height:1.5; margin:0; padding:20px 26px 48px; }
   h1,h2,h3,.sim-title { font-family:var(--wi-font-head); letter-spacing:.05em; }
   h1 { font-size:1.55rem; color:var(--wi-accent); margin:0; }
@@ -217,19 +214,12 @@
   /* code panel: the pseudocode, the line being executed highlighted */
   .codebox { background:var(--wi-panel); border:1px solid var(--wi-border-soft); border-radius:var(--wi-radius-lg); }
   .codebox > .sim-title { padding:10px 15px 0; }
-  .codescroll { position:relative; max-height:calc(100vh - 360px); min-height:200px; overflow:auto; padding:0 6px 10px; }
+  .codescroll { position:relative; max-height:calc(calc(100 * var(--wi-vh, 1vh)) - 360px); min-height:200px; overflow:auto; padding:0 6px 10px; }
   .sublabel { font-family:var(--wi-font-head); font-size:.66rem; letter-spacing:.09em; text-transform:uppercase;
               color:var(--wi-ink-faint); padding:10px 12px 3px; border-top:1px solid var(--wi-border-soft); margin-top:6px; }
   .sublabel:first-child { border-top:0; margin-top:0; padding-top:4px; }
   .codesec.active .sublabel { color:var(--wi-accent); }
-  .codesec.idle .cline { opacity:.55; }
-  .cline { display:flex; gap:9px; padding:1px 9px; font-family:var(--wi-font-mono); font-size:.74rem; line-height:1.6;
-           color:var(--wi-ink-strong); border-left:3px solid transparent; white-space:pre; }
-  .cline .ln { color:var(--wi-ink-faint); min-width:1.4em; text-align:right; user-select:none; flex:none; }
-  .cline .kw { color:var(--wi-accent); font-weight:bold; }
-  .cline .nu { color:var(--wi-queue); }
-  .cline .cm { color:var(--wi-ink-faint); font-style:italic; }
-  .cline.on { background:#f6e6df; border-left-color:var(--wi-active); }
+  .codesec.idle .wi-code { opacity:.55; }
 
   /* input editor, notes */
   details.editor { margin-top:16px; background:var(--wi-panel); border:1px solid var(--wi-border-soft); border-radius:var(--wi-radius-lg); }
@@ -253,7 +243,7 @@
   .exitp { position:fixed; bottom:10px; right:12px; z-index:20; font-size:.75rem; opacity:.5; }
   .exitp:hover, .exitp:focus-visible { opacity:1; }
   @media (max-width:760px) {
-    body { padding:16px 12px 40px; font-size:17px; }
+    main.wi-anim { padding:16px 12px 40px; font-size:17px; }
     h1 { font-size:1.3rem; }
     .controls { gap:8px 12px; padding:10px 12px; }
     .seg button { padding:5px 9px; font-size:.74rem; }
@@ -262,19 +252,179 @@
   @media (prefers-reduced-motion:reduce) { * { animation-duration:.001ms !important; transition-duration:.001ms !important; } }
 
 </style>
-<style>
-/* wild-inter.net: re-assert the site type stack over the page's own styles */
-h1, h2, h3, h4, h5, h6, .sim-title, .wi-caption { font-family: var(--wi-font-head); letter-spacing: .05em; }
-h1, h2, h3 { color: var(--wi-accent); }
-body { font-family: var(--wi-font-body); }
-</style>
+
+<script src="/assets/mathjax/wi-mathjax.js" data-output="chtml"></script>
+<script defer src="/assets/mathjax/v4/tex-chtml.js"></script>
 <script data-goatcounter="https://wild-inter-net.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<!-- the shared layer of the animation pages: last in <head>, after the page's own styles -->
+<link rel="stylesheet" href="/assets/animations/kit.css">
+<script src="/assets/animations/kit.js"></script>
 </head>
 <body>
+<div id="wi-frame">
+<template shadowrootmode="open">
+<link rel="stylesheet" href="/fonts/fontawesome/fontawesome-all.min.css">
+<link rel="stylesheet" href="/css/main.css">
+<style>
+  :host { display:block; }
+  :host([data-bare]) .wi-site { display:none; }
+  /* the site's header and footer exactly as on every other page of the site (the 800 px column, centered):
+     the logo and the menu stay where they are when a visitor comes from a unit page; only the stage is wide */
+  .wi-site-bottom { margin-top:36px; }
+</style>
+<div class="wi-site wi-site-top js"><header class="site-header">
 
-<div class="wi-topbar hide-p">
-  <a class="wi-home" href="https://www.wild-inter.net/">wild-inter.net</a>
+  <div class="wrapper"><a class="site-title" href="/">
+      <img class="site-mark" src="/assets/two-pivots.svg"
+           alt="" width="100" height="100" aria-hidden="true">
+      <span class="site-wordmark">
+        <span class="site-name">Sebastian Wild</span>
+        <span class="site-tagline">Algorithms Group &middot; Universität Marburg</span>
+      </span>
+    </a>
+
+    <nav class="site-nav" aria-label="Main">
+
+      <button type="button" class="menu-icon" id="menu-toggle"
+              aria-expanded="false" aria-controls="site-nav-menu">
+        <svg viewBox="0 0 18 15" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.031C17.335,0,18,0.665,18,1.484L18,1.484z"/>
+          <path fill="currentColor" d="M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0c0-0.82,0.665-1.484,1.484-1.484 h15.031C17.335,6.031,18,6.696,18,7.516L18,7.516z"/>
+          <path fill="currentColor" d="M18,13.516C18,14.335,17.335,15,16.516,15H1.484C0.665,15,0,14.335,0,13.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.031C17.335,12.031,18,12.696,18,13.516L18,13.516z"/>
+        </svg>
+        <span class="visually-hidden">Menu</span>
+      </button>
+
+      <div class="trigger" id="site-nav-menu">
+          <a class="page-link" href="/research/"
+             >Research</a>
+          <a class="page-link" href="/teaching/"
+             >Teaching</a>
+          <a class="page-link" href="/posts/"
+             >Blog</a>
+          <a class="page-link" href="/about/"
+             >About</a>
+      </div>
+
+    </nav>
+
+  </div>
+
+</header>
+
+<script>
+  /* Mobile menu. Without JS the CSS leaves the menu permanently expanded,
+     so navigation still works — see the `.js` guard in _sass/_layout.scss. */
+  (function () {
+    var btn = document.getElementById('menu-toggle');
+    if (!btn) return;
+    var nav = btn.parentNode;
+
+    function setOpen(open) {
+      nav.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    btn.addEventListener('click', function () {
+      setOpen(!nav.classList.contains('is-open'));
+    });
+
+    document.addEventListener('click', function (e) {
+      if (nav.classList.contains('is-open') && !nav.contains(e.target)) setOpen(false);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && nav.classList.contains('is-open')) {
+        setOpen(false);
+        btn.focus();
+      }
+    });
+  })();
+</script>
 </div>
+<slot></slot>
+<div class="wi-site wi-site-bottom"><footer class="site-footer">
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Sebastian Wild</h2>
+
+    <div class="footer-col-wrapper">
+
+      <div class="footer-col footer-col-1">
+        <p>Contact:</p>
+
+        <ul class="link-group">
+          <li><a href="mailto:%77%69%6C%64@%69%6E%66%6F%72%6D%61%74%69%6B.%75%6E%69-%6D%61%72%62%75%72%67.%64%65" title="Contact me">wild at informatik.uni-marburg.de</a></li>
+          <li><a href="mailto:%77%69%6C%64@%6C%69%76%65%72%70%6F%6F%6C.%61%63.%75%6B" title="Contact me">wild at liverpool.ac.uk</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x34EE39A78B149255">PGP</a></li>
+          <li><a href="mailto:%73%65%62%61%77%69%6C%64@%67%6D%61%69%6C.%63%6F%6D" title="Contact me">sebawild at gmail</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x38600ABC14973198">PGP</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://www.uni-marburg.de/de/fb12/arbeitsgruppen/algorith/team/sebastian-wild">Website at UMR</a></li>
+          <li><a href="https://www.liverpool.ac.uk/computer-science/staff/sebastian-wild">Website at UoL</a></li>
+          <li><a href="https://tcs.csc.liv.ac.uk">TCS @ Liverpool</a></li>
+        </ul>
+
+        <p class="footer-note">
+          Retired addresses (no longer read):
+          <span class="retired">wild at uwaterloo.ca</span>,
+          <span class="retired">wild at cs.uni-kl.de</span>.
+        </p>
+      </div>
+
+      <div class="footer-col footer-col-2">
+        <p>Elsewhere:</p>
+
+        <ul class="link-group">
+          <li><a href="https://github.com/sebawild" title="GitHub sebawild"><i class="fab fa-github" aria-hidden="true"></i> GitHub sebawild</a></li>
+          <li><a rel="me" href="https://mathstodon.xyz/@wild" title="Mastodon @wild@mathstodon.xyz"><i class="fab fa-mastodon" aria-hidden="true"></i> @wild@mathstodon.xyz</a></li>
+          <li><a href="https://bsky.app/profile/sebastianwild.bsky.social" title="Bluesky @sebastianwild.bsky.social"><span aria-hidden="true">🦋</span> @sebastianwild</a></li>
+          <li><a href="https://www.linkedin.com/in/sebastian-wild-liverpool/"><i class="fab fa-linkedin" aria-hidden="true"></i> LinkedIn profile</a></li>
+          <li><a href="https://www.youtube.com/c/SebastianWildLectures"><i class="fab fa-youtube" aria-hidden="true"></i> YouTube channel</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://orcid.org/0000-0002-6061-9177" title="ORCID: 0000-0002-6061-9177"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-orcid"/></svg>
+ 0000-0002-6061-9177</a></li>
+          <li><a href="https://scholar.google.de/citations?user=aMyZiK0AAAAJ"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-google-scholar"/></svg>
+ Google Scholar</a></li>
+          <li><a href="https://dblp.uni-trier.de/pers/hd/w/Wild:Sebastian"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-dblp"/></svg>
+ dblp</a></li>
+          <li><a href="https://www.semanticscholar.org/author/3124206"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-semantic-scholar"/></svg>
+ Semantic Scholar</a></li>
+          <li><a href="https://arxiv.org/a/wild_s_2"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-arxiv"/></svg>
+ arXiv</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col footer-col-3">
+        <p>Quick links:</p>
+        <ul class="link-group">
+          <li><a href="/publications/">my publications</a></li>
+          <li><a href="/cv.html">my CV</a></li>
+          <li><a href="/feed.xml">RSS feed</a></li>
+          <li><a href="https://disk.wild-inter.net/sharing/WwXHITc2j">my library</a></li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</footer>
+</div>
+</template>
+<div class="wi-frame-way hide-p">
+  <span class="wi-way"><a class="wi-way-unit" href="/teaching/ea/winter26-27/06-string-matching" data-unit="/teaching/ea/winter26-27/06-string-matching">← Unit 6: String Matching — What's behind Ctrl+F?</a><a class="wi-way-all" href="/teaching/">Teaching</a>
+  </span>
+  <span class="wi-size" title="Size of this page; it is remembered for this page only (unlike the zoom of the browser)">
+    <button type="button" data-wik-size="-" aria-label="Smaller">A−</button><button type="button" data-wik-size="0" data-wik-size-now aria-label="Default size">100 %</button><button type="button" data-wik-size="+" aria-label="Larger">A+</button>
+  </span>
+</div>
+<main class="wi-anim" id="content">
 
 <div class="titlebar">
   <h1>Constructing the string-matching automaton</h1>
@@ -282,14 +432,14 @@ body { font-family: var(--wi-font-body); }
   <span class="ctl hide-p"><button id="presBtn" title="A clutter-free view for the lecture (Esc to leave)">Presentation view</button></span>
 </div>
 <button id="exitPres" class="only-p exitp" title="Leave the presentation view (Esc)">✕ leave presentation</button>
-<p class="subtitle hide-p">Grow the automaton A<sub>j</sub> for P[0..j) one state at a time. Stage 1 finds every new transition by running A<sub>j</sub> from scratch on P[1..j)·c; stage 2 notices that all these runs pass through the same state x and simply copies its column.</p>
+<p class="subtitle hide-p">Grow the automaton \(A_{j}\) for P[0..j) one state at a time. Stage 1 finds every new transition by running \(A_{j}\) from scratch on \(P[1..j)\cdot c\); stage 2 notices that all these runs pass through the same state x and simply copies its column.</p>
 
 <div class="controls hide-p">
   <div class="ctl">
     <label for="presetSel">Example</label>
     <select id="presetSel"></select>
   </div>
-<div class="ctl"><label for="P">Pattern P</label><input type="text" id="P" class="str " value="ababaca" spellcheck="false"><label for="sigma">Σ</label><input type="text" id="sigma" class="str narrow" value="abc" spellcheck="false" title="the alphabet; empty = the characters of P only"><button class="pri" data-run title="Run with these inputs (Enter)">Set</button></div><div class="ctl"><label class="chk" title="Stage 1: mark the state in which the run on P[1..j) ends"><input id="showx" type="checkbox" onchange="stabiliseHeights(); show()"> highlight x</label><label class="chk" title="Stage 2"><input id="fine" type="checkbox"> one step per copied entry</label></div><div class="ctl"><span class="lbl">Edges</span><span class="seg"><button data-aut="arcs" onclick="setAut('style','arcs')" title="bent arcs, as on the slides">arcs</button><button data-aut="tracks" onclick="setAut('style','tracks')" title="orthogonal: every back edge on a track of its own">tracks</button><button data-aut="bus" onclick="setAut('style','bus')" title="circuit style: edges into the same state share one track">bus</button></span><label class="chk" title="only the DFA: the convention of leaving out all transitions into state 0"><input id="omit0" type="checkbox" onchange="setAut('omit0', this.checked)"> omit edges into 0</label></div>
+<div class="ctl"><label for="P">Pattern P</label><input type="text" id="P" class="str " value="ababaca" spellcheck="false"><label for="sigma">\(\Sigma\)</label><input type="text" id="sigma" class="str narrow" value="abc" spellcheck="false" title="the alphabet; empty = the characters of P only"><button class="pri" data-run title="Run with these inputs (Enter)">Set</button></div><div class="ctl"><label class="chk" title="Stage 1: mark the state in which the run on P[1..j) ends"><input id="showx" type="checkbox" onchange="stabiliseHeights(); show()"> highlight x</label><label class="chk" title="Stage 2"><input id="fine" type="checkbox"> one step per copied entry</label></div><div class="ctl"><span class="lbl">Edges</span><span class="seg"><button data-aut="arcs" onclick="setAut('style','arcs')" title="bent arcs, as on the slides">arcs</button><button data-aut="tracks" onclick="setAut('style','tracks')" title="orthogonal: every back edge on a track of its own">tracks</button><button data-aut="bus" onclick="setAut('style','bus')" title="circuit style: edges into the same state share one track">bus</button></span><label class="chk" title="only the DFA: the convention of leaving out all transitions into state 0"><input id="omit0" type="checkbox" onchange="setAut('omit0', this.checked)"> omit edges into 0</label></div>
 <script type="application/json" id="presetData">[{"name": "example: ababaca", "v": {"P": "ababaca", "sigma": "abc"}}, {"name": "abbaba over {a,b}", "v": {"P": "abbaba", "sigma": "ab"}}, {"name": "aabaaa over {a,b}", "v": {"P": "aabaaa", "sigma": "ab"}}, {"name": "algs4: abracadabra", "v": {"P": "abracadabra", "sigma": "abcdr"}}, {"name": "a³b", "v": {"P": "aaab", "sigma": "ab"}}, {"name": "fruit salad: 16 emoji in Σ", "v": {"P": "🍎🍌🍎🍒", "sigma": "🍎🍐🍊🍋🍌🍉🍇🍓🍈🍒🍑🥭🍍🥥🥝🍅"}}]</script>
   <div class="ctl">
     <button id="copyBtn" title="Copy a link that reopens exactly this example">Copy link</button>
@@ -356,21 +506,21 @@ body { font-family: var(--wi-font-body); }
 
 <details class="editor hide-p">
   <summary>About this page — conventions and what to look for</summary>
-  <div class="about"><p><b>Input.</b> Only the pattern is needed. Σ defaults to the characters occurring in P; give it explicitly (e.g.
+  <div class="about"><p><b>Input.</b> Only the pattern is needed. \(\Sigma\) defaults to the characters occurring in P; give it explicitly (e.g.
 <code>abc</code>) if the alphabet is larger than the set of pattern characters.</p>
-<p><b>Stage 1: simulate A<sub>j</sub> from scratch.</b> The automaton is built inductively. A<sub>j</sub>, the automaton
+<p><b>Stage 1: simulate \(A_{j}\) from scratch.</b> The automaton is built inductively. \(A_{j}\), the automaton
 for <code>P[0..j)</code>, is drawn inside the frame; it has the states <code>0, …, j</code> and all transitions out of
-<code>0, …, j−1</code>. To get A<sub>j+1</sub>, add state <code>j+1</code> with the match edge
+<code>0, …, j−1</code>. To get \(A_{j+1}\), add state <code>j+1</code> with the match edge
 <code>δ[j][P[j]] := j+1</code>, and for every other character <code>c</code> set <code>δ[j][c]</code> to the state
-in which A<sub>j</sub> ends after reading <code>P[1..j)·c</code>. Why that is right is shown in the box
-“why A<sub>j</sub> suffices”: state <code>q</code> means “we have seen <code>P[0..q)</code> until here, but no longer
+in which \(A_{j}\) ends after reading <code>P[1..j)·c</code>. Why that is right is shown in the box
+“why \(A_{j}\) suffices”: state <code>q</code> means “we have seen <code>P[0..q)</code> until here, but no longer
 prefix of P”. On a mismatch the text ends with <code>P[0..j)·c</code>, which is not a prefix of P, so the new longest
 matched prefix <code>P[0..q′)</code> starts at the earliest inside <code>P[1..j)·c</code> — hence <code>q′ ≤ j</code>,
-and A<sub>j</sub> can compute it. Every simulation is shown character by character, on purpose: all runs for one
+and \(A_{j}\) can compute it. Every simulation is shown character by character, on purpose: all runs for one
 column follow the same path through <code>P[1..j)</code> and end in the same state, and only the last
 character differs. Tick <em>highlight x</em> to mark that state in green (it is off by default: on a first pass it
 is a distraction, on the second it is the point). The edge that a new table entry adds is drawn growing out of its
-source state. That costs Θ(m²σ) simulated transitions in total.</p>
+source state. That costs \(\Theta(m^{2}\sigma)\) simulated transitions in total.</p>
 <p><b>Stage 2: the efficient version.</b> The table is filled column by column. Column <code>j</code> holds all transitions out of state
 <code>j</code>. On a mismatch in state <code>j</code> the automaton has to continue exactly as it would after reading
 <code>P[1..j)</code> — and the state for that is <code>x</code>, which is already known. So the whole column
@@ -379,7 +529,7 @@ source state. That costs Θ(m²σ) simulated transitions in total.</p>
 left shows the invariant: <code>P[1..j)</code>, the string that <code>x</code> stands for.</p>
 <p><b>Colors.</b> Green is the failure state <code>x</code> — the state, the column of the table it is copied from,
 and the edge it follows when it is updated; red is the state whose column is currently being built.</p>
-<p><b>Cost.</b> Every entry is written exactly once: Θ(mσ) time and Θ(mσ) space. The chips count the writes.
+<p><b>Cost.</b> Every entry is written exactly once: \(\Theta(m\sigma)\) time and \(\Theta(m\sigma)\) space. The chips count the writes.
 Tick <em>one step per copied entry</em> to slow the copying down to single table cells.</p>
 <p>The automaton shows only the states that exist so far, but keeps room for all of them, so the picture does not move
 while it grows; edges with a common target share a label.</p>
@@ -426,19 +576,6 @@ const motionOK = () => ANIMATE && !MEASURING && !(window.matchMedia && matchMedi
 
 /* ── pseudocode panel ─────────────────────────────────────────────── */
 const KEYWORDS = ['procedure','for','while','do','if','then','else','return','break','end','new','array','initialized','to','loop','inner','each'];
-function hlCodeLine(line){
-  const ci = line.indexOf('//');
-  let code = ci >= 0 ? line.slice(0, ci) : line;
-  const comment = ci >= 0 ? line.slice(ci) : '';
-  let out = '', re = /([A-Za-z_][A-Za-z0-9_]*)|(\d+)|([\s\S])/g, m;
-  while ((m = re.exec(code)) !== null) {
-    if (m[1]) out += KEYWORDS.includes(m[1]) ? `<span class="kw">${m[1]}</span>` : esc(m[1]);
-    else if (m[2]) out += `<span class="nu">${m[2]}</span>`;
-    else out += esc(m[3]);
-  }
-  if (comment) out += `<span class="cm">${esc(comment)}</span>`;
-  return out;
-}
 const codeLineEls = {}, codeSecEls = {};
 function buildCodePanel(sections){
   const box = $('#code-container');
@@ -446,17 +583,13 @@ function buildCodePanel(sections){
     const wrap = document.createElement('div'); wrap.className = 'codesec';
     const head = document.createElement('div'); head.className = 'sublabel'; head.textContent = sec.title;
     wrap.appendChild(head);
-    codeLineEls[sec.key] = [];
-    sec.lines.forEach((line, i) => {
-      const d = document.createElement('div'); d.className = 'cline';
-      d.innerHTML = `<span class="ln">${i + 1}</span><span>${line === '' ? ' ' : hlCodeLine(line)}</span>`;
-      wrap.appendChild(d); codeLineEls[sec.key].push(d);
-    });
+    const code = document.createElement('div'); wrap.appendChild(code);
+    codeLineEls[sec.key] = WIKit.code(code, sec.lines, { kw: KEYWORDS });   /* the kit sets the code: README, "Code panels" */
     box.appendChild(wrap); codeSecEls[sec.key] = wrap;
   });
 }
 function highlightCode(code){
-  for (const k in codeLineEls) codeLineEls[k].forEach(s => s.classList.remove('on'));
+  for (const k in codeLineEls) codeLineEls[k].forEach(s => s.classList.remove('cur'));
   const act = code && codeSecEls[code.sec] ? code.sec : null;
   for (const k in codeSecEls) {
     codeSecEls[k].classList.toggle('active', k === act);
@@ -466,7 +599,7 @@ function highlightCode(code){
   let first = null;
   (code.lines || []).forEach(i => {
     const d = codeLineEls[act][i - 1];   // 1-based line numbers
-    if (d) { d.classList.add('on'); if (!first) first = d; }
+    if (d) { d.classList.add('cur'); if (!first) first = d; }
   });
   /* keep the highlighted line (or at least the active section) in view inside the code box */
   const box = $('#code-container'), tgt = first || codeSecEls[act];
@@ -516,7 +649,7 @@ function stabiliseHeights(){
   FIXW = {};
   const mx = [0, 0, 0];
   const measure = s => {
-    log.innerHTML = s.desc || ''; renderCost(s.cost);
+    WIKit.html(log, s.desc || ''); renderCost(s.cost);
     try { PAGE.render(s); } catch (e) { /* ignore while measuring */ }
     boxes.forEach((b, k) => { mx[k] = Math.max(mx[k], b.offsetHeight); });
     $$('[data-fixw]').forEach(e => { const k = e.dataset.fixw, r = e.getBoundingClientRect(), o = FIXW[k] || [0, 0];
@@ -533,9 +666,9 @@ function stabiliseHeights(){
 function show(){
   const s = App.step();
   ANIMATE = IDX === SHOWN + 1; SHOWN = IDX;
-  $('#log').innerHTML = s.desc || '';
+  WIKit.html($('#log'), s.desc || '');
   renderCost(s.cost);
-  try { PAGE.render(s); } catch (e) { $('#view').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; }
+  try { PAGE.render(s); } catch (e) { WIKit.html($('#view'), '<span class="err">' + esc(e.message) + '</span>'); }
   applyFixW();
   highlightCode(s.code);
   const N = STEPS.length;
@@ -547,8 +680,8 @@ function show(){
 }
 function renderCost(cost){
   const box = $('#cost');
-  if (!cost || !cost.length) { box.innerHTML = ''; return; }
-  box.innerHTML = cost.map(c => `<span class="chip${c.hot ? ' hot' : ''}">${c.label} <b>${c.value}</b></span>`).join('');
+  if (!cost || !cost.length) { WIKit.html(box, ''); return; }
+  WIKit.html(box, cost.map(c => `<span class="chip${c.hot ? ' hot' : ''}">${c.label} <b>${c.value}</b></span>`).join(''));
 }
 
 /* ── phase bar: widths ∝ number of steps, at least PH_MIN px (water filling);
@@ -578,7 +711,7 @@ function buildPhases(){
   for (let k = 1; k < ph.length; k++) ph[k].from = ph[k - 1].to + 1;
   PHASES = ph;
   const bar = $('#phaseBar');
-  bar.innerHTML = ph.map((P, i) => `<button class="phasebtn" data-p="${i}"><span class="fill empty"></span><span class="lab"></span></button>`).join('');
+  WIKit.html(bar, ph.map((P, i) => `<button class="phasebtn" data-p="${i}"><span class="fill empty"></span><span class="lab"></span></button>`).join(''));
   bar.querySelectorAll('.phasebtn').forEach(b => b.onclick = () => { stopPlay(); App.goto(PHASES[+b.dataset.p].from); });
   $('#stepNo').style.minWidth = (2 * String(STEPS.length).length + 3) + 'ch';
   fitPhaseBar();
@@ -672,12 +805,12 @@ function wireNav(){
   window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { fitPhaseBar(); stabiliseHeights(); show(); }, 150); });
 }
 function startPlay(){
-  $('#sPlay').innerHTML = '&#x23F8;&#xFE0E;'; $('#sPlay').setAttribute('aria-label', 'Pause');
+  WIKit.html($('#sPlay'), '&#x23F8;&#xFE0E;'); $('#sPlay').setAttribute('aria-label', 'Pause');
   playTimer = setInterval(() => { if (IDX >= STEPS.length - 1) stopPlay(); else App.goto(IDX + 1); }, +$('#sSpeed').value);
 }
 function stopPlay(){
   clearInterval(playTimer); playTimer = null;
-  $('#sPlay').innerHTML = '&#x25B6;&#xFE0E;'; $('#sPlay').setAttribute('aria-label', 'Play');
+  WIKit.html($('#sPlay'), '&#x25B6;&#xFE0E;'); $('#sPlay').setAttribute('aria-label', 'Play');
 }
 function togglePlay(){ if (playTimer) stopPlay(); else { if (IDX >= STEPS.length - 1) App.goto(0); startPlay(); } }
 
@@ -719,8 +852,8 @@ function syncSegs(){
 function presetList(){ try { return JSON.parse($('#presetData').textContent); } catch (e) { return []; } }
 function initPresets(){
   const sel = $('#presetSel'), P = presetList();
-  sel.innerHTML = P.map((p, i) => `<option value="${i}">${esc(p.name)}</option>`).join('') +
-                  '<option value="custom" disabled>— your own input —</option>';
+  WIKit.html(sel, P.map((p, i) => `<option value="${i}">${esc(p.name)}</option>`).join('') +
+                  '<option value="custom" disabled>— your own input —</option>');
   sel.onchange = () => { const p = P[+sel.value]; if (p) preset(p.v); };
 }
 function syncPreset(){
@@ -1173,9 +1306,9 @@ function linearAutomaton(cfg){
    alphabet) as Σ minus the few characters it does not contain, else shortened */
 function edgeLabel(chars, sigma, complete = true){
   if (chars.length <= 3) return chars.map(ch).join(',');
-  if (complete && chars.length === sigma.length) return 'Σ';
+  if (complete && chars.length === sigma.length) return "\\(\\Sigma\\)";
   const rest = sigma.filter(c => !chars.includes(c));
-  if (complete && rest.length <= 3) return 'Σ−' + (rest.length > 1 ? '{' + rest.map(ch).join(',') + '}' : ch(rest[0]));
+  if (complete && rest.length <= 3) return "\\(\\Sigma-\\)" + ((rest.length > 1 ? '{' + rest.map(ch).join(',') + '}' : ch(rest[0])));
   return chars.slice(0, 2).map(ch).join(',') + ',… (' + chars.length + ')';
 }
 function groupedEdges(delta, sigma, q){
@@ -1194,32 +1327,32 @@ function groupedEdges(delta, sigma, q){
 const PSEUDO = [{
   key: 'naive', title: 'procedure naiveDFA(P[0..m))   — stage 1, simulate Aⱼ from scratch',
   lines: [
-    'procedure naiveDFA(P[0..m)):',
-    '    for c ∈ Σ do',
-    '        δ[0][c] := 0',
-    '    δ[0][P[0]] := 1',
-    '    for j = 1, ..., m − 1 do              // A_j → A_{j+1}',
-    '        δ[j][P[j]] := j + 1               // new state, match edge',
-    '        for c ∈ Σ, c ≠ P[j] do',
-    '            q := 0',
-    '            for k = 1, ..., j − 1 do      // run A_j on P[1..j) ...',
-    '                q := δ[q][P[k]]',
-    '            δ[j][c] := δ[q][c]            // ... and then on c'
+    'procedure naiveDFA($P[0..m)$):',
+    '    for $c \\in \\Sigma$ do',
+    '        $\\delta[0][c] \\mathrel{:=} 0$',
+    '    $\\delta[0][P[0]] \\mathrel{:=} 1$',
+    '    for $j = 1, \\ldots, m - 1$ do              // $A_j \\to A_{j+1}$',
+    '        $\\delta[j][P[j]] \\mathrel{:=} j + 1$               // new state, match edge',
+    '        for $c \\in \\Sigma, c \\ne P[j]$ do',
+    '            $q \\mathrel{:=} 0$',
+    '            for $k = 1, \\ldots, j - 1$ do      // run $A_j$ on $P[1..j)$ ...',
+    '                $q \\mathrel{:=} \\delta[q][P[k]]$',
+    '            $\\delta[j][c] \\mathrel{:=} \\delta[q][c]$            // ... and then on $c$'
   ]
 }, {
   key: 'cons', title: 'procedure constructDFA(P[0..m))   — stage 2, efficient',
   lines: [
-    'procedure constructDFA(P[0..m)):',
-    '    // δ[q][c] = target state when reading c in state q',
-    '    for c ∈ Σ do',
-    '        δ[0][c] := 0',
-    '    δ[0][P[0]] := 1',
-    '    x := 0',
-    '    for j = 1, ..., m − 1 do',
-    '        for c ∈ Σ do            // copy transitions',
-    '            δ[j][c] := δ[x][c]',
-    '        δ[j][P[j]] := j + 1     // match edge',
-    '        x := δ[x][P[j]]         // update x'
+    'procedure constructDFA($P[0..m)$):',
+    '    // $\\delta[q][c] =$ target state when reading $c$ in state $q$',
+    '    for $c \\in \\Sigma$ do',
+    '        $\\delta[0][c] \\mathrel{:=} 0$',
+    '    $\\delta[0][P[0]] \\mathrel{:=} 1$',
+    '    $x \\mathrel{:=} 0$',
+    '    for $j = 1, \\ldots, m - 1$ do',
+    '        for $c \\in \\Sigma$ do            // copy transitions',
+    '            $\\delta[j][c] \\mathrel{:=} \\delta[x][c]$',
+    '        $\\delta[j][P[j]] \\mathrel{:=} j + 1$     // match edge',
+    '        $x \\mathrel{:=} \\delta[x][P[j]]$         // update $x$'
   ]
 }];
 
@@ -1250,51 +1383,39 @@ function computeFast(){
     ...extra
   });
 
-  snap(`Building the automaton for <span class="mono">P = ${esc(P)}</span> over ` +
-       `<span class="mono">Σ = {${sigma.map(ch).join(',')}}</span>, one <b>column</b> at a time. ` +
-       `Column <span class="mono">q</span> holds all transitions out of state <span class="mono">q</span>.`, [1]);
+  snap("Building the automaton for <span class=\"mono\">\\(P =\\) " + esc(P) + "</span> over <span class=\"mono\">\\(\\Sigma=\\) {" + (sigma.map(ch).join(',')) + "}</span>, one <b>column</b> at a time. Column <span class=\"mono\">q</span> holds all transitions out of state <span class=\"mono\">q</span>.", [1]);
 
   sigma.forEach(c => { d[0][c] = 0; writes++; });
   filled = 1;
-  snap(`State 0 has seen nothing, and reading any character other than <span class="mono">P[0]</span> still leaves nothing: ` +
-       `set <span class="mono">δ[0][c] := 0</span> for all <span class="mono">c ∈ Σ</span>.`, [3, 4], { colNew: 0, hot: true });
+  snap("State 0 has seen nothing, and reading any character other than <span class=\"mono\">P[0]</span> still leaves nothing: set <span class=\"mono\">\\(\\delta[0][c] := 0\\)</span> for all <span class=\"mono\">\\(c \\in\\Sigma\\)</span>.", [3, 4], { colNew: 0, hot: true });
   d[0][P[0]] = 1; writes++;
-  snap(`The one exception is the match edge <span class="mono">δ[0][${ch(P[0])}] := 1</span>.`, [5],
+  snap("The one exception is the match edge <span class=\"mono\">\\(\\delta[0]\\)[" + ch(P[0]) + "] := 1</span>.", [5],
        { colNew: 0, cell: { q: 0, c: P[0] }, hot: true });
-  snap(`<span class="mono">x := 0</span>. Invariant: <b>x is the state the automaton reaches after reading P[1..j)</b>, ` +
-       `the longest proper suffix of what we have matched. Column <span class="mono">x</span> is the column we copy from.`, [6],
+  snap("<span class=\"mono\">\\(x := 0\\)</span>. Invariant: <b>x is the state the automaton reaches after reading P[1..j)</b>, the longest proper suffix of what we have matched. Column <span class=\"mono\">x</span> is the column we copy from.", [6],
        { colNew: 0, xhot: true });
 
   for (let j = 1; j < m; j++) {
-    snap(`Column <span class="mono">j = ${j}</span>. In state ${j} we have seen <span class="mono">P[0..${j}) = ${esc(P.slice(0, j))}</span>; ` +
-         `on a mismatch the automaton must behave exactly as after reading <span class="mono">P[1..${j}) = ${esc(P.slice(1, j)) || 'ε'}</span>, ` +
-         `and that is state <span class="mono">x = ${x}</span>.`, [7], { j, xhot: true });
+    snap("Column <span class=\"mono\">\\(j = " + WIKit.tex(j, 1) + "\\)</span>. In state " + j + " we have seen <span class=\"mono\">\\(P[0.." + WIKit.tex(j, 1) + ") =\\) " + (esc(P.slice(0, j))) + "</span>; on a mismatch the automaton must behave exactly as after reading <span class=\"mono\">\\(P[1.." + WIKit.tex(j, 1) + ") =\\) " + (esc(P.slice(1, j)) || 'ε') + "</span>, and that is state <span class=\"mono\">\\(x = " + WIKit.tex(x, 1) + "\\)</span>.", [7], { j, xhot: true });
     if (fine) {
       sigma.forEach(c => {
         d[j][c] = d[x][c]; writes++;
-        snap(`Copy <span class="mono">δ[${j}][${ch(c)}] := δ[${x}][${ch(c)}] = ${d[x][c]}</span>.`, [8, 9],
+        snap("Copy <span class=\"mono\">\\(\\delta[" + WIKit.tex(j, 1) + "]\\)[" + ch(c) + "] \\(:= \\delta[" + WIKit.tex(x, 1) + "]\\)[" + ch(c) + "] = " + (d[x][c]) + "</span>.", [8, 9],
              { j, copyFrom: x, cell: { q: j, c }, hot: true });
       });
     } else {
       sigma.forEach(c => { d[j][c] = d[x][c]; writes++; });
-      snap(`Copy the whole column <span class="mono">x = ${x}</span> into column <span class="mono">${j}</span>: ` +
-           `<span class="mono">δ[${j}][c] := δ[${x}][c]</span> for all <span class="mono">c ∈ Σ</span>. ` +
-           `No simulation needed — the answers are already in the table.`, [8, 9], { j, copyFrom: x, hot: true });
+      snap("Copy the whole column <span class=\"mono\">\\(x = " + WIKit.tex(x, 1) + "\\)</span> into column <span class=\"mono\">" + j + "</span>: <span class=\"mono\">\\(\\delta[" + WIKit.tex(j, 1) + "][c] := \\delta[" + WIKit.tex(x, 1) + "][c]\\)</span> for all <span class=\"mono\">\\(c \\in\\Sigma\\)</span>. No simulation needed — the answers are already in the table.", [8, 9], { j, copyFrom: x, hot: true });
     }
     filled = j + 1;
     d[j][P[j]] = j + 1; writes++;
-    snap(`Overwrite the one entry that is different: the match edge ` +
-         `<span class="mono">δ[${j}][${ch(P[j])}] := ${j + 1}</span>.`, [10],
+    snap("Overwrite the one entry that is different: the match edge <span class=\"mono\">\\(\\delta[" + WIKit.tex(j, 1) + "]\\)[" + ch(P[j]) + "] := " + (j + 1) + "</span>.", [10],
          { j, cell: { q: j, c: P[j] }, hot: true });
     const xNew = d[x][P[j]];
-    snap(`Update the invariant by feeding <span class="mono">P[${j}] = ${ch(P[j])}</span> to the <em>old</em> x: ` +
-         `<span class="mono">x := δ[${x}][${ch(P[j])}] = ${xNew}</span> — after reading ` +
-         `<span class="mono">P[1..${j + 1}) = ${esc(P.slice(1, j + 1)) || 'ε'}</span> the automaton is in state ${xNew}.`, [11],
+    snap("Update the invariant by feeding <span class=\"mono\">\\(P[" + WIKit.tex(j, 1) + "] =\\) " + ch(P[j]) + "</span> to the <em>old</em> x: <span class=\"mono\">\\(x := \\delta[" + WIKit.tex(x, 1) + "]\\)[" + ch(P[j]) + "] = " + xNew + "</span> — after reading <span class=\"mono\">\\(P[1.." + WIKit.tex(j + 1, 1) + ") =\\) " + (esc(P.slice(1, j + 1)) || 'ε') + "</span> the automaton is in state " + xNew + ".", [11],
          { j, cell: { q: x, c: P[j] }, xhot: true, xedge: { from: x, to: xNew }, xNext: xNew });
     x = xNew;
   }
-  snap(`Done: <b>${writes}</b> entries written, i.e. Θ(mσ) time and Θ(mσ) space. ` +
-       `Together with the Θ(n) matching this gives Θ(mσ + n) — optimal when σ = O(n/m), but the table is the price.`,
+  snap("Done: <b>" + writes + "</b> entries written, i.e. \\(\\Theta(m\\sigma)\\) time and \\(\\Theta(m\\sigma)\\) space. Together with the \\(\\Theta(n)\\) matching this gives \\(\\Theta(m\\sigma+ n)\\) — optimal when \\(\\sigma= O(n/m)\\), but the table is the price.",
        [], { j: null });
   return steps;
 }
@@ -1311,7 +1432,7 @@ function renderFast(s){
   }));
   const pat = grid([rulerRow(m), { label: 'P:', cells },
                     { label: 'P[1..j):', cells: sub,
-                      note: `simulated by state <span class="xtag">x = ${s.x}</span>` }]);
+                      note: "simulated by state <span class=\"xtag\">\\(x = " + WIKit.tex(s.x, 1) + "\\)</span>" }]);
 
   /* transition table */
   const rows = sigma.map(c => ({
@@ -1346,12 +1467,11 @@ function renderFast(s){
     layoutEdges: tableEdges(fullDelta(P, sigma), sigma, m), omit0: true, edges, hot: { state: s.j != null ? s.j : -1 }, hotLabel: 'j',
     x: s.x, xedge: s.xedge });
 
-  $('#view').innerHTML =
-    `<div class="block two-col"><div data-fixw="pat"><h3>pattern</h3>${pat}</div>` +
+  WIKit.html($('#view'), `<div class="block two-col"><div data-fixw="pat"><h3>pattern</h3>${pat}</div>` +
     `<div><h3>transition table (columns = states)</h3>${tbl}</div></div>` +
     `<div class="block"><h3>automaton so far</h3>${aut}` +
     `<div class="legend"><span><i class="x"></i>green = the failure state <span class="mono">x</span> and the edge followed when it is updated</span>` +
-    `<span style="color:var(--accent)">red = the state whose column is being built</span></div></div>`;
+    `<span style="color:var(--accent)">red = the state whose column is being built</span></div></div>`);
 }
 
 /* ── the complete table (only used to reserve room for the longest back edge) ── */
@@ -1384,7 +1504,7 @@ function tableEdges(d, sigma, upto){
 }
 const subs = n => String(n).replace(/\d/g, d => '₀₁₂₃₄₅₆₇₈₉'[d]);
 const A = j => `A<tspan dy="4" font-size="12">${j}</tspan>`;
-const Ah = j => `A<sub>${j}</sub>`;
+const Ah = j => "\\(A_{" + WIKit.tex(j, 1) + "}\\)";
 
 /* ── stage 1: build A_{j+1} from A_j by simulating A_j from scratch ── */
 function computeNaive(){
@@ -1406,40 +1526,30 @@ function computeNaive(){
     ...ex
   });
 
-  snap(`Build the automaton for <span class="mono">P = ${esc(P)}</span> over ` +
-       `<span class="mono">Σ = {${sigma.map(ch).join(',')}}</span> inductively: ${Ah('j')}, the automaton for ` +
-       `<span class="mono">P[0..j)</span> (the frame), is extended to ${Ah('j+1')} by one state and the transitions out of state ` +
-       `<span class="mono">j</span>. ${Ah(0)} is the single state 0.`, [1], { j: 0, box: 0, vis: 1 });
+  snap("Build the automaton for <span class=\"mono\">\\(P =\\) " + esc(P) + "</span> over <span class=\"mono\">\\(\\Sigma=\\) {" + (sigma.map(ch).join(',')) + "}</span> inductively: " + Ah('j') + ", the automaton for <span class=\"mono\">P[0..j)</span> (the frame), is extended to " + Ah('j+1') + " by one state and the transitions out of state <span class=\"mono\">j</span>. " + Ah(0) + " is the single state 0.", [1], { j: 0, box: 0, vis: 1 });
   sigma.forEach(c => { d[0][c] = 0; writes++; });
-  snap(`State 0 has seen nothing, and reading a character still leaves no nonempty prefix of P — ` +
-       `except for <span class="mono">P[0]</span>: <span class="mono">δ[0][c] := 0</span> for all <span class="mono">c ∈ Σ</span>.`,
+  snap("State 0 has seen nothing, and reading a character still leaves no nonempty prefix of P — except for <span class=\"mono\">P[0]</span>: <span class=\"mono\">\\(\\delta[0][c] := 0\\)</span> for all <span class=\"mono\">\\(c \\in\\Sigma\\)</span>.",
        [2, 3], { j: 0, box: 0, vis: 1, hotW: true, col: 0, grow: { from: 0, to: 0 } });
   d[0][P[0]] = 1; writes++;
-  snap(`New state 1 and the match edge <span class="mono">δ[0][${ch(P[0])}] := 1</span>.`, [4],
+  snap("New state 1 and the match edge <span class=\"mono\">\\(\\delta[0]\\)[" + ch(P[0]) + "] := 1</span>.", [4],
        { j: 0, box: 0, vis: 2, hotW: true, col: 0, cell: { q: 0, c: P[0] }, matchStep: true, grow: { from: 0, to: 1 } });
 
   for (let j = 1; j < m; j++) {
-    snap(`${Ah(j)} is complete: it recognizes <span class="mono">P[0..${j}) = ${esc(P.slice(0, j))}</span>, ` +
-         `with all transitions out of the states <span class="mono">0, …, ${j - 1}</span>. ` +
-         `Now the transitions out of state <span class="mono">j = ${j}</span>.`, [5], { j, box: j, vis: j + 1 });
+    snap("" + Ah(j) + " is complete: it recognizes <span class=\"mono\">\\(P[0.." + WIKit.tex(j, 1) + ") =\\) " + (esc(P.slice(0, j))) + "</span>, with all transitions out of the states <span class=\"mono\">0, …, " + (j - 1) + "</span>. Now the transitions out of state <span class=\"mono\">\\(j = " + WIKit.tex(j, 1) + "\\)</span>.", [5], { j, box: j, vis: j + 1 });
     d[j][P[j]] = j + 1; writes++;
-    snap(`New state <span class="mono">${j + 1}</span> and the match edge <span class="mono">δ[${j}][${ch(P[j])}] := ${j + 1}</span>: ` +
-         `<span class="mono">P[0..${j})·${ch(P[j])}</span> is a longer prefix of P. The easy part.`, [6],
+    snap("New state <span class=\"mono\">" + (j + 1) + "</span> and the match edge <span class=\"mono\">\\(\\delta[" + WIKit.tex(j, 1) + "]\\)[" + ch(P[j]) + "] := " + (j + 1) + "</span>: <span class=\"mono\">P[0.." + j + ")·" + ch(P[j]) + "</span> is a longer prefix of P. The easy part.", [6],
          { j, box: j, vis: j + 2, hotW: true, col: j, cell: { q: j, c: P[j] }, matchStep: true, grow: { from: j, to: j + 1 } });
     let prevX = null, prevC = null;
     sigma.filter(c => c !== P[j]).forEach(c => {
       let q = 0;
       const trail = [], readCells = [];
-      snap(`<span class="mono">c = ${ch(c)}</span>: <span class="mono">δ[${j}][${ch(c)}]</span> = the state of ${Ah(j)} after reading ` +
-           `<span class="mono">P[1..${j})·c = ${esc(P.slice(1, j))}${ch(c)}</span>. Run ${Ah(j)} from scratch: ` +
-           `<span class="mono">q := 0</span>.`, [7, 8],
+      snap("<span class=\"mono\">\\(c =\\) " + ch(c) + "</span>: <span class=\"mono\">\\(\\delta[" + WIKit.tex(j, 1) + "]\\)[" + ch(c) + "]</span> = the state of " + Ah(j) + " after reading <span class=\"mono\">\\(P[1.." + WIKit.tex(j, 1) + ")\\cdot c =\\) " + (esc(P.slice(1, j))) + ch(c) + "</span>. Run " + Ah(j) + " from scratch: <span class=\"mono\">\\(q := 0\\)</span>.", [7, 8],
            { j, box: j, vis: j + 2, col: j, c, k: 0, q, trail: [], readCells: [] });
       for (let k = 1; k < j; k++) {
         const from = q;
         q = d[q][P[k]]; reads++;
         trail.push({ from, to: q }); readCells.push({ q: from, c: P[k] });
-        snap(`Read <span class="mono">P[${k}] = ${ch(P[k])}</span>: <span class="mono">q := δ[${from}][${ch(P[k])}] = ${q}</span>.` +
-             (k === j - 1 ? ` That was all of <span class="mono">P[1..${j})</span>; now the last character, c.` : ''),
+        snap("Read <span class=\"mono\">\\(P[" + WIKit.tex(k, 1) + "] =\\) " + ch(P[k]) + "</span>: <span class=\"mono\">\\(q := \\delta[" + WIKit.tex(from, 1) + "]\\)[" + ch(P[k]) + "] = " + q + "</span>." + ((k === j - 1 ? ` That was all of <span class="mono">P[1..${j})</span>; now the last character, c.` : '')),
              [9, 10], { j, box: j, vis: j + 2, col: j, c, k, q, hotR: true,
                         trail: trail.slice(0, -1), hotEdge: { from, to: q }, readCells: readCells.slice(), readNow: { q: from, c: P[k] } });
       }
@@ -1447,21 +1557,16 @@ function computeNaive(){
       readCells.push({ q: x, c });
       d[j][c] = t; writes++;
       const same = prevX === null ? '' : (prevX === x
-        ? ` The run on <span class="mono">P[1..${j})</span> ended in <span class="mono">q = ${x}</span> again, as for ` +
-          `<span class="mono">c = ${ch(prevC)}</span>: it does not depend on c at all.`
+        ? " The run on <span class=\"mono\">P[1.." + j + ")</span> ended in <span class=\"mono\">\\(q = " + WIKit.tex(x, 1) + "\\)</span> again, as for <span class=\"mono\">\\(c =\\) " + ch(prevC) + "</span>: it does not depend on c at all."
         : '');
-      const desc = `Read <span class="mono">c = ${ch(c)}</span>: <span class="mono">δ[${x}][${ch(c)}] = ${t}</span>, so ` +
-           `<b>δ[${j}][${ch(c)}] := ${t}</b>. ` +
-           (t === 0 ? `No nonempty prefix of P ends here.` :
-             `The text ends with <span class="mono">P[0..${t}) = ${esc(P.slice(0, t))}</span>, and with no longer prefix.`);
+      const desc = "Read <span class=\"mono\">\\(c =\\) " + ch(c) + "</span>: <span class=\"mono\">\\(\\delta[" + WIKit.tex(x, 1) + "]\\)[" + ch(c) + "] = " + t + "</span>, so <b>\\(\\delta[" + WIKit.tex(j, 1) + "]\\)[" + ch(c) + "] := " + t + "</b>. " + ((t === 0 ? `No nonempty prefix of P ends here.` :
+             "The text ends with <span class=\"mono\">\\(P[0.." + WIKit.tex(t, 1) + ") =\\) " + (esc(P.slice(0, t))) + "</span>, and with no longer prefix."));
       snap(desc, [11], { descX: desc + same, j, box: j, vis: j + 2, col: j, c, k: j, q: t, x, res: t, hotR: true, hotW: true, grow: { from: j, to: t },
                    trail, hotEdge: { from: x, to: t }, readCells: readCells.slice(), readNow: { q: x, c }, cell: { q: j, c } });
       prevX = x; prevC = c;
     });
   }
-  snap(`${Ah(m)} is the string-matching automaton for P. It took <b>${reads}</b> simulated transitions for ` +
-       `<b>${writes}</b> table entries — Θ(m²σ) in general. Every run for column j passed through the same state ` +
-       `after <span class="mono">P[1..j)</span>; the efficient version (stage 2) remembers that state as x and needs Θ(mσ).`,
+  snap("" + Ah(m) + " is the string-matching automaton for P. It took <b>" + reads + "</b> simulated transitions for <b>" + writes + "</b> table entries — \\(\\Theta(m^{2}\\sigma)\\) in general. Every run for column j passed through the same state after <span class=\"mono\">P[1..j)</span>; the efficient version (stage 2) remembers that state as x and needs \\(\\Theta(m\\sigma)\\).",
        [], { j: null, box: m, vis: m + 1 });
   return steps;
 }
@@ -1472,7 +1577,7 @@ function renderNaive(s){
   const sim = s.c != null;
   /* highlighting x (the state after P[1..j)) is optional: it helps more on the second pass than on the first */
   const showX = !!($('#showx') && $('#showx').checked), sx = showX && s.x != null ? s.x : -1;
-  if (showX && s.descX) $('#log').innerHTML = s.descX;
+  if (showX && s.descX) WIKit.html($('#log'), s.descX);
 
   /* automaton with the frame around A_j */
   const tags = {}; if (j != null && j > 0) tags[j] = 'j';
@@ -1496,8 +1601,8 @@ function renderNaive(s){
       const r2 = [null, null];
       for (let k = 1; k < jj; k++) r2.push({ t: ch(P[k]), cls: 'b' + (k <= s.k ? ' match' : '') + (k === s.k ? ' cur' : '') });
       r2.push({ t: ch(s.c), cls: 'b alert' + (s.res != null ? ' match cur' : '') });
-      rows.push({ label: `fed to A<sub>${jj}</sub>:`, cells: pad(r2),
-                  note: s.res != null ? '' : `state <span class="mono">q = ${s.q}</span>` });
+      rows.push({ label: "fed to \\(A_{" + WIKit.tex(jj, 1) + "}\\):", cells: pad(r2),
+                  note: s.res != null ? '' : "state <span class=\"mono\">\\(q = " + WIKit.tex(s.q, 1) + "\\)</span>" });
     }
     if (s.res != null || s.matchStep) {
       const q2 = s.matchStep ? jj + 1 : s.res, r3 = [];
@@ -1527,16 +1632,8 @@ function renderNaive(s){
   const tbl = table(head, rows, { colhot: s.col != null ? s.col : -2,
     caption: j == null ? 'transition table δ, complete' : `column j = ${jj}: the transitions out of state ${jj}` });
 
-  $('#view').innerHTML =
-    `<div class="block"><h3>the automaton A<sub>j</sub> (framed) and the new state</h3>${aut}` +
-    `<div class="legend"><span style="color:var(--accent)">red = state q of the simulation and the edge just followed (lighter: the edges before)</span>` +
-    (showX ? `<span><i class="x"></i>green x = where the run on P[1..j) ended</span>` : '') + `</div></div>` +
-    `<div class="block two-col"><div data-fixw="why"><h3>why A<sub>j</sub> suffices</h3>${tbox ||
-      `<div class="hint" style="max-width:34em">${j == null ? 'All columns are filled.' : 'For j = 0 there is nothing to simulate.'}</div>`}` +
-    `<div class="hint" style="max-width:34em;margin-top:8px">State q means: “we have seen P[0..q) until here (but not any longer prefix of P)”. ` +
-    `On a mismatch c, the text ends with P[0..j)·c, which is not a prefix of P; so the new longest matched prefix ` +
-    `P[0..q′) is a suffix of P[1..j)·c, and q′ ≤ j — the state of A<sub>j</sub> after reading P[1..j)·c.</div></div>` +
-    `<div><h3>transition table (columns = states)</h3>${tbl}</div></div>`;
+  WIKit.html($('#view'), "<div class=\"block\"><h3>the automaton \\(A_{j}\\) (framed) and the new state</h3>" + aut + "<div class=\"legend\"><span style=\"color:var(--accent)\">red = state q of the simulation and the edge just followed (lighter: the edges before)</span>" + ((showX ? "<span><i class=\"x\"></i>green \\(x =\\) where the run on P[1..j) ended</span>" : '')) + "</div></div><div class=\"block two-col\"><div data-fixw=\"why\"><h3>why \\(A_{j}\\) suffices</h3>" + (tbox ||
+      `<div class="hint" style="max-width:34em">${j == null ? 'All columns are filled.' : "For \\(j = 0\\) there is nothing to simulate."}</div>`) + "<div class=\"hint\" style=\"max-width:34em;margin-top:8px\">State q means: “we have seen P[0..q) until here (but not any longer prefix of P)”. On a mismatch c, the text ends with \\(P[0..j)\\cdot c\\), which is not a prefix of P; so the new longest matched prefix \\(P[0..q')\\) is a suffix of \\(P[1..j)\\cdot c\\), and \\(q' \\le j\\) — the state of \\(A_{j}\\) after reading \\(P[1..j)\\cdot c\\).</div></div><div><h3>transition table (columns = states)</h3>" + tbl + "</div></div>");
 
   /* the frame grows smoothly to the next state */
   const rect = $('#autbox'), lab = $('#autboxlab');
@@ -1564,7 +1661,7 @@ function compute(){
   return naive ? computeNaive() : computeFast();
 }
 function render(s){
-  if (!s.P) { $('#view').innerHTML = ''; return; }
+  if (!s.P) { WIKit.html($('#view'), ''); return; }
   if (s.stage === 'naive') renderNaive(s); else renderFast(s);
 }
 
@@ -1577,6 +1674,39 @@ App.init({ pseudo: PSEUDO, compute, render, fields: ['P', 'sigma', 'fine', 'stag
     return { key: j, names: ['column ' + j, String(j)], title: 'column ' + j + ': the transitions out of state ' + j };
   } });
 
+</script>
+
+<!-- animation kit, settings of this page (_tools/README-animation-kit.md) -->
+<script>
+window.WI_KIT_CONFIG = {
+  "steady": {"prerun": true}
+};
+</script>
+
+
+</main>
+</div>
+<script>
+/* the frame: shadow tree where the browser did not build it; the site's mobile menu; the way back */
+(function () {
+  var h = document.getElementById('wi-frame'), t = h && h.querySelector('template[shadowrootmode]');
+  if (t && !h.shadowRoot) { try { h.attachShadow({ mode: 'open' }).appendChild(t.content); t.remove(); } catch (e) {} }
+  var r = h && h.shadowRoot, btn = r && r.getElementById('menu-toggle');
+  if (btn) {
+    var nav = btn.parentNode, setOpen = function (open) { nav.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+    btn.addEventListener('click', function (e) { e.stopPropagation(); setOpen(!nav.classList.contains('is-open')); });
+    document.addEventListener('click', function () { if (nav.classList.contains('is-open')) setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+  }
+  /* several units use this page: show the one the visitor came from */
+  var us = document.querySelectorAll('.wi-way-unit'), from = '';
+  try { from = new URL(document.referrer).pathname.replace(/(index)?(\.html)?$/, ''); } catch (e) {}
+  if (us.length > 1) {
+    var hit = null; us.forEach(function (a) { if (from && a.getAttribute('data-unit').replace(/(\.html)?$/, '') === from) hit = a; });
+    us.forEach(function (a) { if (hit ? a !== hit : true) a.classList.add('wi-way-more'); });
+    if (!hit) document.querySelector('.wi-way').classList.add('wi-way-list');
+  }
+})();
 </script>
 </body>
 </html>

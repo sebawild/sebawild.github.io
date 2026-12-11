@@ -1,29 +1,27 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en" data-wi-frame="site">
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knapsack · pseudopolynomial dynamic programming, step by step</title>
+<link rel="canonical" href="https://www.wild-inter.net/teaching/animations/knapsack">
 <link rel="stylesheet" href="/fonts/pagella/stylesheet.css">
 <link rel="stylesheet" href="/fonts/epigrafica/stylesheet.css">
 <link rel="stylesheet" href="/css/animations.css">
+<link rel="stylesheet" href="/assets/animations/frame.css">
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Knapsack · pseudopolynomial dynamic programming, step by step</title>
+<script>
+  /* MathJax (see /assets/mathjax/wi-mathjax.js); no speech/braille enrichment: it makes typesetting much slower */
+  window.MathJax = {
+    options: { enableEnrichment: false, enableSpeech: false, enableBraille: false, enableExplorer: false,
+               menuOptions: { settings: { enrich: false, speech: false, braille: false } } }
+  };
+</script>
 <style>
   :root {
-    --wi-bg:#f5ebd9; --wi-panel:#faf6ed; --wi-panel-2:#fcf9f3; --wi-controls:#ecddc5;
-    --wi-border:#b9a793; --wi-border-soft:#d4c5b4; --wi-border-strong:#8d897c;
-    --wi-ink:#46433a; --wi-ink-strong:#38362e; --wi-ink-soft:#6b675c; --wi-ink-faint:#8b8779;
-    --wi-accent:#902015; --wi-accent-dark:#6d180f; --wi-accent-soft:#c28577; --wi-link:#821d13;
-    --wi-active:#cc2f22; --wi-examine:#b07d18; --wi-queue:#2a6a63; --wi-relax:#4a7c3f;
-    --wi-inert:#b6b1a1;
     --wi-coin:#e6c66a; --wi-coin-edge:#9a7a1f;
-    --wi-font-body:texgyrepagella, Palatino, "Palatino Linotype", "Palatino LT STD", "URWPalladioL", "URW Palladio L", serif;
-    --wi-font-head:epigrafica, Optima, "URWClassicoT", "URW Classico", "URW Classico T", sans-serif;
-    --wi-font-mono:var(--wi-font-mono);
-    --wi-radius:4px; --wi-radius-lg:5px;
   }
   * { box-sizing:border-box; }
-  body { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
+  main.wi-anim { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
          font-size:19px; line-height:1.5; margin:0; padding:20px 26px 48px; }
   h1,h2,h3,.sim-title,.wi-caption { font-family:var(--wi-font-head); letter-spacing:.05em; }
   h1 { font-size:1.55rem; color:var(--wi-accent); margin:0; }
@@ -170,13 +168,6 @@
                            color:var(--wi-ink-faint); }
   details.code[open] > summary { border-bottom:1px solid var(--wi-border-soft); color:var(--wi-accent); }
   .codebody { padding:8px 6px 12px; }
-  .cline { display:flex; gap:9px; padding:2px 9px; font-family:var(--wi-font-mono); font-size:.75rem;
-           line-height:1.55; color:var(--wi-ink-strong); border-left:3px solid transparent;
-           white-space:pre; }
-  .cline .ln { color:var(--wi-ink-faint); min-width:1.4em; text-align:right; user-select:none; }
-  .cline.on { background:#f6e6df; border-left-color:var(--wi-active); }
-  .cline .kw { color:var(--wi-accent); }
-  .cline .cm { color:var(--wi-ink-faint); font-style:italic; }
   .sublabel { font-family:var(--wi-font-head); font-size:.66rem; letter-spacing:.09em;
               text-transform:uppercase; color:var(--wi-ink-faint); padding:10px 12px 3px;
               border-top:1px solid var(--wi-border-soft); margin-top:6px; }
@@ -211,7 +202,7 @@
                  border-radius:var(--wi-radius-lg); padding:11px 15px; font-size:.82rem;
                  color:var(--wi-ink-strong); margin-bottom:14px; }
   @media (max-width:760px) {
-    body { padding:16px 12px 40px; font-size:17px; }
+    main.wi-anim { padding:16px 12px 40px; font-size:17px; }
     .titlebar { flex-direction:column; align-items:flex-start; gap:8px; }
     h1 { font-size:1.3rem; }
     .controls, .opbar { gap:8px 12px; padding:10px 12px; }
@@ -364,22 +355,179 @@
     * { animation-duration:.001ms !important; transition-duration:.001ms !important; }
   }
 </style>
-<style>
-/* wild-inter.net: re-assert the site type stack over the page's own styles */
-h1, h2, h3, h4, h5, h6, .sim-title, .wi-caption {
-  font-family: var(--wi-font-head);
-  letter-spacing: .05em;
-}
-h1, h2, h3 { color: var(--wi-accent); }
-body { font-family: var(--wi-font-body); }
-</style>
+
+<script src="/assets/mathjax/wi-mathjax.js" data-output="chtml"></script>
+<script defer src="/assets/mathjax/v4/tex-chtml.js"></script>
 <script data-goatcounter="https://wild-inter-net.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<!-- the shared layer of the animation pages: last in <head>, after the page's own styles -->
+<link rel="stylesheet" href="/assets/animations/kit.css">
+<script src="/assets/animations/kit.js"></script>
 </head>
 <body>
+<div id="wi-frame">
+<template shadowrootmode="open">
+<link rel="stylesheet" href="/fonts/fontawesome/fontawesome-all.min.css">
+<link rel="stylesheet" href="/css/main.css">
+<style>
+  :host { display:block; }
+  :host([data-bare]) .wi-site { display:none; }
+  /* the site's header and footer exactly as on every other page of the site (the 800 px column, centered):
+     the logo and the menu stay where they are when a visitor comes from a unit page; only the stage is wide */
+  .wi-site-bottom { margin-top:36px; }
+</style>
+<div class="wi-site wi-site-top js"><header class="site-header">
 
-<div class="wi-topbar">
-  <a class="wi-home" href="https://www.wild-inter.net/">wild-inter.net</a>
+  <div class="wrapper"><a class="site-title" href="/">
+      <img class="site-mark" src="/assets/two-pivots.svg"
+           alt="" width="100" height="100" aria-hidden="true">
+      <span class="site-wordmark">
+        <span class="site-name">Sebastian Wild</span>
+        <span class="site-tagline">Algorithms Group &middot; Universität Marburg</span>
+      </span>
+    </a>
+
+    <nav class="site-nav" aria-label="Main">
+
+      <button type="button" class="menu-icon" id="menu-toggle"
+              aria-expanded="false" aria-controls="site-nav-menu">
+        <svg viewBox="0 0 18 15" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.031C17.335,0,18,0.665,18,1.484L18,1.484z"/>
+          <path fill="currentColor" d="M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0c0-0.82,0.665-1.484,1.484-1.484 h15.031C17.335,6.031,18,6.696,18,7.516L18,7.516z"/>
+          <path fill="currentColor" d="M18,13.516C18,14.335,17.335,15,16.516,15H1.484C0.665,15,0,14.335,0,13.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.031C17.335,12.031,18,12.696,18,13.516L18,13.516z"/>
+        </svg>
+        <span class="visually-hidden">Menu</span>
+      </button>
+
+      <div class="trigger" id="site-nav-menu">
+          <a class="page-link" href="/research/"
+             >Research</a>
+          <a class="page-link" href="/teaching/"
+             >Teaching</a>
+          <a class="page-link" href="/posts/"
+             >Blog</a>
+          <a class="page-link" href="/about/"
+             >About</a>
+      </div>
+
+    </nav>
+
+  </div>
+
+</header>
+
+<script>
+  /* Mobile menu. Without JS the CSS leaves the menu permanently expanded,
+     so navigation still works — see the `.js` guard in _sass/_layout.scss. */
+  (function () {
+    var btn = document.getElementById('menu-toggle');
+    if (!btn) return;
+    var nav = btn.parentNode;
+
+    function setOpen(open) {
+      nav.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    btn.addEventListener('click', function () {
+      setOpen(!nav.classList.contains('is-open'));
+    });
+
+    document.addEventListener('click', function (e) {
+      if (nav.classList.contains('is-open') && !nav.contains(e.target)) setOpen(false);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && nav.classList.contains('is-open')) {
+        setOpen(false);
+        btn.focus();
+      }
+    });
+  })();
+</script>
 </div>
+<slot></slot>
+<div class="wi-site wi-site-bottom"><footer class="site-footer">
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Sebastian Wild</h2>
+
+    <div class="footer-col-wrapper">
+
+      <div class="footer-col footer-col-1">
+        <p>Contact:</p>
+
+        <ul class="link-group">
+          <li><a href="mailto:%77%69%6C%64@%69%6E%66%6F%72%6D%61%74%69%6B.%75%6E%69-%6D%61%72%62%75%72%67.%64%65" title="Contact me">wild at informatik.uni-marburg.de</a></li>
+          <li><a href="mailto:%77%69%6C%64@%6C%69%76%65%72%70%6F%6F%6C.%61%63.%75%6B" title="Contact me">wild at liverpool.ac.uk</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x34EE39A78B149255">PGP</a></li>
+          <li><a href="mailto:%73%65%62%61%77%69%6C%64@%67%6D%61%69%6C.%63%6F%6D" title="Contact me">sebawild at gmail</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x38600ABC14973198">PGP</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://www.uni-marburg.de/de/fb12/arbeitsgruppen/algorith/team/sebastian-wild">Website at UMR</a></li>
+          <li><a href="https://www.liverpool.ac.uk/computer-science/staff/sebastian-wild">Website at UoL</a></li>
+          <li><a href="https://tcs.csc.liv.ac.uk">TCS @ Liverpool</a></li>
+        </ul>
+
+        <p class="footer-note">
+          Retired addresses (no longer read):
+          <span class="retired">wild at uwaterloo.ca</span>,
+          <span class="retired">wild at cs.uni-kl.de</span>.
+        </p>
+      </div>
+
+      <div class="footer-col footer-col-2">
+        <p>Elsewhere:</p>
+
+        <ul class="link-group">
+          <li><a href="https://github.com/sebawild" title="GitHub sebawild"><i class="fab fa-github" aria-hidden="true"></i> GitHub sebawild</a></li>
+          <li><a rel="me" href="https://mathstodon.xyz/@wild" title="Mastodon @wild@mathstodon.xyz"><i class="fab fa-mastodon" aria-hidden="true"></i> @wild@mathstodon.xyz</a></li>
+          <li><a href="https://bsky.app/profile/sebastianwild.bsky.social" title="Bluesky @sebastianwild.bsky.social"><span aria-hidden="true">🦋</span> @sebastianwild</a></li>
+          <li><a href="https://www.linkedin.com/in/sebastian-wild-liverpool/"><i class="fab fa-linkedin" aria-hidden="true"></i> LinkedIn profile</a></li>
+          <li><a href="https://www.youtube.com/c/SebastianWildLectures"><i class="fab fa-youtube" aria-hidden="true"></i> YouTube channel</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://orcid.org/0000-0002-6061-9177" title="ORCID: 0000-0002-6061-9177"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-orcid"/></svg>
+ 0000-0002-6061-9177</a></li>
+          <li><a href="https://scholar.google.de/citations?user=aMyZiK0AAAAJ"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-google-scholar"/></svg>
+ Google Scholar</a></li>
+          <li><a href="https://dblp.uni-trier.de/pers/hd/w/Wild:Sebastian"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-dblp"/></svg>
+ dblp</a></li>
+          <li><a href="https://www.semanticscholar.org/author/3124206"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-semantic-scholar"/></svg>
+ Semantic Scholar</a></li>
+          <li><a href="https://arxiv.org/a/wild_s_2"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-arxiv"/></svg>
+ arXiv</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col footer-col-3">
+        <p>Quick links:</p>
+        <ul class="link-group">
+          <li><a href="/publications/">my publications</a></li>
+          <li><a href="/cv.html">my CV</a></li>
+          <li><a href="/feed.xml">RSS feed</a></li>
+          <li><a href="https://disk.wild-inter.net/sharing/WwXHITc2j">my library</a></li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</footer>
+</div>
+</template>
+<div class="wi-frame-way hide-p">
+  <span class="wi-way"><a class="wi-way-unit" href="/teaching/advalg/winter26-27/03-pseudopolynomial" data-unit="/teaching/advalg/winter26-27/03-pseudopolynomial">← Unit 3: Pseudopolynomial Algorithms</a><a class="wi-way-all" href="/teaching/">Teaching</a>
+  </span>
+  <span class="wi-size" title="Size of this page; it is remembered for this page only (unlike the zoom of the browser)">
+    <button type="button" data-wik-size="-" aria-label="Smaller">A−</button><button type="button" data-wik-size="0" data-wik-size-now aria-label="Default size">100 %</button><button type="button" data-wik-size="+" aria-label="Larger">A+</button>
+  </span>
+</div>
+<main class="wi-anim" id="content">
 
 <div class="titlebar">
   <h1 id="pageTitle"></h1>
@@ -450,7 +598,7 @@ body { font-family: var(--wi-font-body); }
 <div class="stage">
   <div>
     <div class="sim-box">
-      <div class="sim-title"><span id="tabTitle">The table V[n′, b′]</span><span class="rhs" id="tabMeta"></span></div>
+      <div class="sim-title"><span id="tabTitle">The table \(V[n', b']\)</span><span class="rhs" id="tabMeta"></span></div>
       <div class="svgscroll"><svg id="gridSvg" class="stagesvg"></svg></div>
       <div class="legend" id="tabLegend"></div>
     </div>
@@ -478,7 +626,7 @@ body { font-family: var(--wi-font-body); }
     </div>
 
     <div class="sim-box">
-      <div class="sim-title"><span id="solTitle">Solution T</span><span class="rhs" id="solMeta"></span></div>
+      <div class="sim-title"><span id="solTitle">Solution \(T\)</span><span class="rhs" id="solMeta"></span></div>
       <div id="solBox"></div>
     </div>
   </div>
@@ -541,17 +689,8 @@ const MODES = {
   knap: {
     title: "Knapsack &nbsp;·&nbsp; a pseudopolynomial dynamic program, step by step",
     tab: "The table V[n′, b′]", sol: "Solution T", colLab: "b′ → capacity", rowLab: "n′ ↓ items",
-    sub: "<i>n</i> items with weights <i>w<sub>i</sub></i> and values <i>v<sub>i</sub></i>, a knapsack of capacity <i>b</i>: " +
-         "pack a subset <i>T</i> of maximal total value whose total weight stays within <i>b</i>. The subproblem " +
-         "(<i>n′</i>, <i>b′</i>) uses only the first <i>n′</i> items and capacity <i>b′</i>; the guess is whether item " +
-         "<i>n′</i> goes in. The table is <i>V</i>[<i>n′</i>, <i>b′</i>], the best value of that subproblem — one row per " +
-         "item, one <b>column per unit of capacity</b>. That is where the <b>pseudopolynomial</b> running time hides: " +
-         "(<i>n</i>+1)(<i>b</i>+1) cells, but <i>b</i> takes only log <i>b</i> bits of input. Hover a cell to see its " +
-         "subproblem packed; <b>click a cell to backtrace from there</b>.",
-    hint: "First non-comment line: the capacity <i>b</i>. Then one item per line, <code>weight value</code>, optionally " +
-          "followed by a short name; items are numbered 1, 2, … in the order given. Lines starting with <code>#</code> are ignored." +
-          "<pre># capacity\n10\n# weight value name\n5 10 A\n4 40 B\n6 30 C\n3 50 D</pre>" +
-          "Positive integers only; at most 12 items, capacity at most 60, at most 800 cells.",
+    sub: "\\(n\\) items with weights \\(w_{i}\\) and values \\(v_{i}\\), a knapsack of capacity \\(b\\): pack a subset \\(T\\) of maximal total value whose total weight stays within \\(b\\). The subproblem \\((n', b')\\) uses only the first \\(n'\\) items and capacity \\(b'\\); the guess is whether item \\(n'\\) goes in. The table is \\(V[n', b']\\), the best value of that subproblem — one row per item, one <b>column per unit of capacity</b>. That is where the <b>pseudopolynomial</b> running time hides: \\((n+1)(b+1)\\) cells, but \\(b\\) takes only \\(\\log b\\) bits of input. Hover a cell to see its subproblem packed; <b>click a cell to backtrace from there</b>.",
+    hint: "First non-comment line: the capacity \\(b\\). Then one item per line, <code>weight value</code>, optionally followed by a short name; items are numbered 1, 2, … in the order given. Lines starting with <code>#</code> are ignored.<pre># capacity\n10\n# weight value name\n5 10 A\n4 40 B\n6 30 C\n3 50 D</pre>Positive integers only; at most 12 items, capacity at most 60, at most 800 cells.",
     presets: {
       textbook: { name: "four items, b = 10", cap: 10, items: [[5, 10, "A"], [4, 40, "B"], [6, 30, "C"], [3, 50, "D"]] },
       small:    { name: "tiny: three items, b = 5", cap: 5, items: [[2, 3, "A"], [3, 4, "B"], [4, 5, "C"]] },
@@ -565,17 +704,8 @@ const MODES = {
   knapv: {
     title: "Knapsack, a second DP &nbsp;·&nbsp; the table indexed by value",
     tab: "The table W[n′, v′]", sol: "Solution T", colLab: "v′ → value", rowLab: "n′ ↓ items",
-    sub: "The same problem &mdash; <i>n</i> items with weights <i>w<sub>i</sub></i> and values <i>v<sub>i</sub></i>, capacity <i>b</i> &mdash; \
-but the table is indexed by <b>value</b> instead of capacity. Subproblem (<i>n′</i>, <i>v′</i>): only items 1, …, <i>n′</i>, total value \
-<b>exactly</b> <i>v′</i>; the guess is again whether item <i>n′</i> is included. The table <i>W</i>[<i>n′</i>, <i>v′</i>] holds the \
-<b>minimum total weight</b> of such a subset (∞ if there is none), one column per value 0, …, <i>nV</i> with <i>V</i> = max <i>v<sub>i</sub></i>. \
-The capacity is used only at the very end: the answer is the largest <i>v′</i> with <i>W</i>[<i>n</i>, <i>v′</i>] ≤ <i>b</i>. So the table \
-size depends on <i>n</i> and <i>V</i>, but <b>not on <i>b</i> or the weights</b>. Hover a cell to see its subproblem packed; \
-<b>click a cell to backtrace from there</b>.",
-    hint: "Same format as for the capacity DP. First non-comment line: the capacity <i>b</i>. Then one item per line, \
-<code>weight value</code>, optionally followed by a short name; items are numbered 1, 2, … in the order given. Lines starting with <code>#</code> are ignored.\
-<pre># capacity\n10\n# weight value name\n5 1 A\n4 4 B\n6 3 C\n3 5 D</pre>\
-Positive integers only; at most 12 items, <i>n</i> · max <i>v<sub>i</sub></i> at most 60, at most 800 cells. Capacity and weights may be large.",
+    sub: "The same problem &mdash; \\(n\\) items with weights \\(w_{i}\\) and values \\(v_{i}\\), capacity \\(b\\) &mdash; but the table is indexed by <b>value</b> instead of capacity. Subproblem \\((n', v')\\): only items \\(1, \\ldots, n'\\), total value <b>exactly</b> \\(v'\\); the guess is again whether item \\(n'\\) is included. The table \\(W[n', v']\\) holds the <b>minimum total weight</b> of such a subset (\\(\\infty\\) if there is none), one column per value 0, …, <i>nV</i> with \\(V = \\max v_{i}\\). The capacity is used only at the very end: the answer is the largest \\(v'\\) with \\(W[n, v'] \\le b\\). So the table size depends on \\(n\\) and \\(V\\), but <b>not on \\(b\\) or the weights</b>. Hover a cell to see its subproblem packed; <b>click a cell to backtrace from there</b>.",
+    hint: "Same format as for the capacity DP. First non-comment line: the capacity \\(b\\). Then one item per line, <code>weight value</code>, optionally followed by a short name; items are numbered 1, 2, … in the order given. Lines starting with <code>#</code> are ignored.<pre># capacity\n10\n# weight value name\n5 1 A\n4 4 B\n6 3 C\n3 5 D</pre>Positive integers only; at most 12 items, \\(n \\cdot\\max v_{i}\\) at most 60, at most 800 cells. Capacity and weights may be large.",
     presets: {
       textbook: { name: "four items, b = 10 (values ÷ 10)", cap: 10, items: [[5, 1, "A"], [4, 4, "B"], [6, 3, "C"], [3, 5, "D"]] },
       small:    { name: "tiny: three items, b = 5", cap: 5, items: [[2, 3, "A"], [3, 4, "B"], [4, 5, "C"]] },
@@ -589,15 +719,8 @@ Positive integers only; at most 12 items, <i>n</i> · max <i>v<sub>i</sub></i> a
   subset: {
     title: "SubsetSum &nbsp;·&nbsp; the same trick as for Knapsack",
     tab: "The table R[n′, s]", sol: "Solution S", colLab: "s → sum", rowLab: "n′ ↓ numbers",
-    sub: "Numbers <i>a</i><sub>1</sub>, …, <i>a<sub>n</sub></i> and a target <i>t</i>: is there a subset <i>S</i> whose " +
-         "numbers add up to <b>exactly</b> <i>t</i>? Subproblem (<i>n′</i>, <i>s</i>): can the first <i>n′</i> numbers " +
-         "reach the sum <i>s</i>? The guess is whether <i>a<sub>n′</sub></i> is used; the table <i>R</i>[<i>n′</i>, <i>s</i>] " +
-         "holds a yes/no. Each row is <i>the row above</i> OR <i>the row above shifted right by a<sub>n′</sub></i> — " +
-         "(<i>n</i>+1)(<i>t</i>+1) cells, one <b>column per unit of the target</b>. Hover a cell to see how its sum is " +
-         "reached; <b>click a cell to backtrace from there</b>.",
-    hint: "First non-comment line: the target <i>t</i>. Then one number per line, optionally followed by a short name." +
-          "<pre># target\n9\n# number name\n3 A\n34 B\n4 C\n12 D\n5 E\n2 F</pre>" +
-          "Positive integers only; at most 12 numbers, target at most 60, at most 800 cells.",
+    sub: "Numbers \\(a_{1}, \\ldots, a_{n}\\) and a target \\(t\\): is there a subset \\(S\\) whose numbers add up to <b>exactly</b> \\(t\\)? Subproblem \\((n', s)\\): can the first \\(n'\\) numbers reach the sum \\(s\\)? The guess is whether \\(a_{n'}\\) is used; the table \\(R[n', s]\\) holds a yes/no. Each row is <i>the row above</i> OR <i>the row above shifted right by \\(a_{n'}\\)</i> — \\((n+1)(t+1)\\) cells, one <b>column per unit of the target</b>. Hover a cell to see how its sum is reached; <b>click a cell to backtrace from there</b>.",
+    hint: "First non-comment line: the target \\(t\\). Then one number per line, optionally followed by a short name.<pre># target\n9\n# number name\n3 A\n34 B\n4 C\n12 D\n5 E\n2 F</pre>Positive integers only; at most 12 numbers, target at most 60, at most 800 cells.",
     presets: {
       gfg:   { name: "six numbers, t = 9", cap: 9, items: [[3, 0, "A"], [34, 0, "B"], [4, 0, "C"], [12, 0, "D"], [5, 0, "E"], [2, 0, "F"]] },
       no:    { name: "unreachable target", cap: 11, items: [[2, 0, "A"], [4, 0, "B"], [6, 0, "C"], [8, 0, "D"]] },
@@ -609,14 +732,8 @@ Positive integers only; at most 12 items, <i>n</i> · max <i>v<sub>i</sub></i> a
   partition: {
     title: "Partition &nbsp;·&nbsp; SubsetSum with target Σ/2, on a balance",
     tab: "The table R[n′, s]  (t = Σ/2)", sol: "The two halves", colLab: "s → sum", rowLab: "n′ ↓ numbers",
-    sub: "Numbers <i>a</i><sub>1</sub>, …, <i>a<sub>n</sub></i>: can they be split into two groups of <b>equal sum</b>? " +
-         "That is SubsetSum with target <i>t</i> = Σ/2 (and if Σ is odd the answer is no before any table is filled). " +
-         "The table is the same as for SubsetSum; the backtrace then puts every number on one side of a balance — " +
-         "chosen numbers on the left pan, the rest on the right — and the beam settles level exactly when " +
-         "<i>R</i>[<i>n</i>, Σ/2] is true. Hover a cell to preview it; <b>click a cell to backtrace from there</b>.",
-    hint: "One number per line, optionally followed by a short name; the target Σ/2 is computed." +
-          "<pre># number name\n3 A\n1 B\n1 C\n2 D\n2 E\n1 F</pre>" +
-          "Positive integers only; at most 12 numbers, Σ/2 at most 60.",
+    sub: "Numbers \\(a_{1}, \\ldots, a_{n}\\): can they be split into two groups of <b>equal sum</b>? That is SubsetSum with target \\(t = \\Sigma/2\\) (and if \\(\\Sigma\\) is odd the answer is no before any table is filled). The table is the same as for SubsetSum; the backtrace then puts every number on one side of a balance — chosen numbers on the left pan, the rest on the right — and the beam settles level exactly when \\(R[n, \\Sigma/2]\\) is true. Hover a cell to preview it; <b>click a cell to backtrace from there</b>.",
+    hint: "One number per line, optionally followed by a short name; the target \\(\\Sigma/2\\) is computed.<pre># number name\n3 A\n1 B\n1 C\n2 D\n2 E\n1 F</pre>Positive integers only; at most 12 numbers, \\(\\Sigma/2\\) at most 60.",
     presets: {
       six:  { name: "six numbers, Σ = 10", items: [[3, 0, "A"], [1, 0, "B"], [1, 0, "C"], [2, 0, "D"], [2, 0, "E"], [1, 0, "F"]] },
       four: { name: "1, 5, 11, 5", items: [[1, 0, "A"], [5, 0, "B"], [11, 0, "C"], [5, 0, "D"]] },
@@ -628,15 +745,8 @@ Positive integers only; at most 12 items, <i>n</i> · max <i>v<sub>i</sub></i> a
   zerosum: {
     title: "SubsetSum over ℤ &nbsp;·&nbsp; a non-empty subset that sums to zero",
     tab: "The table R[n′, s]  (s from −N to P)", sol: "Solution I", colLab: "s → sum", rowLab: "n′ ↓ numbers",
-    sub: "Integers <i>x</i><sub>1</sub>, …, <i>x<sub>n</sub></i> ∈ ℤ: is there a <b>non-empty</b> <i>I</i> ⊆ [<i>n</i>] with " +
-         "Σ<sub><i>i</i>∈<i>I</i></sub> <i>x<sub>i</sub></i> = 0? Sums of subsets lie between −<i>N</i> (all negatives) and <i>P</i> (all " +
-         "positives), so the table has one column per integer in that range. <i>R</i>[<i>n′</i>, <i>s</i>] says whether a non-empty " +
-         "subset of the first <i>n′</i> numbers sums to <i>s</i>; the guess is whether <i>x<sub>n′</sub></i> is used — alone, or " +
-         "together with a non-empty rest that sums to <i>s</i> − <i>x<sub>n′</sub></i>. Positives chosen go on the left pan, negatives " +
-         "on the right; the answer is <i>R</i>[<i>n</i>, 0], a level beam. Hover a cell to preview it; <b>click a cell to backtrace from there</b>.",
-    hint: "One integer per line (negative numbers allowed, 0 too), optionally followed by a short name." +
-          "<pre># integer name\n4 A\n-3 B\n5 C\n-6 D\n2 E</pre>" +
-          "At most 12 numbers; the range N + P of possible sums at most 60.",
+    sub: "Integers \\(x_{1}, \\ldots, x_{n} \\in\\mathbb{Z}\\): is there a <b>non-empty</b> \\(I \\subseteq[n]\\) with \\(\\sum_{i\\in I} x_{i} = 0\\)? Sums of subsets lie between \\(-N\\) (all negatives) and \\(P\\) (all positives), so the table has one column per integer in that range. \\(R[n', s]\\) says whether a non-empty subset of the first \\(n'\\) numbers sums to \\(s\\); the guess is whether \\(x_{n'}\\) is used — alone, or together with a non-empty rest that sums to \\(s - x_{n'}\\). Positives chosen go on the left pan, negatives on the right; the answer is \\(R[n, 0]\\), a level beam. Hover a cell to preview it; <b>click a cell to backtrace from there</b>.",
+    hint: "One integer per line (negative numbers allowed, 0 too), optionally followed by a short name.<pre># integer name\n4 A\n-3 B\n5 C\n-6 D\n2 E</pre>At most 12 numbers; the range \\(N + P\\) of possible sums at most 60.",
     presets: {
       five:  { name: "4, −3, 5, −6, 2", items: [[4, 0, "A"], [-3, 0, "B"], [5, 0, "C"], [-6, 0, "D"], [2, 0, "E"]] },
       four:  { name: "3, −7, 5, 2", items: [[3, 0, "A"], [-7, 0, "B"], [5, 0, "C"], [2, 0, "D"]] },
@@ -649,15 +759,8 @@ Positive integers only; at most 12 items, <i>n</i> · max <i>v<sub>i</sub></i> a
   change: {
     title: "MakingChange &nbsp;·&nbsp; the fewest coins for an amount",
     tab: "The table C[s]", sol: "The coins", colLab: "s → amount", rowLab: "",
-    sub: "Coin denominations <i>c</i><sub>1</sub>, …, <i>c<sub>k</sub></i> (unlimited supply) and an amount <i>t</i>: " +
-         "pay exactly <i>t</i> with as <b>few coins</b> as possible. The subproblem is just the amount <i>s</i>; the guess " +
-         "is <i>which coin is used last</i>, and what remains is the amount <i>s</i> − <i>c</i>. So the table is one " +
-         "row <i>C</i>[0..<i>t</i>], filled left to right, and each cell looks back at up to <i>k</i> earlier cells — " +
-         "(<i>t</i>+1) cells for an input of log <i>t</i> bits. Hover a cell to see its coins; " +
-         "<b>click a cell to backtrace from there</b>.",
-    hint: "First non-comment line: the amount <i>t</i>. Then the coin denominations, one per line or several per line." +
-          "<pre># amount\n6\n# coins\n1 3 4</pre>" +
-          "Positive integers only; at most 8 denominations, amount at most 60.",
+    sub: "Coin denominations \\(c_{1}, \\ldots, c_{k}\\) (unlimited supply) and an amount \\(t\\): pay exactly \\(t\\) with as <b>few coins</b> as possible. The subproblem is just the amount \\(s\\); the guess is <i>which coin is used last</i>, and what remains is the amount \\(s - c\\). So the table is one row \\(C[0..t]\\), filled left to right, and each cell looks back at up to \\(k\\) earlier cells — \\((t+1)\\) cells for an input of \\(\\log t\\) bits. Hover a cell to see its coins; <b>click a cell to backtrace from there</b>.",
+    hint: "First non-comment line: the amount \\(t\\). Then the coin denominations, one per line or several per line.<pre># amount\n6\n# coins\n1 3 4</pre>Positive integers only; at most 8 denominations, amount at most 60.",
     presets: {
       greedy: { name: "coins 1, 3, 4 — greedy fails at 6", cap: 6, items: [[1, 0, "1"], [3, 0, "3"], [4, 0, "4"]] },
       usa:    { name: "1, 5, 10, 25 for 30", cap: 30, items: [[1, 0, "1"], [5, 0, "5"], [10, 0, "10"], [25, 0, "25"]] },
@@ -792,7 +895,7 @@ function optSet(i, j) {
 const sumA = S => (S || []).reduce((s, i) => s + A[i], 0);
 const sumX = S => (S || []).reduce((s, i) => s + X[i], 0);
 const sumV = S => (S || []).reduce((s, i) => s + Vv[i], 0);
-const fmt  = x => x === INF ? "∞" : isBool() ? (x ? "yes" : "no") : String(x);
+const fmt  = x => x === INF ? "\\(\\infty\\)" : isBool() ? (x ? "yes" : "no") : String(x);
 
 /* ---------- step generation ---------------------------------------------- */
 
@@ -828,13 +931,11 @@ function buildKnap() {
   };
 
   mkPhase("Base");
-  add({ filled: 0, txt: "<b>Subproblem (n′, b′)</b>: only items 1, …, n′ may be used, and the total weight may be at " +
-         "most b′. The original problem is the bottom-right corner (" + n + ", " + cap + "). The <b>guess</b> is whether " +
-         "item n′ is packed; either way, what remains is a smaller subproblem in the row above.",
+  add({ filled: 0, txt: "<b>Subproblem \\((n', b')\\)</b>: only items \\(1, \\ldots, n'\\) may be used, and the total weight may be at most \\(b'\\). The original problem is the bottom-right corner (" + n + ", " + cap + "). The <b>guess</b> is whether item \\(n'\\) is packed; either way, what remains is a smaller subproblem in the row above.",
         hl: ["head"], pic: { np: n, bp: cap, pack: [], cand: null, state: null, intro: true } });
   const row0 = []; for (let j = 0; j <= cap; j++) row0.push([0, j]);
   add({ filled: cap + 1, write: row0, cells: cellsOf(row0, "cur"),
-        txt: "<b>n′ = 0</b>: no items at all, so nothing can be packed &mdash; <code>V[0, b′] = 0</code> for every b′.",
+        txt: "<b>\\(n' = 0\\)</b>: no items at all, so nothing can be packed &mdash; <code>V[0, b′] = 0</code> for every \\(b'\\).",
         hl: ["base"], hlp: ["p_base"], pic: { np: 0, bp: cap, pack: [], cand: null, state: null } });
 
   for (let i = 1; i <= n; i++) {
@@ -843,10 +944,7 @@ function buildKnap() {
     if (gran === 0) {
       const row = []; for (let j = 0; j <= cap; j++) row.push([i, j]);
       add({ filled: ordOf(i, 0) + cap + 1, write: row, cells: cellsOf(row, "cur"), rowOf: i,
-            txt: "<b>Row n′ = " + i + "</b> (item " + nm(i) + ", w = " + w + ", v = " + v + "): for b′ &lt; " + w +
-                 " the item does not fit and the row above is copied; from b′ = " + w + " on, each cell is the better of " +
-                 "<i>leave it out</i> (<code>V[" + (i - 1) + ", b′]</code>) and <i>take it</i> (<code>" + v + " + V[" + (i - 1) +
-                 ", b′ − " + w + "]</code>).",
+            txt: "<b>Row \\(n' = " + WIKit.tex(i, 1) + "\\)</b> (item " + nm(i) + ", \\(w = " + WIKit.tex(w, 1) + ", v = " + WIKit.tex(v, 1) + "\\)): for \\(b' \\lt " + WIKit.tex(w, 1) + "\\) the item does not fit and the row above is copied; from \\(b' = " + WIKit.tex(w, 1) + "\\) on, each cell is the better of <i>leave it out</i> (<code>V[" + ((i - 1)) + ", b′]</code>) and <i>take it</i> (<code>" + v + " + V[" + ((i - 1)) + ", b′ − " + w + "]</code>).",
             hl: ["skip", "max_out", "max_in"], hlp: ["p_loop", "p_if", "p_copy", "p_else", "p_max"], pic: picCell(i, cap) });
       continue;
     }
@@ -856,9 +954,7 @@ function buildKnap() {
         add({ filled: pre + 1, cell: [i, j], write: [[i, j]],
               cells: { [(i - 1) + "," + j]: "best", [i + "," + j]: "cur" },
               arrows: [{ from: [i - 1, j], to: [i, j], kind: "out", lab: "+0", cls: "best" }],
-              txt: "<b>V[" + i + ", " + j + "]</b>: item " + nm(i) + ' <span class="k-no">does not fit</span>, w<sub>' + i +
-                   "</sub> = " + w + " &gt; " + j + " = b′. The only option is to leave it out: <code>V[" + i + ", " + j +
-                   "] = V[" + (i - 1) + ", " + j + "] = " + best + "</code>.",
+              txt: "<b>V[" + i + ", " + j + "]</b>: item " + nm(i) + " <span class=\"k-no\">does not fit</span>, \\(w_{" + WIKit.tex(i, 1) + "} = " + WIKit.tex(w, 1) + " \\gt " + WIKit.tex(j, 1) + " = b'\\). The only option is to leave it out: <code>V[" + i + ", " + j + "] = V[" + ((i - 1)) + ", " + j + "] = " + best + "</code>.",
               hl: ["skip"], hlp: ["p_if", "p_copy"], pic: picGuess(i, j, "no") });
         continue;
       }
@@ -870,9 +966,7 @@ function buildKnap() {
         add({ filled: pre, cell: [i, j], cells: c,
               arrows: [{ from: [x.pi, x.pj], to: [i, j], kind: x.kind, lab: "+" + x.add, cls: "cand" }],
               txt: "<b>V[" + i + ", " + j + "]</b>, guess " + (k + 1) + " of 2: " +
-                   (isIn ? '<span class="k-in">take</span> item ' + nm(i) + " (w = " + w + " fits into " + j + "). It brings v<sub>" +
-                           i + "</sub> = " + v + " and leaves capacity " + (j - w) + " for items 1…" + (i - 1) + ": <code>" + v +
-                           " + V[" + (i - 1) + ", " + (j - w) + "] = " + v + " + " + T[i - 1][j - w] + " = " + x.val + "</code>."
+                   (isIn ? "<span class=\"k-in\">take</span> item " + nm(i) + " (\\(w = " + WIKit.tex(w, 1) + "\\) fits into " + j + "). It brings \\(v_{" + WIKit.tex(i, 1) + "} = " + WIKit.tex(v, 1) + "\\) and leaves capacity " + ((j - w)) + " for items 1…" + ((i - 1)) + ": <code>" + v + " + V[" + ((i - 1)) + ", " + ((j - w)) + "] = " + v + " + " + (T[i - 1][j - w]) + " = " + x.val + "</code>."
                          : '<span class="k-out">leave out</span> item ' + nm(i) + ". Then the best we can do is the subproblem " +
                            "above: <code>V[" + (i - 1) + ", " + j + "] = " + x.val + "</code>."),
               hl: [isIn ? "max_in" : "max_out"], hlp: ["p_else", "p_max"], pic: picGuess(i, j, x.kind, isIn) });
@@ -880,12 +974,9 @@ function buildKnap() {
       const win = g.filter(x => x.val === best), chosen = win[0];
       const cells = Object.assign({}, predCells); cells[i + "," + j] = "cur";
       add({ filled: pre + 1, cell: [i, j], write: [[i, j]], cells: cells, arrows: arrowsAll,
-            txt: "<b>V[" + i + ", " + j + "] = " + best + "</b> = max{ " + g.map(x => x.val).join(", ") + " }: " +
-                 (win.length > 1 ? "taking item " + nm(i) + " or leaving it out is <i>equally good</i> here."
-                  : chosen.kind === "in" ? '<span class="k-in">take</span> item ' + nm(i) + " (" + v + " + V[" + (i - 1) + ", " + (j - w) +
-                                           "] = " + v + " + " + T[i - 1][j - w] + ")."
-                  : '<span class="k-out">leave out</span> item ' + nm(i) + " (V[" + (i - 1) + ", " + j + "] = " + best + " beats " + v +
-                    " + " + T[i - 1][j - w] + ")."),
+            txt: "<b>\\(V[" + WIKit.tex(i, 1) + ", " + WIKit.tex(j, 1) + "] = " + WIKit.tex(best, 1) + "\\)</b> = max{ " + (g.map(x => x.val).join(", ")) + " }: " + ((win.length > 1 ? "taking item " + nm(i) + " or leaving it out is <i>equally good</i> here."
+                  : chosen.kind === "in" ? "<span class=\"k-in\">take</span> item " + nm(i) + " \\((" + WIKit.tex(v, 1) + " + V[" + WIKit.tex(i - 1, 1) + ", " + WIKit.tex(j - w, 1) + "] = " + WIKit.tex(v, 1) + " + " + WIKit.tex(T[i - 1][j - w], 1) + ")\\)."
+                  : "<span class=\"k-out\">leave out</span> item " + nm(i) + " (\\(V[" + WIKit.tex(i - 1, 1) + ", " + WIKit.tex(j, 1) + "] = " + WIKit.tex(best, 1) + "\\) beats " + v + " + " + (T[i - 1][j - w]) + ").")),
             hl: ["max_out", "max_in"], hlp: ["p_else", "p_max"], pic: picGuess(i, j, chosen.kind, chosen.kind === "in" && gran !== 2) });
     }
   }
@@ -895,9 +986,7 @@ function buildKnap() {
   let i = ti, j = tj, S = [], rej = [], path = [[ti, tj]];
   const whole = (ti === n && tj === cap);
   add({ filled: full, cells: cellsOf(path, "path"), path: path.slice(), S: [], rej: [],
-        txt: "The table holds <i>values</i> only. To get the set T, retrace the recurrence from <b>V[" + ti + ", " + tj + "] = " +
-             T[ti][tj] + "</b>" + (whole ? "" : " &mdash; the cell you clicked") + ": at each row ask whether the value came from " +
-             "the cell straight above (item left out) or from the shifted cell (item taken), and follow that arrow back.",
+        txt: "The table holds <i>values</i> only. To get the set \\(T\\), retrace the recurrence from <b>\\(V[" + WIKit.tex(ti, 1) + ", " + WIKit.tex(tj, 1) + "] = " + WIKit.tex(T[ti][tj], 1) + "\\)</b>" + ((whole ? "" : " &mdash; the cell you clicked")) + ": at each row ask whether the value came from the cell straight above (item left out) or from the shifted cell (item taken), and follow that arrow back.",
         hl: ["head"], hlp: ["t_head", "t_init"], trace: true,
         pic: { np: ti, bp: tj, pack: [], cand: null, state: null, decided: {}, trace: true } });
   while (i >= 1) {
@@ -911,23 +1000,17 @@ function buildKnap() {
     add({ filled: full, cell: [i, j], cells: cells, path: path.slice(), S: S.slice(), rej: rej.slice(),
           arrows: [{ from: [pi, pj], to: [i, j], kind: out ? "out" : "in", lab: "+" + (out ? 0 : Vv[i]), cls: "taken" }],
           txt: out
-            ? "<code>V[" + i + ", " + j + "] = " + T[i][j] + " = V[" + (i - 1) + ", " + j + "]</code>: the value was reached without " +
-              "item " + nm(i) + ', so <span class="k-out">it stays out</span>; the capacity stays b′ = ' + j + "." +
-              (tie ? " <i>(Taking it would have been equally good &mdash; the code takes the first case of the recurrence, " +
-                     "so on a tie the item is left out.)</i>" : "")
-            : "<code>V[" + i + ", " + j + "] = " + T[i][j] + " ≠ V[" + (i - 1) + ", " + j + "] = " + T[i - 1][j] + "</code>, so the value " +
-              'must come from the other case: <span class="k-in">item ' + nm(i) + " is in T</span>. It uses w<sub>" + i + "</sub> = " +
-              A[i] + " of the capacity; continue with b′ = " + j + " − " + A[i] + " = " + pj + ".",
+            ? "<code>V[" + i + ", " + j + "] = " + (T[i][j]) + " = V[" + ((i - 1)) + ", " + j + "]</code>: the value was reached without item " + nm(i) + ", so <span class=\"k-out\">it stays out</span>; the capacity stays \\(b' = " + WIKit.tex(j, 1) + "\\)." + ((tie ? " <i>(Taking it would have been equally good &mdash; the code takes the first case of the recurrence, " +
+                     "so on a tie the item is left out.)</i>" : ""))
+            : "<code>V[" + i + ", " + j + "] = " + (T[i][j]) + " ≠ V[" + ((i - 1)) + ", " + j + "] = " + (T[i - 1][j]) + "</code>, so the value must come from the other case: <span class=\"k-in\">item " + nm(i) + " is in \\(T\\)</span>. It uses \\(w_{" + WIKit.tex(i, 1) + "} = " + WIKit.tex(A[i], 1) + "\\) of the capacity; continue with \\(b' = " + WIKit.tex(j, 1) + " - " + WIKit.tex(A[i], 1) + " = " + WIKit.tex(pj, 1) + "\\).",
           hl: [out ? "max_out" : "max_in"], hlp: [out ? "t_out" : "t_in"], trace: true, fresh: out ? null : i,
           pic: { np: i - 1, bp: pj, pack: S.slice(), cand: i, state: out ? "rej" : "in", fly: !out, decided: decided, trace: true, wholeItems: true } });
     i = pi; j = pj;
   }
   const decided = Object.assign(cellsOfWhole(S, "in"), cellsOfWhole(rej, "out"));
   add({ filled: full, cells: cellsOf(path, "path"), path: path.slice(), S: S.slice(), rej: rej.slice(),
-        txt: "Row 0 reached. T = {" + S.map(k => esc(NAME[k])).join(", ") + "} has total weight " + sumA(S) + " ≤ " + tj +
-             " and total value <b>" + sumV(S) + "</b> = V[" + ti + ", " + tj + "] &mdash; an optimal packing" +
-             (whole ? "." : " of the subproblem (" + ti + ", " + tj + ")."),
-        ans: "max value = " + T[ti][tj] + "  ·  T = {" + S.map(k => NAME[k]).join(", ") + "}",
+        txt: "Row 0 reached. \\(T =\\) {" + (S.map(k => esc(NAME[k])).join(", ")) + "} has total weight " + sumA(S) + " ≤ " + tj + " and total value <b>" + sumV(S) + "</b> \\(= V[" + WIKit.tex(ti, 1) + ", " + WIKit.tex(tj, 1) + "]\\) &mdash; an optimal packing" + ((whole ? "." : " of the subproblem (" + ti + ", " + tj + ").")),
+        ans: "max value = " + (T[ti][tj]) + "  ·  \\(T =\\) {" + (S.map(k => NAME[k]).join(", ")) + "}",
         hl: ["ans"], hlp: ["t_ret"], trace: true, done: true,
         pic: { np: 0, bp: j, pack: S.slice(), cand: null, state: null, decided: decided, trace: true, wholeItems: true, done: true, cap: tj } });
 }
@@ -936,7 +1019,7 @@ function buildKnap() {
 
 function buildKnapV() {
   const ti = traceFrom ? traceFrom[0] : n, tj = traceFrom ? traceFrom[1] : ANSV;
-  const fw = x => x === INF ? "∞" : String(x);
+  const fw = x => x === INF ? "\\(\\infty\\)" : String(x);
   const pk = (i, j, pack, cand, state, fly) => ({ np: i, bp: j, pack: pack, cand: cand, state: state, fly: !!fly });
   const picGuess = (i, j, kind, fly) => kind === "in" ? pk(i, j, optSet(i - 1, j - Vv[i]), i, "in", fly)
                                                       : pk(i, j, optSet(i - 1, j), i, kind === "no" ? "nofit" : "out");
@@ -944,16 +1027,11 @@ function buildKnapV() {
   const fitCol = i => { let b = 0; for (let j = 0; j <= cap; j++) if (T[i][j] <= B) b = j; return b; };
 
   mkPhase("Base");
-  add({ filled: 0, txt: "<b>Subproblem (n′, v′)</b>: only items 1, …, n′ may be used, and their total value must be <i>exactly</i> v′; \
-<code>W[n′, v′]</code> is the <b>least total weight</b> that achieves this (∞ if no subset has value v′). With V = max v<sub>i</sub> = " + VMAX +
-         " no subset is worth more than nV = " + n + " · " + VMAX + " = " + cap + ", so the columns are v′ = 0, …, " + cap +
-         ". The <b>guess</b> is whether item n′ is included. The capacity b = " + B + " plays no role while the table is filled &mdash; \
-it is only used to read off the answer at the end.",
+  add({ filled: 0, txt: "<b>Subproblem \\((n', v')\\)</b>: only items \\(1, \\ldots, n'\\) may be used, and their total value must be <i>exactly</i> \\(v'\\); <code>W[n′, v′]</code> is the <b>least total weight</b> that achieves this (\\(\\infty\\) if no subset has value \\(v'\\)). With \\(V = \\max v_{i} = " + WIKit.tex(VMAX, 1) + "\\) no subset is worth more than \\(\\mathit{nV} = " + WIKit.tex(n, 1) + "\\) · " + VMAX + " = " + cap + ", so the columns are \\(v' = 0, \\ldots, " + WIKit.tex(cap, 1) + "\\). The <b>guess</b> is whether item \\(n'\\) is included. The capacity \\(b = " + WIKit.tex(B, 1) + "\\) plays no role while the table is filled &mdash; it is only used to read off the answer at the end.",
         hl: ["head"], hlp: ["p_V"], pic: { np: n, bp: cap, pack: [], cand: null, state: null, intro: true } });
   const row0 = []; for (let j = 0; j <= cap; j++) row0.push([0, j]);
   add({ filled: cap + 1, write: row0, cells: cellsOf(row0, "cur"),
-        txt: "<b>n′ = 0</b>: without items the only value that can be made is 0, with weight 0 &mdash; <code>W[0, 0] = 0</code>. \
-Every other value is impossible: <code>W[0, v′] = ∞</code> for v′ &gt; 0.",
+        txt: "<b>\\(n' = 0\\)</b>: without items the only value that can be made is 0, with weight 0 &mdash; <code>W[0, 0] = 0</code>. Every other value is impossible: <code>W[0, v′] = ∞</code> for \\(v' \\gt 0\\).",
         hl: ["base0", "baseinf"], hlp: ["p_base"], pic: pk(0, cap, null, null, null) });
 
   for (let i = 1; i <= n; i++) {
@@ -964,10 +1042,7 @@ Every other value is impossible: <code>W[0, v′] = ∞</code> for v′ &gt; 0."
       const arrows = [];
       for (let j = v; j <= cap; j++) if (T[i][j] !== T[i - 1][j]) arrows.push({ from: [i - 1, j - v], to: [i, j], kind: "in", lab: "", cls: "best" });
       add({ filled: ordOf(i, 0) + cap + 1, write: row, cells: cellsOf(row, "cur"), rowOf: i, arrows: arrows,
-            txt: "<b>Row n′ = " + i + "</b> (item " + nm(i) + ", w = " + w + ", v = " + v + "): for v′ &lt; " + v + " the item is worth \
-too much and the row above is copied; from v′ = " + v + " on, each cell is the lighter of <i>leave it out</i> (<code>W[" + (i - 1) +
-                 ", v′]</code>) and <i>take it</i> (<code>" + w + " + W[" + (i - 1) + ", v′ − " + v + "]</code>) &mdash; the row above \
-<b>shifted right by " + v + "</b>, plus " + w + ". The arrows mark the cells where taking it is strictly lighter.",
+            txt: "<b>Row \\(n' = " + WIKit.tex(i, 1) + "\\)</b> (item " + nm(i) + ", \\(w = " + WIKit.tex(w, 1) + ", v = " + WIKit.tex(v, 1) + "\\)): for \\(v' \\lt " + WIKit.tex(v, 1) + "\\) the item is worth too much and the row above is copied; from \\(v' = " + WIKit.tex(v, 1) + "\\) on, each cell is the lighter of <i>leave it out</i> (<code>W[" + ((i - 1)) + ", v′]</code>) and <i>take it</i> (<code>" + w + " + W[" + ((i - 1)) + ", v′ − " + v + "]</code>) &mdash; the row above <b>shifted right by " + v + "</b>, plus " + w + ". The arrows mark the cells where taking it is strictly lighter.",
             hl: ["skip", "min_out", "min_in"], hlp: ["p_loop", "p_if", "p_copy", "p_else", "p_min"], pic: picDone(i, fitCol(i)) });
       continue;
     }
@@ -977,9 +1052,7 @@ too much and the row above is copied; from v′ = " + v + " on, each cell is the
         add({ filled: pre + 1, cell: [i, j], write: [[i, j]],
               cells: { [(i - 1) + "," + j]: best === INF ? "pred" : "best", [i + "," + j]: "cur" },
               arrows: [{ from: [i - 1, j], to: [i, j], kind: "out", lab: "+0", cls: best === INF ? "cand" : "best" }],
-              txt: "<b>W[" + i + ", " + j + "]</b>: item " + nm(i) + ' is <span class="k-no">worth too much</span>, v<sub>' + i +
-                   "</sub> = " + v + " &gt; " + j + " = v′, so it cannot be part of a set of value exactly " + j + ". The only option is \
-to leave it out: <code>W[" + i + ", " + j + "] = W[" + (i - 1) + ", " + j + "] = " + fw(best) + "</code>.",
+              txt: "<b>W[" + i + ", " + j + "]</b>: item " + nm(i) + " is <span class=\"k-no\">worth too much</span>, \\(v_{" + WIKit.tex(i, 1) + "} = " + WIKit.tex(v, 1) + " \\gt " + WIKit.tex(j, 1) + " = v'\\), so it cannot be part of a set of value exactly " + j + ". The only option is to leave it out: <code>W[" + i + ", " + j + "] = W[" + ((i - 1)) + ", " + j + "] = " + fw(best) + "</code>.",
               hl: ["skip"], hlp: ["p_if", "p_copy"], pic: picGuess(i, j, "no") });
         continue;
       }
@@ -993,11 +1066,7 @@ to leave it out: <code>W[" + i + ", " + j + "] = W[" + (i - 1) + ", " + j + "] =
         add({ filled: pre, cell: [i, j], cells: c,
               arrows: [{ from: [x.pi, x.pj], to: [i, j], kind: x.kind, lab: "+" + x.add, cls: "cand" }],
               txt: "<b>W[" + i + ", " + j + "]</b>, guess " + (k + 1) + " of 2: " +
-                   (isIn ? '<span class="k-in">take</span> item ' + nm(i) + " (v = " + v + " ≤ " + j + "). It brings value " + v +
-                           " and weight " + w + "; the remaining value " + j + " − " + v + " = " + r + " must come from items 1…" + (i - 1) +
-                           ", as light as possible: <code>" + w + " + W[" + (i - 1) + ", " + r + "] = " + w + " + " + fw(T[i - 1][r]) +
-                           " = " + fw(x.val) + "</code>" +
-                           (x.val === INF ? " &mdash; value " + r + " cannot be made from items 1…" + (i - 1) + ", so this way is impossible." : ".")
+                   (isIn ? "<span class=\"k-in\">take</span> item " + nm(i) + " \\((v = " + WIKit.tex(v, 1) + " \\le " + WIKit.tex(j, 1) + ")\\). It brings value " + v + " and weight " + w + "; the remaining value " + j + " − " + v + " = " + r + " must come from items 1…" + ((i - 1)) + ", as light as possible: <code>" + w + " + W[" + ((i - 1)) + ", " + r + "] = " + w + " + " + fw(T[i - 1][r]) + " = " + fw(x.val) + "</code>" + ((x.val === INF ? " &mdash; value " + r + " cannot be made from items 1…" + (i - 1) + ", so this way is impossible." : "."))
                          : '<span class="k-out">leave out</span> item ' + nm(i) + ". Then items 1…" + (i - 1) + " must make value exactly " + j +
                            " on their own: <code>W[" + (i - 1) + ", " + j + "] = " + fw(x.val) + "</code>" +
                            (x.val === INF ? " &mdash; impossible." : ".")),
@@ -1006,13 +1075,10 @@ to leave it out: <code>W[" + i + ", " + j + "] = W[" + (i - 1) + ", " + j + "] =
       const win = g.filter(x => x.val === best), chosen = win[0];
       const cells = Object.assign({}, predCells); cells[i + "," + j] = "cur";
       add({ filled: pre + 1, cell: [i, j], write: [[i, j]], cells: cells, arrows: arrowsAll,
-            txt: "<b>W[" + i + ", " + j + "] = " + fw(best) + "</b> = min{ " + g.map(x => fw(x.val)).join(", ") + " }: " +
-                 (best === INF ? "neither way reaches value exactly " + j + " &mdash; it cannot be made from items 1…" + i + "."
+            txt: "<b>\\(W[" + WIKit.tex(i, 1) + ", " + WIKit.tex(j, 1) + "] = " + WIKit.tex(fw(best), 1) + "\\)</b> = min{ " + (g.map(x => fw(x.val)).join(", ")) + " }: " + ((best === INF ? "neither way reaches value exactly " + j + " &mdash; it cannot be made from items 1…" + i + "."
                   : win.length > 1 ? "taking item " + nm(i) + " or leaving it out is <i>equally light</i> here."
-                  : chosen.kind === "in" ? '<span class="k-in">take</span> item ' + nm(i) + " (" + w + " + W[" + (i - 1) + ", " + r + "] = " +
-                                           w + " + " + fw(T[i - 1][r]) + " is lighter" + (gout.val === INF ? " &mdash; without it, value " + j + " is impossible" : " than " + fw(gout.val)) + ")."
-                  : '<span class="k-out">leave out</span> item ' + nm(i) + " (W[" + (i - 1) + ", " + j + "] = " + best + " is lighter than " +
-                    w + " + " + fw(T[i - 1][r]) + (gin.val === INF ? " = ∞" : "") + ")."),
+                  : chosen.kind === "in" ? "<span class=\"k-in\">take</span> item " + nm(i) + " (\\(" + WIKit.tex(w, 1) + " + W[" + WIKit.tex(i - 1, 1) + ", " + WIKit.tex(r, 1) + "] = " + WIKit.tex(w, 1) + " + " + WIKit.tex(fw(T[i - 1][r]), 1) + "\\) is lighter" + ((gout.val === INF ? " &mdash; without it, value " + j + " is impossible" : " than " + fw(gout.val))) + ")."
+                  : "<span class=\"k-out\">leave out</span> item " + nm(i) + " (\\(W[" + WIKit.tex(i - 1, 1) + ", " + WIKit.tex(j, 1) + "] = " + WIKit.tex(best, 1) + "\\) is lighter than " + w + " + " + fw(T[i - 1][r]) + ((gin.val === INF ? " \\(= \\infty\\)" : "")) + ").")),
             hl: ["min_out", "min_in"], hlp: ["p_else", "p_min"],
             pic: best === INF ? picDone(i, j) : picGuess(i, j, chosen.kind, chosen.kind === "in" && gran !== 2) });
     }
@@ -1026,17 +1092,11 @@ to leave it out: <code>W[" + i + ", " + j + "] = W[" + (i - 1) + ", " + j + "] =
     else if (T[n][j] !== INF) { fit[n + "," + j] = "over"; nOver++; if (j > ANSV && nextOver < 0) nextOver = j; }
   }
   add({ filled: full, rowOf: n, cells: fit,
-        txt: "The table is complete. Row n = " + n + " lists, for every value v′, the least weight <code>W[" + n + ", v′]</code> of a subset \
-with value exactly v′. Only now does the capacity come in: compare each entry with <b>b = " + B + "</b>. " + nFit + " value" +
-             (nFit === 1 ? " fits" : "s fit") + " (green); " + nOver + (nOver === 1 ? " is" : " are") + " reachable, but only above the \
-capacity (dashed); the ∞ entries cannot be reached at all.",
+        txt: "The table is complete. Row \\(n = " + WIKit.tex(n, 1) + "\\) lists, for every value \\(v'\\), the least weight <code>W[" + n + ", v′]</code> of a subset with value exactly \\(v'\\). Only now does the capacity come in: compare each entry with <b>\\(b = " + WIKit.tex(B, 1) + "\\)</b>. " + nFit + " value" + ((nFit === 1 ? " fits" : "s fit")) + " (green); " + nOver + ((nOver === 1 ? " is" : " are")) + " reachable, but only above the capacity (dashed); the \\(\\infty\\) entries cannot be reached at all.",
         hl: ["ans"], hlp: ["p_ret"], pic: { answer: 1 } });
   const fit2 = Object.assign({}, fit); fit2[n + "," + ANSV] = "cur";
   add({ filled: full, cell: [n, ANSV], cells: fit2,
-        txt: "The answer is the <b>largest</b> value that still fits: <code>max{ v′ : W[" + n + ", v′] ≤ " + B + " } = " + ANSV +
-             "</code>, reached with weight W[" + n + ", " + ANSV + "] = " + T[n][ANSV] + " ≤ " + B + "." +
-             (nextOver >= 0 ? " Larger values are reachable &mdash; e.g. v′ = " + nextOver + " &mdash; but only with weight " +
-                              T[n][nextOver] + " &gt; b." : ""),
+        txt: "The answer is the <b>largest</b> value that still fits: <code>max{ v′ : W[" + n + ", v′] ≤ " + B + " } = " + ANSV + "</code>, reached with weight \\(W[" + WIKit.tex(n, 1) + ", " + WIKit.tex(ANSV, 1) + "] = " + WIKit.tex(T[n][ANSV], 1) + " \\le " + WIKit.tex(B, 1) + "\\)." + ((nextOver >= 0 ? " Larger values are reachable &mdash; e.g. \\(v' = " + WIKit.tex(nextOver, 1) + "\\) &mdash; but only with weight \\(" + WIKit.tex(T[n][nextOver], 1) + " \\gt b\\)." : "")),
         ans: "max value = " + ANSV, hl: ["ans"], hlp: ["p_ret"], pic: { answer: 2 } });
 
   if (T[ti][tj] === INF) {
@@ -1051,10 +1111,7 @@ capacity (dashed); the ∞ entries cannot be reached at all.",
   let i = ti, j = tj, S = [], rej = [], path = [[ti, tj]];
   const whole = (ti === n && tj === ANSV);
   add({ filled: full, cells: cellsOf(path, "path"), path: path.slice(), S: [], rej: [],
-        txt: "The table holds <i>weights</i> only. To get the set T, retrace the recurrence from <b>W[" + ti + ", " + tj + "] = " +
-             T[ti][tj] + "</b>" + (whole ? " &mdash; the optimal value v′ = " + tj : " &mdash; the cell you clicked") + ": at each row ask \
-whether the weight came from the cell straight above (item left out) or from the cell v<sub>n′</sub> columns to the left (item taken), \
-and follow that arrow back.",
+        txt: "The table holds <i>weights</i> only. To get the set \\(T\\), retrace the recurrence from <b>\\(W[" + WIKit.tex(ti, 1) + ", " + WIKit.tex(tj, 1) + "] = " + WIKit.tex(T[ti][tj], 1) + "\\)</b>" + ((whole ? " &mdash; the optimal value \\(v' = " + WIKit.tex(tj, 1) + "\\)" : " &mdash; the cell you clicked")) + ": at each row ask whether the weight came from the cell straight above (item left out) or from the cell \\(v_{n'}\\) columns to the left (item taken), and follow that arrow back.",
         hl: ["head"], hlp: ["t_head", "t_init"], trace: true,
         pic: { np: ti, bp: tj, pack: [], cand: null, state: null, decided: {}, trace: true } });
   while (i >= 1) {
@@ -1068,13 +1125,9 @@ and follow that arrow back.",
     add({ filled: full, cell: [i, j], cells: cells, path: path.slice(), S: S.slice(), rej: rej.slice(),
           arrows: [{ from: [pi, pj], to: [i, j], kind: out ? "out" : "in", lab: "+" + (out ? 0 : A[i]), cls: "taken" }],
           txt: out
-            ? "<code>W[" + i + ", " + j + "] = " + T[i][j] + " = W[" + (i - 1) + ", " + j + "]</code>: the weight was reached without \
-item " + nm(i) + ', so <span class="k-out">it stays out</span>; the value stays v′ = ' + j + "." +
-              (tie ? " <i>(Taking it would have been equally light &mdash; the traceback tests the first case of the recurrence first, \
-so on a tie the item is left out.)</i>" : "")
-            : "<code>W[" + i + ", " + j + "] = " + T[i][j] + " ≠ W[" + (i - 1) + ", " + j + "] = " + fw(T[i - 1][j]) + "</code>, so the weight \
-must come from the other case: <span class=\"k-in\">item " + nm(i) + " is in T</span>. It contributes v<sub>" + i + "</sub> = " + Vv[i] +
-              " of the value; continue with v′ = " + j + " − " + Vv[i] + " = " + pj + ".",
+            ? "<code>W[" + i + ", " + j + "] = " + (T[i][j]) + " = W[" + ((i - 1)) + ", " + j + "]</code>: the weight was reached without item " + nm(i) + ", so <span class=\"k-out\">it stays out</span>; the value stays \\(v' = " + WIKit.tex(j, 1) + "\\)." + ((tie ? " <i>(Taking it would have been equally light &mdash; the traceback tests the first case of the recurrence first, \
+so on a tie the item is left out.)</i>" : ""))
+            : "<code>W[" + i + ", " + j + "] = " + (T[i][j]) + " ≠ W[" + ((i - 1)) + ", " + j + "] = " + fw(T[i - 1][j]) + "</code>, so the weight must come from the other case: <span class=\"k-in\">item " + nm(i) + " is in \\(T\\)</span>. It contributes \\(v_{" + WIKit.tex(i, 1) + "} = " + WIKit.tex(Vv[i], 1) + "\\) of the value; continue with \\(v' = " + WIKit.tex(j, 1) + " - " + WIKit.tex(Vv[i], 1) + " = " + WIKit.tex(pj, 1) + "\\).",
           hl: [out ? "min_out" : "min_in"], hlp: [out ? "t_out" : "t_in"], trace: true, fresh: out ? null : i,
           pic: { np: i - 1, bp: pj, pack: S.slice(), cand: i, state: out ? "rej" : "in", fly: !out, decided: decided, trace: true, wholeItems: true } });
     i = pi; j = pj;
@@ -1082,12 +1135,10 @@ must come from the other case: <span class=\"k-in\">item " + nm(i) + " is in T</
   const decided = Object.assign(cellsOfWhole(S, "in"), cellsOfWhole(rej, "out"));
   const wS = sumA(S), Sn = S.map(k => esc(NAME[k])).join(", ");
   add({ filled: full, cells: cellsOf(path, "path"), path: path.slice(), S: S.slice(), rej: rej.slice(),
-        txt: "Row 0 reached with v′ = 0. T = {" + Sn + "} has total value exactly " + sumV(S) + " and total weight <b>" + wS + "</b> = W[" +
-             ti + ", " + tj + "]" +
-             (whole ? " ≤ b = " + B + " &mdash; an optimal packing."
-              : wS <= B ? " ≤ b = " + B + ": the lightest way to reach value " + tj + " with items 1…" + ti + ", and it fits."
-              : " &gt; b = " + B + ": the lightest way to reach value " + tj + " with items 1…" + ti + " &mdash; but it does not fit the knapsack."),
-        ans: (whole ? "max value = " + tj : "value " + tj + ", weight " + wS) + "  ·  T = {" + S.map(k => NAME[k]).join(", ") + "}",
+        txt: "Row 0 reached with \\(v' = 0\\). \\(T = \\{" + WIKit.tex(Sn, 1) + "\\}\\) has total value exactly " + sumV(S) + " and total weight <b>" + wS + "</b> \\(= W[" + WIKit.tex(ti, 1) + ", " + WIKit.tex(tj, 1) + "]\\)" + ((whole ? " \\(\\le b = " + WIKit.tex(B, 1) + "\\) &mdash; an optimal packing."
+              : wS <= B ? " \\(\\le b = " + WIKit.tex(B, 1) + "\\): the lightest way to reach value " + tj + " with items 1…" + ti + ", and it fits."
+              : " \\(\\gt b = " + WIKit.tex(B, 1) + "\\): the lightest way to reach value " + tj + " with items 1…" + ti + " &mdash; but it does not fit the knapsack.")),
+        ans: "" + ((whole ? "max value = " + tj : "value " + tj + ", weight " + wS)) + "  ·  \\(T =\\) {" + (S.map(k => NAME[k]).join(", ")) + "}",
         hl: ["ans"], hlp: ["t_ret"], trace: true, done: true,
         pic: { np: 0, bp: 0, pack: S.slice(), cand: null, state: null, decided: decided, trace: true, wholeItems: true, done: true, cap: tj } });
 }
@@ -1101,9 +1152,8 @@ function buildSubset() {
   const tname = part ? "Σ/2" : "t";
   if (!feasible()) {
     mkPhase("Odd sum");
-    add({ filled: 0, txt: "Σ = " + SUM + " is <b>odd</b>, so no two subsets can have the same sum &mdash; the answer is " +
-           yn(false) + " before any table is filled. (The table is drawn for ⌊Σ/2⌋ = " + cap + " but never computed.)",
-          ans: "no partition: Σ is odd", hl: ["odd"], pic: { np: 0, bp: cap, rest: null, cand: null, state: null, intro: true, odd: true } });
+    add({ filled: 0, txt: "\\(\\Sigma= " + WIKit.tex(SUM, 1) + "\\) is <b>odd</b>, so no two subsets can have the same sum &mdash; the answer is " + yn(false) + " before any table is filled. (The table is drawn for \\(\\lfloor\\Sigma/2\\rfloor= " + WIKit.tex(cap, 1) + "\\) but never computed.)",
+          ans: "no partition: \\(\\Sigma\\) is odd", hl: ["odd"], pic: { np: 0, bp: cap, rest: null, cand: null, state: null, intro: true, odd: true } });
     return;
   }
   const ti = traceFrom ? traceFrom[0] : n, tj = traceFrom ? traceFrom[1] : cap;
@@ -1115,15 +1165,11 @@ function buildSubset() {
   const picDone = (i, j) => ({ np: i, bp: j, rest: optSet(i, j), cand: null, state: null });
 
   mkPhase("Base");
-  add({ filled: 0, txt: "<b>Subproblem (n′, s)</b>: can the sum s be made <i>exactly</i> from the numbers 1, …, n′? " +
-         (part ? "Σ = " + SUM + " is even, so we ask for Σ/2 = " + cap + ": " : "") + "The original problem is the bottom-right " +
-         "corner (" + n + ", " + cap + "). The <b>guess</b> is whether a<sub>n′</sub> is used; either way, what remains is a " +
-         "smaller subproblem in the row above.",
+  add({ filled: 0, txt: "<b>Subproblem \\((n', s)\\)</b>: can the sum \\(s\\) be made <i>exactly</i> from the numbers \\(1, \\ldots, n'\\)? " + ((part ? "\\(\\Sigma= " + WIKit.tex(SUM, 1) + "\\) is even, so we ask for \\(\\Sigma/2 = " + WIKit.tex(cap, 1) + "\\): " : "")) + "The original problem is the bottom-right corner (" + n + ", " + cap + "). The <b>guess</b> is whether \\(a_{n'}\\) is used; either way, what remains is a smaller subproblem in the row above.",
         hl: ["head"], pic: { np: n, bp: cap, rest: [], cand: null, state: null, intro: true } });
   const row0 = []; for (let j = 0; j <= cap; j++) row0.push([0, j]);
   add({ filled: cap + 1, write: row0, cells: cellsOf(row0, "cur"),
-        txt: "<b>n′ = 0</b>: with no numbers only the sum 0 can be made &mdash; <code>R[0, 0] = yes</code>, every other " +
-             "<code>R[0, s] = no</code>.",
+        txt: "<b>\\(n' = 0\\)</b>: with no numbers only the sum 0 can be made &mdash; <code>R[0, 0] = yes</code>, every other <code>R[0, s] = no</code>.",
         hl: ["base"], hlp: ["p_base"], pic: { np: 0, bp: 0, rest: [], cand: null, state: null } });
 
   for (let i = 1; i <= n; i++) {
@@ -1135,10 +1181,7 @@ function buildSubset() {
       for (let j = a; j <= cap; j++) if (T[i - 1][j - a] && !T[i - 1][j])
         arrows.push({ from: [i - 1, j - a], to: [i, j], kind: "in", lab: "", cls: "best" });
       add({ filled: ordOf(i, 0) + cap + 1, write: row, cells: cellsOf(row, "cur"), rowOf: i, arrows: arrows,
-            txt: "<b>Row n′ = " + i + "</b> (a<sub>" + i + "</sub> = " + a + "): the row above stays reachable, <i>and</i> every " +
-                 "reachable sum s of the row above now also gives s + " + a + ". So row " + i + " = row " + (i - 1) + " OR " +
-                 "(row " + (i - 1) + " <b>shifted right by " + a + "</b>) &mdash; the arrows show the shift where it creates " +
-                 "new yes-cells.",
+            txt: "<b>Row \\(n' = " + WIKit.tex(i, 1) + "\\)</b> \\((a_{" + WIKit.tex(i, 1) + "} = " + WIKit.tex(a, 1) + ")\\): the row above stays reachable, <i>and</i> every reachable sum \\(s\\) of the row above now also gives \\(s + " + WIKit.tex(a, 1) + "\\). So row " + i + " = row " + ((i - 1)) + " OR (row " + ((i - 1)) + " <b>shifted right by " + a + "</b>) &mdash; the arrows show the shift where it creates new yes-cells.",
             hl: ["skip", "or_out", "or_in"], hlp: ["p_loop", "p_if", "p_copy", "p_else", "p_or"], pic: picDone(i, cap) });
       continue;
     }
@@ -1148,9 +1191,7 @@ function buildSubset() {
         add({ filled: pre + 1, cell: [i, j], write: [[i, j]],
               cells: { [(i - 1) + "," + j]: best ? "best" : "pred", [i + "," + j]: "cur" },
               arrows: [{ from: [i - 1, j], to: [i, j], kind: "out", lab: "", cls: best ? "best" : "cand" }],
-              txt: "<b>R[" + i + ", " + j + "]</b>: a<sub>" + i + "</sub> = " + a + ' <span class="k-no">is larger than s = ' + j +
-                   "</span>, so it cannot be part of this sum. Copy the cell above: <code>R[" + i + ", " + j + "] = R[" + (i - 1) +
-                   ", " + j + "] = </code>" + yn(best) + ".",
+              txt: "<b>R[" + i + ", " + j + "]</b>: \\(a_{" + WIKit.tex(i, 1) + "} = " + WIKit.tex(a, 1) + "\\) <span class=\"k-no\">is larger than \\(s = " + WIKit.tex(j, 1) + "\\)</span>, so it cannot be part of this sum. Copy the cell above: <code>R[" + i + ", " + j + "] = R[" + ((i - 1)) + ", " + j + "] = </code>" + yn(best) + ".",
               hl: ["skip"], hlp: ["p_if", "p_copy"], pic: picGuess(i, j, "no") });
         continue;
       }
@@ -1162,22 +1203,18 @@ function buildSubset() {
         add({ filled: pre, cell: [i, j], cells: c,
               arrows: [{ from: [x.pi, x.pj], to: [i, j], kind: x.kind, lab: "", cls: "cand" }],
               txt: "<b>R[" + i + ", " + j + "]</b>, guess " + (k + 1) + " of 2: " +
-                   (isIn ? '<span class="k-in">use</span> a<sub>' + i + "</sub> = " + a + ". Then the other numbers must make " +
-                           j + " − " + a + " = " + (j - a) + ": <code>R[" + (i - 1) + ", " + (j - a) + "] = </code>" + yn(x.val) + "."
-                         : '<span class="k-out">skip</span> a<sub>' + i + "</sub>. Then the numbers 1…" + (i - 1) + " must make " + j +
-                           " on their own: <code>R[" + (i - 1) + ", " + j + "] = </code>" + yn(x.val) + "."),
+                   (isIn ? "<span class=\"k-in\">use</span> \\(a_{" + WIKit.tex(i, 1) + "} = " + WIKit.tex(a, 1) + "\\). Then the other numbers must make " + j + " − " + a + " = " + ((j - a)) + ": <code>R[" + ((i - 1)) + ", " + ((j - a)) + "] = </code>" + yn(x.val) + "."
+                         : "<span class=\"k-out\">skip</span> \\(a_{" + WIKit.tex(i, 1) + "}\\). Then the numbers 1…" + ((i - 1)) + " must make " + j + " on their own: <code>R[" + ((i - 1)) + ", " + j + "] = </code>" + yn(x.val) + "."),
               hl: [isIn ? "or_in" : "or_out"], hlp: ["p_else", "p_or"], pic: picGuess(i, j, x.kind, isIn) });
       });
       const win = g.filter(x => x.val), chosen = win[0] || g[0];
       const cells = Object.assign({}, predCells); cells[i + "," + j] = "cur";
       add({ filled: pre + 1, cell: [i, j], write: [[i, j]], cells: cells, arrows: arrowsAll,
-            txt: "<b>R[" + i + ", " + j + "] = </b>" + yn(best) + ": " +
-                 (!best ? "neither R[" + (i - 1) + ", " + j + "] nor R[" + (i - 1) + ", " + (j - a) + "] holds &mdash; " + j +
+            txt: "<b>\\(R[" + WIKit.tex(i, 1) + ", " + WIKit.tex(j, 1) + "] =\\) </b>" + yn(best) + ": " + ((!best ? "neither R[" + (i - 1) + ", " + j + "] nor R[" + (i - 1) + ", " + (j - a) + "] holds &mdash; " + j +
                           " cannot be made from the first " + i + " numbers."
-                  : win.length > 1 ? "both ways work: " + j + " is reachable with <i>and</i> without a<sub>" + i + "</sub>."
-                  : chosen.kind === "in" ? '<span class="k-in">only with</span> a<sub>' + i + "</sub> = " + a + ": " + (j - a) +
-                                           " is reachable from the row above, " + j + " is not."
-                  : '<span class="k-out">already without</span> a<sub>' + i + "</sub>: R[" + (i - 1) + ", " + j + "] holds."),
+                  : win.length > 1 ? "both ways work: " + j + " is reachable with <i>and</i> without \\(a_{" + WIKit.tex(i, 1) + "}\\)."
+                  : chosen.kind === "in" ? "<span class=\"k-in\">only with</span> \\(a_{" + WIKit.tex(i, 1) + "} = " + WIKit.tex(a, 1) + "\\): " + ((j - a)) + " is reachable from the row above, " + j + " is not."
+                  : "<span class=\"k-out\">already without</span> \\(a_{" + WIKit.tex(i, 1) + "}\\): R[" + ((i - 1)) + ", " + j + "] holds.")),
             hl: ["or_out", "or_in"], hlp: ["p_else", "p_or"],
             pic: best ? picGuess(i, j, chosen.kind, chosen.kind === "in" && gran !== 2) : picDone(i, j) });
     }
@@ -1189,7 +1226,7 @@ function buildSubset() {
     add({ filled: full, cell: [ti, tj], cells: cellsOf([[ti, tj]], "cur"),
           txt: "<code>R[" + ti + ", " + tj + "] = </code>" + yn(false) + ": the sum " + tj + " cannot be made from the numbers 1…" + ti +
                (part ? ", so there is <b>no partition</b> into two equal halves." : ".") + " There is nothing to backtrace.",
-          ans: (part ? "no partition" : "no subset") + " — R[" + ti + ", " + tj + "] = no",
+          ans: "" + ((part ? "no partition" : "no subset")) + " — \\(R[" + WIKit.tex(ti, 1) + ", " + WIKit.tex(tj, 1) + "] =\\) no",
           hl: ["ans"], hlp: ["t_none"], trace: true, none: true, pic: picDone(ti, tj) });
     return;
   }
@@ -1214,12 +1251,8 @@ function buildSubset() {
     add({ filled: full, cell: [i, j], cells: cells, path: path.slice(), S: S.slice(), rej: rej.slice(),
           arrows: [{ from: [pi, pj], to: [i, j], kind: out ? "out" : "in", lab: "", cls: "taken" }],
           txt: out
-            ? "<code>R[" + (i - 1) + ", " + j + "] = </code>" + yn(true) + ": " + j + " is reachable without a<sub>" + i + "</sub> = " + A[i] +
-              ', so <span class="k-out">' + (part ? "it goes to the right pan" : "it is left out") + "</span>; s stays " + j + "." +
-              (tie ? " <i>(Using it would also have worked &mdash; the code checks the first case first.)</i>" : "")
-            : "<code>R[" + (i - 1) + ", " + j + "] = </code>" + yn(false) + ", so the yes must come from the other case: " +
-              '<span class="k-in">a<sub>' + i + "</sub> = " + A[i] + (part ? " goes to the left pan" : " is in S") + "</span>. Continue with s = " +
-              j + " − " + A[i] + " = " + pj + ".",
+            ? "<code>R[" + ((i - 1)) + ", " + j + "] = </code>" + yn(true) + ": " + j + " is reachable without \\(a_{" + WIKit.tex(i, 1) + "} = " + WIKit.tex(A[i], 1) + "\\), so <span class=\"k-out\">" + ((part ? "it goes to the right pan" : "it is left out")) + "</span>; \\(s\\) stays " + j + "." + ((tie ? " <i>(Using it would also have worked &mdash; the code checks the first case first.)</i>" : ""))
+            : "<code>R[" + ((i - 1)) + ", " + j + "] = </code>" + yn(false) + ", so the yes must come from the other case: <span class=\"k-in\">\\(a_{" + WIKit.tex(i, 1) + "} = " + WIKit.tex(A[i], 1) + "\\)" + ((part ? " goes to the left pan" : " is in \\(S\\)")) + "</span>. Continue with \\(s = " + WIKit.tex(j, 1) + " - " + WIKit.tex(A[i], 1) + " = " + WIKit.tex(pj, 1) + "\\).",
           hl: [out ? "or_out" : "or_in"], hlp: [out ? "t_out" : "t_in"], trace: true, fresh: out ? null : i,
           pic: { np: i - 1, bp: pj, rest: S.slice(), cand: i, state: out ? "rej" : "in", fly: true, decided: decided, trace: true,
                  wholeItems: true, cap: tj, fresh: i } });
@@ -1228,12 +1261,12 @@ function buildSubset() {
   const decided = Object.assign(cellsOfWhole(S, "in"), cellsOfWhole(rej, "out"));
   const R = []; for (let k = 1; k <= n; k++) if (!decided[k] || decided[k] === "out") R.push(k);
   add({ filled: full, cells: cellsOf(path, "path"), path: path.slice(), S: S.slice(), rej: rej.slice(),
-        txt: "Row 0 reached with s = 0: " + (part
+        txt: "Row 0 reached with \\(s = 0\\): " + ((part
              ? "left pan {" + S.map(k => esc(NAME[k])).join(", ") + "} and right pan {" + R.map(k => esc(NAME[k])).join(", ") +
                "} both weigh <b>" + cap + "</b> &mdash; the balance is level."
-             : "S = {" + S.map(k => esc(NAME[k])).join(", ") + "} adds up to <b>" + sumA(S) + "</b> = " + tj + "."),
+             : "\\(S =\\) {" + (S.map(k => esc(NAME[k])).join(", ")) + "} adds up to <b>" + sumA(S) + "</b> = " + tj + ".")),
         ans: part ? "partition: {" + S.map(k => NAME[k]).join(", ") + "} | {" + R.map(k => NAME[k]).join(", ") + "}"
-                  : "S = {" + S.map(k => NAME[k]).join(", ") + "}, sum " + tj,
+                  : "\\(S =\\) {" + (S.map(k => NAME[k]).join(", ")) + "}, sum " + tj,
         hl: ["ans"], hlp: ["t_ret"], trace: true, done: true,
         pic: { np: 0, bp: 0, rest: S.slice(), cand: null, state: null, decided: decided, trace: true, wholeItems: true, done: true, cap: tj } });
 }
@@ -1248,15 +1281,11 @@ function buildZero() {
   const picDone = (i, j) => pic(i, j, optSet(i, j), null, null);
 
   mkPhase("Base");
-  add({ filled: 0, txt: "<b>Subproblem (n′, s)</b>: does a <i>non-empty</i> subset of x<sub>1</sub>, …, x<sub>n′</sub> sum to exactly s? " +
-         "The sums of subsets range from −N = " + LO + " (every negative number) to P = " + sumOf(cap) + " (every positive one), one column " +
-         "each; the answer is the cell (" + n + ", 0). The <b>guess</b> is whether x<sub>n′</sub> is used: not at all, on its own, or together " +
-         "with a non-empty rest summing to s − x<sub>n′</sub>.",
+  add({ filled: 0, txt: "<b>Subproblem \\((n', s)\\)</b>: does a <i>non-empty</i> subset of \\(x_{1}, \\ldots, x_{n'}\\) sum to exactly \\(s\\)? The sums of subsets range from \\(-N = " + WIKit.tex(LO, 1) + "\\) (every negative number) to \\(P = " + WIKit.tex(sumOf(cap), 1) + "\\) (every positive one), one column each; the answer is the cell (" + n + ", 0). The <b>guess</b> is whether \\(x_{n'}\\) is used: not at all, on its own, or together with a non-empty rest summing to \\(s - x_{n'}\\).",
         hl: ["head"], pic: { np: n, bp: z, rest: [], cand: null, state: null, intro: true } });
   const row0 = []; for (let j = 0; j <= cap; j++) row0.push([0, j]);
   add({ filled: cap + 1, write: row0, cells: cellsOf(row0, "cur"),
-        txt: "<b>n′ = 0</b>: there is no non-empty subset of nothing &mdash; <code>R[0, s] = no</code> for every s, including s = 0. " +
-             "(The empty set sums to 0, but it is excluded on purpose.)",
+        txt: "<b>\\(n' = 0\\)</b>: there is no non-empty subset of nothing &mdash; <code>R[0, s] = no</code> for every \\(s\\), including \\(s = 0\\). (The empty set sums to 0, but it is excluded on purpose.)",
         hl: ["base"], hlp: ["p_base"], pic: { np: 0, bp: z, rest: [], cand: null, state: null } });
 
   for (let i = 1; i <= n; i++) {
@@ -1271,9 +1300,7 @@ function buildZero() {
         if (pj >= 0 && pj <= cap && T[i - 1][pj]) arrows.push({ from: [i - 1, pj], to: [i, j], kind: "in", lab: "", cls: "best" });
       }
       add({ filled: ordOf(i, 0) + cap + 1, write: row, cells: cellsOf(row, "cur"), rowOf: i, arrows: arrows,
-            txt: "<b>Row n′ = " + i + "</b> (x<sub>" + i + "</sub> = " + sg(x) + "): the row above stays, the cell s = " + sg(x) +
-                 " becomes yes (x<sub>" + i + "</sub> alone), and every yes of the row above <b>shifts by " + sg(x) + "</b> &mdash; to the " +
-                 (x >= 0 ? "right" : "left") + ".",
+            txt: "<b>Row \\(n' = " + WIKit.tex(i, 1) + "\\)</b> \\((x_{" + WIKit.tex(i, 1) + "} = " + WIKit.tex(sg(x), 1) + ")\\): the row above stays, the cell \\(s = " + WIKit.tex(sg(x), 1) + "\\) becomes yes (\\(x_{" + WIKit.tex(i, 1) + "}\\) alone), and every yes of the row above <b>shifts by " + sg(x) + "</b> &mdash; to the " + ((x >= 0 ? "right" : "left")) + ".",
             hl: ["or_out", "or_alone", "or_in"], hlp: ["p_loop", "p_or"], pic: picDone(i, z) });
       continue;
     }
@@ -1289,11 +1316,9 @@ function buildZero() {
         add({ filled: pre, cell: [i, j], cells: c,
               arrows: q.pi >= 0 ? [{ from: [q.pi, q.pj], to: [i, j], kind: q.kind, lab: "", cls: "cand" }] : [],
               txt: "<b>R[" + i + ", " + sg(s) + "]</b>, guess " + (k + 1) + " of " + g.length + ": " +
-                   (q.kind === "out" ? '<span class="k-out">skip</span> x<sub>' + i + "</sub>: the numbers 1…" + (i - 1) + " must make " + sg(s) +
-                                       " on their own &mdash; <code>R[" + (i - 1) + ", " + sg(s) + "] = </code>" + yn(q.val) + "."
-                  : q.kind === "alone" ? "x<sub>" + i + "</sub> <span class=\"k-in\">alone</span>: is " + sg(x) + " = " + sg(s) + "? " + yn(q.val) + "."
-                  : '<span class="k-in">use</span> x<sub>' + i + "</sub> = " + sg(x) + " with a non-empty rest that makes " + sg(s) + " − (" + sg(x) +
-                    ") = " + sg(s - x) + ": <code>R[" + (i - 1) + ", " + sg(s - x) + "] = </code>" + yn(q.val) + "."),
+                   (q.kind === "out" ? "<span class=\"k-out\">skip</span> \\(x_{" + WIKit.tex(i, 1) + "}\\): the numbers 1…" + ((i - 1)) + " must make " + sg(s) + " on their own &mdash; <code>R[" + ((i - 1)) + ", " + sg(s) + "] = </code>" + yn(q.val) + "."
+                  : q.kind === "alone" ? "\\(x_{" + WIKit.tex(i, 1) + "}\\) <span class=\"k-in\">alone</span>: is " + sg(x) + " = " + sg(s) + "? " + yn(q.val) + "."
+                  : "<span class=\"k-in\">use</span> \\(x_{" + WIKit.tex(i, 1) + "} = " + WIKit.tex(sg(x), 1) + "\\) with a non-empty rest that makes " + sg(s) + " − (" + sg(x) + ") = " + sg(s - x) + ": <code>R[" + ((i - 1)) + ", " + sg(s - x) + "] = </code>" + yn(q.val) + "."),
               hl: [q.kind === "out" ? "or_out" : q.kind === "alone" ? "or_alone" : "or_in"], hlp: ["p_or"],
               pic: q.kind === "out" ? pic(i, j, optSet(i - 1, j), i, "out")
                  : q.kind === "alone" ? Object.assign(pic(i, j, q.val ? [] : null, i, "in", true), { alone: true })
@@ -1301,14 +1326,12 @@ function buildZero() {
       });
       const win = g.filter(q => q.val), chosen = win[0];
       const cells = Object.assign({}, predCells); cells[i + "," + j] = "cur";
-      const noIn = !gIn ? " (s − x<sub>" + i + "</sub> = " + sg(s - x) + " is outside the range, so no rest could make it)" : "";
+      const noIn = !gIn ? " (\\(s - x_{" + WIKit.tex(i, 1) + "} = " + WIKit.tex(sg(s - x), 1) + "\\) is outside the range, so no rest could make it)" : "";
       add({ filled: pre + 1, cell: [i, j], write: [[i, j]], cells: cells, arrows: arrowsAll,
-            txt: "<b>R[" + i + ", " + sg(s) + "] = </b>" + yn(best) + ": " +
-                 (!best ? "not without x<sub>" + i + "</sub>, not alone (" + sg(x) + " ≠ " + sg(s) + "), and not with a rest making " + sg(s - x) + noIn + "."
-                  : chosen.kind === "out" ? '<span class="k-out">already without</span> x<sub>' + i + "</sub>: R[" + (i - 1) + ", " + sg(s) + "] holds." +
-                                            (win.length > 1 ? " <i>(It would also work with it.)</i>" : "")
-                  : chosen.kind === "alone" ? "x<sub>" + i + "</sub> = " + sg(x) + ' <span class="k-in">alone</span> makes ' + sg(s) + "."
-                  : '<span class="k-in">only with</span> x<sub>' + i + "</sub>: a non-empty rest makes " + sg(s - x) + ", so adding " + sg(x) + " gives " + sg(s) + "."),
+            txt: "<b>\\(R[" + WIKit.tex(i, 1) + ", " + WIKit.tex(sg(s), 1) + "] =\\) </b>" + yn(best) + ": " + ((!best ? "not without \\(x_{" + WIKit.tex(i, 1) + "}\\), not alone (" + sg(x) + " ≠ " + sg(s) + "), and not with a rest making " + sg(s - x) + noIn + "."
+                  : chosen.kind === "out" ? "<span class=\"k-out\">already without</span> \\(x_{" + WIKit.tex(i, 1) + "}\\): R[" + ((i - 1)) + ", " + sg(s) + "] holds." + ((win.length > 1 ? " <i>(It would also work with it.)</i>" : ""))
+                  : chosen.kind === "alone" ? "\\(x_{" + WIKit.tex(i, 1) + "} = " + WIKit.tex(sg(x), 1) + "\\) <span class=\"k-in\">alone</span> makes " + sg(s) + "."
+                  : "<span class=\"k-in\">only with</span> \\(x_{" + WIKit.tex(i, 1) + "}\\): a non-empty rest makes " + sg(s - x) + ", so adding " + sg(x) + " gives " + sg(s) + ".")),
             hl: ["or_out", "or_alone", "or_in"], hlp: ["p_or"],
             pic: !best ? picDone(i, j)
                : chosen.kind === "out" ? pic(i, j, optSet(i - 1, j), i, "out")
@@ -1321,18 +1344,15 @@ function buildZero() {
   if (!T[ti][tj]) {
     mkPhase("Result");
     add({ filled: full, cell: [ti, tj], cells: cellsOf([[ti, tj]], "cur"),
-          txt: "<code>R[" + ti + ", " + sg(sumOf(tj)) + "] = </code>" + yn(false) + ": no non-empty subset of x<sub>1</sub>…x<sub>" + ti + "</sub> sums to " +
-               sg(sumOf(tj)) + ". Nothing to backtrace.",
-          ans: "no subset — R[" + ti + ", " + sg(sumOf(tj)) + "] = no", hl: ["ans"], hlp: ["t_none"], trace: true, none: true, pic: picDone(ti, tj) });
+          txt: "<code>R[" + ti + ", " + (sg(sumOf(tj))) + "] = </code>" + yn(false) + ": no non-empty subset of \\(x_{1}\\ldots x_{" + WIKit.tex(ti, 1) + "}\\) sums to " + (sg(sumOf(tj))) + ". Nothing to backtrace.",
+          ans: "no subset — \\(R[" + WIKit.tex(ti, 1) + ", " + WIKit.tex(sg(sumOf(tj)), 1) + "] =\\) no", hl: ["ans"], hlp: ["t_none"], trace: true, none: true, pic: picDone(ti, tj) });
     return;
   }
   mkPhase("Backtrace");
   let i = ti, j = tj, S = [], rej = [], path = [[ti, tj]], stopped = false;
   const whole = (ti === n && tj === z);
   add({ filled: full, cells: cellsOf(path, "path"), path: path.slice(), S: [], rej: [],
-        txt: "<code>R[" + ti + ", " + sg(sumOf(tj)) + "] = </code>" + yn(true) + (whole ? "" : " (the cell you clicked)") + " &mdash; which numbers? " +
-             "Retrace: if the sum was reachable in the row above, the number is not needed; if the number alone is the sum, it is the last one; " +
-             "otherwise it is used together with a rest summing to s − x<sub>n′</sub>.",
+        txt: "<code>R[" + ti + ", " + (sg(sumOf(tj))) + "] = </code>" + yn(true) + ((whole ? "" : " (the cell you clicked)")) + " &mdash; which numbers? Retrace: if the sum was reachable in the row above, the number is not needed; if the number alone is the sum, it is the last one; otherwise it is used together with a rest summing to \\(s - x_{n'}\\).",
         hl: ["head"], hlp: ["t_head", "t_init"], trace: true,
         pic: { np: ti, bp: tj, rest: [], cand: null, state: null, decided: {}, trace: true } });
   while (i >= 1 && !stopped) {
@@ -1346,14 +1366,10 @@ function buildZero() {
     add({ filled: full, cell: [i, j], cells: cells, path: path.slice(), S: S.slice(), rej: rej.slice(),
           arrows: alone ? [] : [{ from: [pi, pj], to: [i, j], kind: out ? "out" : "in", lab: "", cls: "taken" }],
           txt: out
-            ? "<code>R[" + (i - 1) + ", " + sg(sumOf(j)) + "] = </code>" + yn(true) + ": " + sg(sumOf(j)) + " is reachable without x<sub>" + i + "</sub>, so " +
-              '<span class="k-out">it is left out</span>; s stays ' + sg(sumOf(j)) + "."
+            ? "<code>R[" + ((i - 1)) + ", " + (sg(sumOf(j))) + "] = </code>" + yn(true) + ": " + (sg(sumOf(j))) + " is reachable without \\(x_{" + WIKit.tex(i, 1) + "}\\), so <span class=\"k-out\">it is left out</span>; \\(s\\) stays " + (sg(sumOf(j))) + "."
             : alone
-            ? "<code>R[" + (i - 1) + ", " + sg(sumOf(j)) + "] = </code>" + yn(false) + " but x<sub>" + i + "</sub> = " + sg(X[i]) + " = s: " +
-              '<span class="k-in">x<sub>' + i + "</sub> is the last number of I</span>, the rest is empty &mdash; done."
-            : "<code>R[" + (i - 1) + ", " + sg(sumOf(j)) + "] = </code>" + yn(false) + " and x<sub>" + i + "</sub> ≠ s, so a rest must make s − x<sub>" + i +
-              "</sub>: <span class=\"k-in\">x<sub>" + i + "</sub> = " + sg(X[i]) + " is in I</span>. Continue with s = " + sg(sumOf(j)) + " − (" + sg(X[i]) +
-              ") = " + sg(sumOf(pj)) + ".",
+            ? "<code>R[" + ((i - 1)) + ", " + (sg(sumOf(j))) + "] = </code>" + yn(false) + " but \\(x_{" + WIKit.tex(i, 1) + "} = " + WIKit.tex(sg(X[i]), 1) + " = s\\): <span class=\"k-in\">\\(x_{" + WIKit.tex(i, 1) + "}\\) is the last number of I</span>, the rest is empty &mdash; done."
+            : "<code>R[" + ((i - 1)) + ", " + (sg(sumOf(j))) + "] = </code>" + yn(false) + " and \\(x_{" + WIKit.tex(i, 1) + "} \\ne s\\), so a rest must make \\(s - x_{" + WIKit.tex(i, 1) + "}\\): <span class=\"k-in\">\\(x_{" + WIKit.tex(i, 1) + "} = " + WIKit.tex(sg(X[i]), 1) + "\\) is in I</span>. Continue with \\(s = " + WIKit.tex(sg(sumOf(j)), 1) + " - (" + WIKit.tex(sg(X[i]), 1) + ") = " + WIKit.tex(sg(sumOf(pj)), 1) + "\\).",
           hl: [out ? "or_out" : alone ? "or_alone" : "or_in"], hlp: [out ? "t_out" : alone ? "t_alone" : "t_in"], trace: true, fresh: out ? null : i,
           pic: { np: i - 1, bp: alone ? -1 : pj, rest: S.slice(), cand: i, state: out ? "rej" : "in", fly: true, decided: decided, trace: true, wholeItems: true, fresh: i } });
     if (alone) { stopped = true; break; }
@@ -1361,9 +1377,8 @@ function buildZero() {
   }
   const decided = Object.assign(cellsOfWhole(S, "in"), cellsOfWhole(rej, "out"));
   add({ filled: full, cells: cellsOf(path, "path"), path: path.slice(), S: S.slice(), rej: rej.slice(),
-        txt: "I = {" + S.map(k => esc(NAME[k])).join(", ") + "}: " + S.map(k => sg(X[k])).join(" + ").replace(/\+ −/g, "− ") + " = " + sg(sumOf(tj)) +
-             (whole ? " &mdash; the beam is level." : "."),
-        ans: "I = {" + S.map(k => NAME[k]).join(", ") + "}, sum " + sg(sumOf(tj)),
+        txt: "\\(I =\\) {" + (S.map(k => esc(NAME[k])).join(", ")) + "}: " + (S.map(k => sg(X[k])).join(" + ").replace(/\+ −/g, "− ")) + " = " + (sg(sumOf(tj))) + ((whole ? " &mdash; the beam is level." : ".")),
+        ans: "\\(I =\\) {" + (S.map(k => NAME[k]).join(", ")) + "}, sum " + (sg(sumOf(tj))),
         hl: ["ans"], hlp: ["t_ret"], trace: true, done: true,
         pic: { np: 0, bp: -1, rest: S.slice(), cand: null, state: null, decided: decided, trace: true, wholeItems: true, done: true, target: tj } });
 }
@@ -1376,12 +1391,10 @@ function buildChange() {
   const picD = s => ({ bp: s, rest: optSet(0, s), cand: null, state: null });
 
   mkPhase("Base");
-  add({ filled: 0, txt: "<b>Subproblem s</b>: the fewest coins that pay exactly s. The <b>guess</b> is which coin is used " +
-         "<i>last</i>; what remains is the smaller amount s − c, another cell of the same row. So one row C[0..t] suffices, " +
-         "filled left to right, and the original problem is the last cell C[" + cap + "].",
+  add({ filled: 0, txt: "<b>Subproblem \\(s\\)</b>: the fewest coins that pay exactly \\(s\\). The <b>guess</b> is which coin is used <i>last</i>; what remains is the smaller amount \\(s - c\\), another cell of the same row. So one row C[0..t] suffices, filled left to right, and the original problem is the last cell C[" + cap + "].",
         hl: ["head"], pic: { bp: cap, rest: [], cand: null, state: null, intro: true } });
   add({ filled: 1, write: [[0, 0]], cells: cellsOf([[0, 0]], "cur"),
-        txt: "<b>s = 0</b>: nothing to pay, zero coins &mdash; <code>C[0] = 0</code>.",
+        txt: "<b>\\(s = 0\\)</b>: nothing to pay, zero coins &mdash; <code>C[0] = 0</code>.",
         hl: ["base"], hlp: ["p_base"], pic: { bp: 0, rest: [], cand: null, state: null } });
 
   const grp = cap <= 12 ? 1 : Math.ceil(cap / 8);
@@ -1392,8 +1405,7 @@ function buildChange() {
       if ((s - 1) % grp !== 0) continue;
       const cells = []; for (let u = s; u <= hi; u++) cells.push([0, u]);
       add({ filled: hi + 1, write: cells, cells: cellsOf(cells, "cur"), cell: [0, hi],
-            txt: "<b>C[" + s + "]" + (hi > s ? " … C[" + hi + "]" : "") + "</b>: each cell is 1 + the minimum over the coins c ≤ s of C[s − c] " +
-                 "&mdash; the cells to its left, c places back. " + (hi > s ? "Values: " + cells.map(c => fmt(T[0][c[1]])).join(", ") + "." : "C[" + s + "] = " + fmt(T[0][s]) + "."),
+            txt: "<b>C[" + s + "]" + ((hi > s ? " … C[" + hi + "]" : "")) + "</b>: each cell is 1 + the minimum over the coins \\(c \\le s\\) of \\(C[s - c]\\) &mdash; the cells to its left, \\(c\\) places back. " + ((hi > s ? "Values: " + cells.map(c => fmt(T[0][c[1]])).join(", ") + "." : "\\(C[" + WIKit.tex(s, 1) + "] = " + WIKit.tex(fmt(T[0][s]), 1) + "\\).")),
             hl: ["min"], hlp: ["p_loop", "p_init", "p_inner", "p_if", "p_set"], pic: picD(hi) });
       continue;
     }
@@ -1411,12 +1423,11 @@ function buildChange() {
     const win = g.filter(x => x.val === best);
     const cells = Object.assign({}, predCells); cells["0," + s] = "cur";
     add({ filled: s + 1, cell: [0, s], write: [[0, s]], cells: cells, arrows: arrowsAll,
-          txt: "<b>C[" + s + "] = " + fmt(best) + "</b>" +
-               (!g.length ? ": no coin is ≤ " + s + ", so nothing can be tried &mdash; the amount is impossible (∞)."
-                : best === INF ? ": every candidate " + g.map(x => "1 + C[" + x.pj + "]").join(", ") + " is ∞ &mdash; " + s + " cannot be paid."
+          txt: "<b>\\(C[" + WIKit.tex(s, 1) + "] = " + WIKit.tex(fmt(best), 1) + "\\)</b>" + ((!g.length ? ": no coin is ≤ " + s + ", so nothing can be tried &mdash; the amount is impossible \\((\\infty)\\)."
+                : best === INF ? ": every candidate " + (g.map(x => "\\(1 + C[" + WIKit.tex(x.pj, 1) + "]\\)").join(", ")) + " is \\(\\infty\\) &mdash; " + s + " cannot be paid."
                 : " = 1 + min{ " + g.map(x => fmt(T[0][x.pj])).join(", ") + " }: " +
                   (win.length > 1 ? "coins " + win.map(x => A[x.coin]).join(" or ") + " serve equally well as the last coin."
-                                  : "the last coin is <b>" + A[win[0].coin] + "</b> (1 + C[" + win[0].pj + "] = 1 + " + T[0][win[0].pj] + ").")),
+                                  : "the last coin is <b>" + (A[win[0].coin]) + "</b> \\((1 + C[" + WIKit.tex(win[0].pj, 1) + "] = 1 + " + WIKit.tex(T[0][win[0].pj], 1) + ")\\)."))),
           hl: ["min"], hlp: ["p_init", "p_inner", "p_if", "p_set"],
           pic: best === INF || !win.length ? picD(s) : picG(s, win[0].coin, gran !== 2) });
   }
@@ -1433,8 +1444,7 @@ function buildChange() {
   let s = tj, L = [], path = [[0, tj]];
   const whole = tj === cap;
   add({ filled: full, cells: cellsOf(path, "path"), path: path.slice(), S: [],
-        txt: "<code>C[" + tj + "] = " + T[0][tj] + "</code>" + (whole ? "" : " (the cell you clicked)") + " coins &mdash; but which? " +
-             "Retrace: at amount s, find a coin c with C[s] = 1 + C[s − c], pay it, and continue with s − c.",
+        txt: "<code>C[" + tj + "] = " + (T[0][tj]) + "</code>" + ((whole ? "" : " (the cell you clicked)")) + " coins &mdash; but which? Retrace: at amount \\(s\\), find a coin \\(c\\) with \\(C[s] = 1 + C[s - c]\\), pay it, and continue with \\(s - c\\).",
         hl: ["head"], hlp: ["t_head", "t_init"], trace: true, pic: { bp: tj, rest: [], cand: null, state: null, trace: true, cap: tj } });
   let guard = 0;
   while (s > 0 && guard++ < 1000) {
@@ -1444,9 +1454,8 @@ function buildChange() {
     const cells = cellsOf(path, "path"); cells["0," + s] = "cur";
     add({ filled: full, cell: [0, s], cells: cells, path: path.slice(), S: L.slice(),
           arrows: [{ from: [0, pick.pj], to: [0, s], kind: "coin", lab: "+1", cls: "taken", coin: pick.coin }],
-          txt: "<code>C[" + s + "] = " + T[0][s] + " = 1 + C[" + pick.pj + "]</code>: pay a <b>" + A[pick.coin] + "</b> coin and continue " +
-               "with s = " + pick.pj + "." + (alts.length > 1 ? " <i>(" + alts.slice(1).map(x => A[x.coin]).join(", ") +
-               " would do equally well; the code takes the first coin in input order.)</i>" : ""),
+          txt: "<code>C[" + s + "] = " + (T[0][s]) + " = 1 + C[" + pick.pj + "]</code>: pay a <b>" + (A[pick.coin]) + "</b> coin and continue with \\(s = " + WIKit.tex(pick.pj, 1) + "\\)." + ((alts.length > 1 ? " <i>(" + alts.slice(1).map(x => A[x.coin]).join(", ") +
+               " would do equally well; the code takes the first coin in input order.)</i>" : "")),
           hl: ["min"], hlp: ["t_pick", "t_pay"], trace: true, fresh: pick.coin,
           pic: { bp: pick.pj, rest: L.slice(), cand: pick.coin, state: "in", fly: true, trace: true, cap: tj } });
     s = pick.pj;
@@ -1618,7 +1627,7 @@ function drawGrid() {
     out.push('<text class="arrlab ' + a.cls + '" x="' + lp[0] + '" y="' + lp[1] + '">' + a.lab + "</text>");
   });
 
-  svg.innerHTML = out.join("");
+  WIKit.html(svg, out.join(""));
 }
 
 /* ---------- drawing: the pictures ---------------------------------------- */
@@ -1717,7 +1726,7 @@ function drawItemRow(out, lay, pic, coins) {
 
 function drawPic(pic, previewLabel) {
   const svg = el("picSvg");
-  if (!pic) { svg.innerHTML = ""; return; }
+  if (!pic) { WIKit.html(svg, ""); return; }
   const out = [hatchDef];
   let H;
   if (mode === "knap") H = drawPicKnap(out, pic);
@@ -1728,24 +1737,17 @@ function drawPic(pic, previewLabel) {
   else H = drawPicSubset(out, pic);
   svg.setAttribute("viewBox", "0 0 " + PW + " " + H);
   svg.setAttribute("width", PW); svg.setAttribute("height", H);
-  svg.innerHTML = out.join("");
+  WIKit.html(svg, out.join(""));
 
   const meta = el("picMeta");
   meta.className = "rhs" + (previewLabel ? " preview" : "");
   meta.textContent = previewLabel || (pic.intro ? "" : pic.trace ? "backtrace" : pic.answer ? "answer: row n"
                      : mode === "change" ? "s = " + pic.bp : "(n′, " + (mode === "knap" ? "b′" : mode === "knapv" ? "v′" : "s") + ") = (" + pic.np + ", " + (mode === "zerosum" ? String(sumOf(pic.bp)).replace("-", "−") : pic.bp) + ")");
   const sw = (bg, bc, extra) => '<span class="sw" style="background:' + bg + ';border-color:' + bc + (extra || "") + '"></span>';
-  el("picLegend").innerHTML = mode === "knapv"
+  WIKit.html(el("picLegend"), mode === "knapv"
     ? (pic.answer
-       ? '<span class="item">' + sw("#dce9d3", "var(--wi-relax)") + " W[n, v′] ≤ b: fits</span>" +
-         '<span class="item">' + sw("#f6e6df", "var(--wi-active)", ";border-style:dashed") + " W[n, v′] &gt; b: too heavy</span>" +
-         '<span class="item">∞ value not reachable</span>'
-       : '<span class="item">' + sw("var(--wi-coin)", "var(--wi-coin-edge)", ";border-radius:50%") + " one coin " +
-         (coinUnit === 1 ? "= 1 unit of value" : "≈ " + coinUnit + " units of value (rounded up)") + "</span>" +
-         '<span class="item">' + sw("#f1dd9a", "var(--wi-coin-edge)") + " value of a chosen item</span>" +
-         '<span class="item">' + sw("#dce9d3", "var(--wi-relax)") + " its weight</span>" +
-         '<span class="item">' + sw("repeating-linear-gradient(-45deg,#c28577 0 2px,transparent 2px 5px)", "var(--wi-active)") + " beyond b / not reachable</span>" +
-         '<span class="item">' + sw("#e9e3d6", "var(--wi-inert)") + " not in this subproblem</span>")
+       ? "<span class=\"item\">" + (sw("#dce9d3", "var(--wi-relax)")) + " \\(W[n, v'] \\le b\\): fits</span><span class=\"item\">" + (sw("#f6e6df", "var(--wi-active)", ";border-style:dashed")) + " \\(W[n, v'] \\gt b\\): too heavy</span><span class=\"item\">\\(\\infty\\) value not reachable</span>"
+       : "<span class=\"item\">" + (sw("var(--wi-coin)", "var(--wi-coin-edge)", ";border-radius:50%")) + " one coin " + ((coinUnit === 1 ? "= 1 unit of value" : "≈ " + coinUnit + " units of value (rounded up)")) + "</span><span class=\"item\">" + (sw("#f1dd9a", "var(--wi-coin-edge)")) + " value of a chosen item</span><span class=\"item\">" + (sw("#dce9d3", "var(--wi-relax)")) + " its weight</span><span class=\"item\">" + (sw("repeating-linear-gradient(-45deg,#c28577 0 2px,transparent 2px 5px)", "var(--wi-active)")) + " beyond \\(b\\) / not reachable</span><span class=\"item\">" + (sw("#e9e3d6", "var(--wi-inert)")) + " not in this subproblem</span>")
     : mode === "knap"
     ? '<span class="item">' + sw("var(--wi-coin)", "var(--wi-coin-edge)", ";border-radius:50%") + " one coin " +
       (coinUnit === 1 ? "= 1 unit of value" : "≈ " + coinUnit + " units of value (rounded up)") + "</span>" +
@@ -1761,7 +1763,7 @@ function drawPic(pic, previewLabel) {
       '<span class="item">' + sw("#e9e3d6", "var(--wi-inert)") + " not in this subproblem</span>"
     : '<span class="item">' + sw("#dbe4ee", "#4a6a8c") + " number used, width = its value</span>" +
       '<span class="item">' + sw("#e9e3d6", "var(--wi-inert)") + " not in this subproblem</span>" +
-      '<span class="item">' + sw("repeating-linear-gradient(-45deg,#c28577 0 2px,transparent 2px 5px)", "var(--wi-active)") + " sum that cannot be made</span>";
+      '<span class="item">' + sw("repeating-linear-gradient(-45deg,#c28577 0 2px,transparent 2px 5px)", "var(--wi-active)") + " sum that cannot be made</span>");
 }
 
 /* ---- Knapsack picture --------------------------------------------------------- */
@@ -1934,7 +1936,7 @@ function drawPicKnapV(out, pic) {
   const inner = B * s, span = Math.max(B, SUM) * s;
   out.push('<text class="pcap' + (pic.intro ? "" : " hot") + '" x="' + bx + '" y="' + (by - 12) + '">' +
            (pic.intro ? "the knapsack, capacity b = " + B + " — used only at the very end"
-            : pic.trace ? (pic.done ? "T packed: weight " + totW + (totW <= B ? " ≤ b = " + B : " &gt; b = " + B + ": does not fit")
+            : pic.trace ? (pic.done ? "T packed: weight " + totW + (totW <= B ? " ≤ b = " + B : " \\(\\gt b = " + WIKit.tex(B, 1) + "\\): does not fit")
                                     : "weight still to come from items 1 … " + pic.np + ":  W[" + pic.np + ", " + bp + "] = " + T[pic.np][bp])
             : totW === INF ? "weight: ∞ — no such subset"
             : "weight " + totW + (totW > B ? "  (above b: allowed while filling, it only matters for the answer)" : "  (minimized)")) + "</text>");
@@ -2311,41 +2313,29 @@ function renderMeter() {
   nums.forEach(x => { bits += bitlen(x); mx = Math.max(mx, x); });
   const cells = FULL();
   const work = mode === "change" ? cells * n : cells;
-  const boundTxt = mode === "knap" ? "|I| · MaxInt · log MaxInt ≈ " + Math.round(bits * mx * Math.max(1, Math.log2(mx))).toLocaleString("en")
-                 : mode === "knapv" ? "n² · V · log MaxInt(w) ≈ " + Math.round(n * n * VMAX * Math.max(1, Math.log2(maxW))).toLocaleString("en")
-                 : mode === "change" ? "(t+1) · k = " + cells + " · " + n + " = " + work + " coin tests"
-                 : "(n+1)(t+1) ≤ |I| · MaxInt = " + (bits * mx).toLocaleString("en");
-  el("meterBox").innerHTML =
-    '<span class="k">input size |I|</span><span class="v"><b>' + bits + '</b> bits  (' + nums.length + ' numbers in binary)</span>' +
+  const boundTxt = mode === "knap" ? "|I| · MaxInt · \\(\\log\\mathrm{MaxInt} \\approx\\) " + (Math.round(bits * mx * Math.max(1, Math.log2(mx))).toLocaleString("en"))
+                 : mode === "knapv" ? "\\(n^{2} \\cdot V \\cdot\\log\\mathrm{MaxInt}(w) \\approx\\) " + (Math.round(n * n * VMAX * Math.max(1, Math.log2(maxW))).toLocaleString("en"))
+                 : mode === "change" ? "\\((t+1) \\cdot k = " + WIKit.tex(cells, 1) + "\\) · " + n + " = " + work + " coin tests"
+                 : "\\((n+1)(t+1) \\le|\\)I| · MaxInt = " + ((bits * mx).toLocaleString("en"));
+  WIKit.html(el("meterBox"), '<span class="k">input size |I|</span><span class="v"><b>' + bits + '</b> bits  (' + nums.length + ' numbers in binary)</span>' +
     '<span class="k">MaxInt(I)</span><span class="v"><b>' + mx + '</b></span>' +
-    '<span class="k">table</span><span class="v">' + (mode === "change" ? "t+1 = " + cells : "(n+1)(" + (mode === "knap" ? "b" : mode === "knapv" ? "nV" : "t") + "+1) = " + rows() + " · " + (cap + 1) + " = <b>" + cells + "</b>") +
+    '<span class="k">table</span><span class="v">' + (mode === "change" ? "\\(t+1 = " + WIKit.tex(cells, 1) + "\\)" : "\\((n+1)\\)(" + ((mode === "knap" ? "b" : mode === "knapv" ? "nV" : "t")) + "+1) = " + rows() + " · " + ((cap + 1)) + " = <b>" + cells + "</b>") +
     (mode === "change" ? "" : "") + " cells</span>" +
     '<span class="k">bound</span><span class="v">' + boundTxt + '</span>' +
-    (mode === "knap" ? '<span class="k">over values</span><span class="v">(n+1)(nV+1) = ' + (n + 1) + " · " + (n * maxV + 1) + " = " + ((n + 1) * (n * maxV + 1)).toLocaleString("en") + " cells instead</span>"
-     : mode === "knapv" ? '<span class="k">over capacity</span><span class="v">(n+1)(b+1) = ' + (n + 1) + " · " + (bcap + 1).toLocaleString("en") + " = " + ((n + 1) * (bcap + 1)).toLocaleString("en") + " cells instead</span>" : "");
+    (mode === "knap" ? "<span class=\"k\">over values</span><span class=\"v\">\\((n+1)\\)(nV+1) = " + ((n + 1)) + " · " + ((n * maxV + 1)) + " = " + (((n + 1) * (n * maxV + 1)).toLocaleString("en")) + " cells instead</span>"
+     : mode === "knapv" ? "<span class=\"k\">over capacity</span><span class=\"v\">\\((n+1)(b+1) = " + WIKit.tex(n + 1, 1) + "\\) · " + ((bcap + 1).toLocaleString("en")) + " = " + (((n + 1) * (bcap + 1)).toLocaleString("en")) + " cells instead</span>" : ""));
   el("meterMeta").textContent = mode === "knapv" ? "n = " + n + ", V = " + VMAX + ", b = " + B : (mode === "change" ? "k = " : "n = ") + n + ", " + (mode === "zerosum" ? "sums " + String(LO).replace("-", "−") + " … " + sumOf(cap) : (mode === "knap" ? "b" : "t") + " = " + cap);
-  el("meterNote").innerHTML = mode === "knapv"
-    ? "The columns now run over the <i>values</i> 0 … nV, not over capacities: the table size (n+1)(nV+1) does not depend on <i>b</i> or the weights " +
-      "at all. Multiply <i>b</i> and every weight by 1000 and |I| grows by about ten bits per number, while the table stays exactly the same " +
-      "(only the numbers in the cells get longer: the log MaxInt(w) factor). The price: the table is pseudopolynomial in V = max v<sub>i</sub> instead. " +
-      "Rounding the values to fewer significant bits shrinks it &mdash; the idea behind approximation schemes for Knapsack."
+  WIKit.html(el("meterNote"), mode === "knapv"
+    ? "The columns now run over the <i>values</i> 0 … nV, not over capacities: the table size \\((n+1)\\)(nV+1) does not depend on \\(b\\) or the weights at all. Multiply \\(b\\) and every weight by 1000 and |I| grows by about ten bits per number, while the table stays exactly the same (only the numbers in the cells get longer: the log MaxInt(w) factor). The price: the table is pseudopolynomial in \\(V = \\max v_{i}\\) instead. Rounding the values to fewer significant bits shrinks it &mdash; the idea behind approximation schemes for Knapsack."
     : mode === "knap"
-    ? "The table is polynomial in |I| <i>and</i> MaxInt(I), but not in |I| alone: append a 0 to <i>b</i> in binary and |I| grows by " +
-      "<b>one bit</b> while the table doubles in width. Only <i>b</i> (and the weights) matter for the number of cells &mdash; the values " +
-      "<i>v<sub>i</sub></i> may be as large as they like, they merely widen the numbers inside the cells (the log MaxInt factor for the additions)."
+    ? "The table is polynomial in |I| <i>and</i> MaxInt(I), but not in |I| alone: append a 0 to \\(b\\) in binary and |I| grows by <b>one bit</b> while the table doubles in width. Only \\(b\\) (and the weights) matter for the number of cells &mdash; the values \\(v_{i}\\) may be as large as they like, they merely widen the numbers inside the cells (the log MaxInt factor for the additions)."
     : mode === "partition"
-    ? "Here the target is not even an input: <i>t</i> = Σ/2 is determined by the numbers themselves, so the table's width is half their sum. " +
-      "Doubling every number leaves |I| almost unchanged (one more bit each) and doubles the table &mdash; polynomial in MaxInt, " +
-      "exponential in |I|."
+    ? "Here the target is not even an input: \\(t = \\Sigma/2\\) is determined by the numbers themselves, so the table's width is half their sum. Doubling every number leaves |I| almost unchanged (one more bit each) and doubles the table &mdash; polynomial in MaxInt, exponential in |I|."
     : mode === "zerosum"
-    ? "The columns run over every sum a subset could have, from −N to P: their number is the sum of all |x<sub>i</sub>| — polynomial in MaxInt, exponential in the number of bits. " +
-      "Non-emptiness costs nothing extra: the base row is all-no and the singleton case [s = x<sub>n′</sub>] does the rest."
+    ? "The columns run over every sum a subset could have, from \\(-N\\) to \\(P\\): their number is the sum of all \\(|x_{i}|\\) — polynomial in MaxInt, exponential in the number of bits. Non-emptiness costs nothing extra: the base row is all-no and the singleton case \\([s = x_{n'}]\\) does the rest."
     : mode === "change"
-    ? "One row, but its length is the amount <i>t</i> itself: <i>t</i>+1 cells for the log <i>t</i> bits that encode <i>t</i>. Pseudopolynomial &mdash; " +
-      "and for the coins found in practice that is perfectly fast, which is the whole point of the definition."
-    : "(n+1)(t+1) cells for an input of a few dozen bits: the target <i>t</i> is written in binary, so the table is exponential in the " +
-      "<i>length</i> of <i>t</i> but polynomial in its <i>value</i>. Small numbers → fast; huge numbers (see the preset) → the table " +
-      "explodes while |I| barely grows.";
+    ? "One row, but its length is the amount \\(t\\) itself: \\(t+1\\) cells for the \\(\\log t\\) bits that encode \\(t\\). Pseudopolynomial &mdash; and for the coins found in practice that is perfectly fast, which is the whole point of the definition."
+    : "\\((n+1)(t+1)\\) cells for an input of a few dozen bits: the target \\(t\\) is written in binary, so the table is exponential in the <i>length</i> of \\(t\\) but polynomial in its <i>value</i>. Small numbers → fast; huge numbers (see the preset) → the table explodes while |I| barely grows.");
 }
 
 /* ---------- solution panel ------------------------------------------------ */
@@ -2355,10 +2345,10 @@ function renderSol() {
   const box = el("solBox");
   el("solTitle").textContent = MODES[mode].sol;
   if (!st.trace || st.none) {
-    box.innerHTML = '<div class="placeholder">' + (st.none ? "No solution &mdash; see above."
-      : "The table computes the " + (isBool() ? "<i>yes/no</i>" : mode === "change" ? "<i>count</i>" : mode === "knapv" ? "<i>least weights</i>" : "<i>value</i>") +
+    WIKit.html(box, '<div class="placeholder">' + (st.none ? "No solution &mdash; see above."
+      : "The table computes the " + (isBool() ? "\\(yes/no\\)" : mode === "change" ? "<i>count</i>" : mode === "knapv" ? "<i>least weights</i>" : "<i>value</i>") +
         " only. Once it is filled, the backtrace walks back through the table and the " +
-        (mode === "change" ? "coins" : mode === "partition" ? "two halves" : "chosen " + (knapLike() ? "items" : "numbers")) + " appear here.</div>");
+        (mode === "change" ? "coins" : mode === "partition" ? "two halves" : "chosen " + (knapLike() ? "items" : "numbers")) + " appear here.</div>"));
     el("solMeta").textContent = "";
     return;
   }
@@ -2366,27 +2356,27 @@ function renderSol() {
   if (mode === "partition") {
     const rej = st.rej || [];
     const li = (k, cls) => '<li class="' + cls + '"><span class="nm">' + esc(NAME[k]) + '</span><span class="wv">' + A[k] + '</span></li>';
-    box.innerHTML = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:.85rem">' +
+    WIKit.html(box, '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:.85rem">' +
       '<div><div class="sublabel" style="border:0;padding:0 0 4px">left pan · ' + sumA(S) + '</div><ul class="sol">' + (S.length ? S.map(k => li(k, st.fresh === k ? "fresh" : "")).join("") : '<li class="placeholder">—</li>') + '</ul></div>' +
-      '<div><div class="sublabel" style="border:0;padding:0 0 4px">right pan · ' + sumA(rej) + '</div><ul class="sol">' + (rej.length ? rej.map(k => li(k, "")).join("") : '<li class="placeholder">—</li>') + '</ul></div></div>';
+      '<div><div class="sublabel" style="border:0;padding:0 0 4px">right pan · ' + sumA(rej) + '</div><ul class="sol">' + (rej.length ? rej.map(k => li(k, "")).join("") : '<li class="placeholder">—</li>') + '</ul></div></div>');
     el("solMeta").textContent = (n - S.length - rej.length) + " undecided";
     return;
   }
   if (!S.length) {
-    box.innerHTML = '<div class="placeholder">' + (st.done ? "Empty: nothing is used." : "Nothing chosen yet.") + "</div>";
+    WIKit.html(box, '<div class="placeholder">' + (st.done ? "Empty: nothing is used." : "Nothing chosen yet.") + "</div>");
     el("solMeta").textContent = "";
     return;
   }
   const capT = traceFrom ? traceFrom[1] : cap;
   if (mode === "change") {
-    box.innerHTML = '<ul class="sol">' + S.map((k, idx) =>
-      '<li class="' + (st.fresh === k && idx === 0 ? "fresh" : "") + '"><span class="no">' + (idx + 1) + '.</span><span class="nm">' + A[k] + '</span><span>coin</span></li>').join("") + "</ul>";
+    WIKit.html(box, '<ul class="sol">' + S.map((k, idx) =>
+      '<li class="' + (st.fresh === k && idx === 0 ? "fresh" : "") + '"><span class="no">' + (idx + 1) + '.</span><span class="nm">' + A[k] + '</span><span>coin</span></li>').join("") + "</ul>");
     el("solMeta").textContent = S.length + " coin" + (S.length === 1 ? "" : "s") + " · " + sumA(S) + " / " + capT;
     return;
   }
-  box.innerHTML = '<ul class="sol">' + S.map((k, idx) =>
+  WIKit.html(box, '<ul class="sol">' + S.map((k, idx) =>
     '<li class="' + (st.fresh === k ? "fresh" : "") + '"><span class="no">' + (idx + 1) + '.</span><span class="nm">' + esc(NAME[k]) + '</span><span>' +
-    (knapLike() ? "item " : mode === "zerosum" ? "x" : "a") + k + '</span><span class="wv">' + (knapLike() ? "w=" + A[k] + "  v=" + Vv[k] : lab(k).replace("-", "−")) + '</span></li>').join("") + "</ul>";
+    (knapLike() ? "item " : mode === "zerosum" ? "x" : "a") + k + '</span><span class="wv">' + (knapLike() ? "\\(w=" + WIKit.tex(A[k], 1) + " v=" + WIKit.tex(Vv[k], 1) + "\\)" : lab(k).replace("-", "−")) + '</span></li>').join("") + "</ul>");
   el("solMeta").textContent = mode === "knap" ? "weight " + sumA(S) + " / " + capT + " · value " + sumV(S)
                             : mode === "knapv" ? "value " + sumV(S) + " / " + (traceFrom ? traceFrom[1] : ANSV) + " · weight " + sumA(S) + " (b = " + B + ")"
                             : mode === "zerosum" ? "sum " + String(sumX(S)).replace("-", "−") : "sum " + sumA(S) + " / " + capT;
@@ -2399,188 +2389,179 @@ const C = s => '<span class="cm">' + s + "</span>";
 
 const CODE = {
   knap: {
-    rec: [
-      { k: "head",    t: "V[n′, b′] =" },
-      { k: "base",    t: "    0                                             if n′ = 0" },
-      { k: "skip",    t: "    V[n′−1, b′]                                   if n′ ≥ 1 ∧ w_n′ > b′" },
-      { k: "max_out", t: "    max { V[n′−1, b′],                            if n′ ≥ 1 ∧ w_n′ ≤ b′" },
-      { k: "max_in",  t: "          v_n′ + V[n′−1, b′ − w_n′] }" },
-      { k: "ans",     t: "answer:  V[n, b]" }],
+    recTex: "\\[ \\class{rk rk-head}{V[n', b']} = \\left\\{ \\begin{array}{ll} \\class{rk rk-base}{0} & \\class{rk rk-base}{\\text{if } n' = 0} \\\\ \\class{rk rk-skip}{V[n'-1, b']} & \\class{rk rk-skip}{\\text{if } n' \\ge 1 \\wedge w_{n'} > b'} \\\\ \\class{rk rk-max_out}{\\max\\{\\, V[n'-1, b'],} & \\class{rk rk-max_out}{\\text{if } n' \\ge 1 \\wedge w_{n'} \\le b'} \\\\ \\class{rk rk-max_in}{\\phantom{\\max\\{\\,} v_{n'} + V[n'-1, b' - w_{n'}] \\,\\}} &  \\end{array} \\right. \\]<div class=\"wi-rec-line  rk rk-ans\">answer: \\(V[n, b]\\)</div>",
     proc: [
-      { k: "p_head", t: K("procedure") + " DPKP(w[1..n], v[1..n], b):" },
-      { k: "p_base", t: "    " + K("for") + " b′ := 0, …, b:  V[0][b′] := 0" },
-      { k: "p_loop", t: "    " + K("for") + " n′ := 1, …, n" },
-      { k: "p_loop", t: "        " + K("for") + " b′ := 0, …, b" },
-      { k: "p_if",   t: "            " + K("if") + " w[n′] > b′        " + C("// item n′ does not fit") },
-      { k: "p_copy", t: "                V[n′][b′] := V[n′−1][b′]" },
-      { k: "p_else", t: "            " + K("else") },
-      { k: "p_max",  t: "                V[n′][b′] := max{ V[n′−1][b′],  v[n′] + V[n′−1][b′ − w[n′]] }" },
-      { k: "p_ret",  t: "    " + K("return") + " V[n][b]" }],
+      { k: "p_head", t: "**procedure** DPKP($w[1..n]$, $v[1..n]$, $b$):" },
+      { k: "p_base", t: "    **for** $b' \\mathrel{:=} 0, \\ldots, b$:  $V[0][b'] \\mathrel{:=} 0$" },
+      { k: "p_loop", t: "    **for** $n' \\mathrel{:=} 1, \\ldots, n$" },
+      { k: "p_loop", t: "        **for** $b' \\mathrel{:=} 0, \\ldots, b$" },
+      { k: "p_if",   t: "            **if** $w[n'] > b'$        // item $n'$ does not fit" },
+      { k: "p_copy", t: "                $V[n'][b'] \\mathrel{:=} V[n'-1][b']$" },
+      { k: "p_else", t: "            **else**" },
+      { k: "p_max",  t: "                $V[n'][b'] \\mathrel{:=} \\max \\{ V[n'-1][b'], v[n'] + V[n'-1][b' - w[n']] \\}$" },
+      { k: "p_ret",  t: "    **return** $V[n][b]$" }],
     trace: [
-      { k: "t_head", t: K("procedure") + " traceback(V, w[1..n], v[1..n], b):" },
-      { k: "t_init", t: "    T := ∅;  b′ := b" },
-      { k: "t_init", t: "    " + K("for") + " n′ := n, …, 1" },
-      { k: "t_out",  t: "        " + K("if") + " V[n′][b′] == V[n′−1][b′]      " + C("// value reached without item n′") },
-      { k: "t_out",  t: "            " + C("// leave n′ out; b′ unchanged") },
-      { k: "t_in",   t: "        " + K("else") + "                            " + C("// only v[n′] + V[n′−1][b′−w[n′]] remains") },
-      { k: "t_in",   t: "            T := T ∪ {n′};  b′ := b′ − w[n′]" },
-      { k: "t_ret",  t: "    " + K("return") + " T" }],
-    note: "<b>n · b</b> cells, each a max and one addition on numbers of O(log MaxInt) bits: <b>O(|I| · MaxInt(I) · log MaxInt(I))</b> " +
-          "&mdash; pseudopolynomial. Only row n′−1 is read, so two rows would suffice for the value; the whole table is kept for the backtrace.",
-    tnote: "The test <code>V[n′][b′] == V[n′−1][b′]</code> comes first, so on a <b>tie</b> the item is left out. Testing the other case first " +
-           "would give a different, equally optimal T."
+      { k: "t_head", t: "**procedure** traceback($V$, $w[1..n]$, $v[1..n]$, $b$):" },
+      { k: "t_init", t: "    $T \\mathrel{:=} \\emptyset$;  $b' \\mathrel{:=} b$" },
+      { k: "t_init", t: "    **for** $n' \\mathrel{:=} n, \\ldots, 1$" },
+      { k: "t_out",  t: "        **if** $V[n'][b'] \\mathrel{==} V[n'-1][b']$      // value reached without item $n'$" },
+      { k: "t_out",  t: "            // leave $n'$ out; $b'$ unchanged" },
+      { k: "t_in",   t: "        **else**                            // only $v[n'] + V[n'-1][b'-w[n']]$ remains" },
+      { k: "t_in",   t: "            $T \\mathrel{:=} T \\cup \\{n'\\}$;  $b' \\mathrel{:=} b' - w[n']$" },
+      { k: "t_ret",  t: "    **return** $T$" }],
+    note: "<b>\\(n \\cdot b\\)</b> cells, each a max and one addition on numbers of O(log MaxInt) bits: <b>\\(O\\)(|I\\(| \\cdot\\mathrm{MaxInt}(I) \\cdot\\log\\mathrm{MaxInt}(I)\\))</b> &mdash; pseudopolynomial. Only row \\(n'-1\\) is read, so two rows would suffice for the value; the whole table is kept for the backtrace.",
+    tnote: "The test <code>V[n′][b′] == V[n′−1][b′]</code> comes first, so on a <b>tie</b> the item is left out. Testing the other case first would give a different, equally optimal \\(T\\)."
   },
   subset: {
-    rec: [
-      { k: "head",   t: "R[n′, s] =" },
-      { k: "base",   t: "    [ s = 0 ]                                      if n′ = 0" },
-      { k: "skip",   t: "    R[n′−1, s]                                     if n′ ≥ 1 ∧ a_n′ > s" },
-      { k: "or_out", t: "    R[n′−1, s]  ∨                                  if n′ ≥ 1 ∧ a_n′ ≤ s" },
-      { k: "or_in",  t: "    R[n′−1, s − a_n′]" },
-      { k: "ans",    t: "answer:  R[n, t]" }],
+    recTex: "\\[ \\class{rk rk-head}{R[n', s]} = \\left\\{ \\begin{array}{ll} \\class{rk rk-base}{[\\, s = 0 \\,]} & \\class{rk rk-base}{\\text{if } n' = 0} \\\\ \\class{rk rk-skip}{R[n'-1, s]} & \\class{rk rk-skip}{\\text{if } n' \\ge 1 \\wedge a_{n'} > s} \\\\ \\class{rk rk-or_out}{R[n'-1, s] \\;\\vee} & \\class{rk rk-or_out}{\\text{if } n' \\ge 1 \\wedge a_{n'} \\le s} \\\\ \\class{rk rk-or_in}{R[n'-1, s - a_{n'}]} &  \\end{array} \\right. \\]<div class=\"wi-rec-line  rk rk-ans\">answer: \\(R[n, t]\\)</div>",
     proc: [
-      { k: "p_head", t: K("procedure") + " DPSS(a[1..n], t):" },
-      { k: "p_base", t: "    R[0][0] := true;  " + K("for") + " s := 1, …, t:  R[0][s] := false" },
-      { k: "p_loop", t: "    " + K("for") + " n′ := 1, …, n" },
-      { k: "p_loop", t: "        " + K("for") + " s := 0, …, t" },
-      { k: "p_if",   t: "            " + K("if") + " a[n′] > s          " + C("// a_n′ cannot be part of s") },
-      { k: "p_copy", t: "                R[n′][s] := R[n′−1][s]" },
-      { k: "p_else", t: "            " + K("else") },
-      { k: "p_or",   t: "                R[n′][s] := R[n′−1][s] " + K("or") + " R[n′−1][s − a[n′]]" },
-      { k: "p_ret",  t: "    " + K("return") + " R[n][t]" }],
+      { k: "p_head", t: "**procedure** DPSS($a[1..n]$, $t$):" },
+      { k: "p_base", t: "    $R[0][0] \\mathrel{:=} \\mathit{true}$;  **for** $s \\mathrel{:=} 1, \\ldots, t$:  $R[0][s] \\mathrel{:=} \\mathit{false}$" },
+      { k: "p_loop", t: "    **for** $n' \\mathrel{:=} 1, \\ldots, n$" },
+      { k: "p_loop", t: "        **for** $s \\mathrel{:=} 0, \\ldots, t$" },
+      { k: "p_if",   t: "            **if** $a[n'] > s$          // $a_{n'}$ cannot be part of $s$" },
+      { k: "p_copy", t: "                $R[n'][s] \\mathrel{:=} R[n'-1][s]$" },
+      { k: "p_else", t: "            **else**" },
+      { k: "p_or",   t: "                $R[n'][s] \\mathrel{:=} R[n'-1][s]$ **or** $R[n'-1][s - a[n']]$" },
+      { k: "p_ret",  t: "    **return** $R[n][t]$" }],
     trace: [
-      { k: "t_head", t: K("procedure") + " traceback(R, a[1..n], t):" },
-      { k: "t_none", t: "    " + K("if") + " " + K("not") + " R[n][t]:  " + K("return") + " “no subset”" },
-      { k: "t_init", t: "    S := ∅;  s := t" },
-      { k: "t_init", t: "    " + K("for") + " n′ := n, …, 1" },
-      { k: "t_out",  t: "        " + K("if") + " R[n′−1][s]                    " + C("// s reachable without a_n′") },
-      { k: "t_out",  t: "            " + C("// leave n′ out; s unchanged") },
-      { k: "t_in",   t: "        " + K("else") + "                            " + C("// then R[n′−1][s − a_n′] must hold") },
-      { k: "t_in",   t: "            S := S ∪ {n′};  s := s − a[n′]" },
-      { k: "t_ret",  t: "    " + K("return") + " S" }],
-    note: "<b>n · t</b> cells, each one OR of two bits: <b>O(n · t)</b> &mdash; pseudopolynomial in <i>t</i>. Row n′ is the row above OR-ed " +
-          "with a copy of itself shifted right by a<sub>n′</sub> (a single word-parallel shift-and-or on bitsets).",
-    tnote: "<code>R[n′−1][s]</code> is tested first, so when both ways work the number is left out; the other order gives another valid S."
+      { k: "t_head", t: "**procedure** traceback($R$, $a[1..n]$, $t$):" },
+      { k: "t_none", t: "    **if** **not** $R[n][t]$:  **return** “no subset”" },
+      { k: "t_init", t: "    $S \\mathrel{:=} \\emptyset$;  $s \\mathrel{:=} t$" },
+      { k: "t_init", t: "    **for** $n' \\mathrel{:=} n, \\ldots, 1$" },
+      { k: "t_out",  t: "        **if** $R[n'-1][s]$                    // $s$ reachable without $a_{n'}$" },
+      { k: "t_out",  t: "            // leave $n'$ out; $s$ unchanged" },
+      { k: "t_in",   t: "        **else**                            // then $R[n'-1][s - a_{n'}]$ must hold" },
+      { k: "t_in",   t: "            $S \\mathrel{:=} S \\cup \\{n'\\}$;  $s \\mathrel{:=} s - a[n']$" },
+      { k: "t_ret",  t: "    **return** $S$" }],
+    note: "<b>\\(n \\cdot t\\)</b> cells, each one OR of two bits: <b>\\(O(n \\cdot t)\\)</b> &mdash; pseudopolynomial in \\(t\\). Row \\(n'\\) is the row above OR-ed with a copy of itself shifted right by \\(a_{n'}\\) (a single word-parallel shift-and-or on bitsets).",
+    tnote: "<code>R[n′−1][s]</code> is tested first, so when both ways work the number is left out; the other order gives another valid \\(S\\)."
   },
   change: {
-    rec: [
-      { k: "head", t: "C[s] =" },
-      { k: "base", t: "    0                                         if s = 0" },
-      { k: "min",  t: "    1 + min { C[s − c_k] : 1 ≤ k ≤ K, c_k ≤ s }     if s ≥ 1        " + C("// min ∅ = ∞") },
-      { k: "ans",  t: "answer:  C[t]" }],
+    recTex: "\\[ \\class{rk rk-head}{C[s]} = \\left\\{ \\begin{array}{lll} \\class{rk rk-base}{0} & \\class{rk rk-base}{\\text{if } s = 0} &  \\\\ \\class{rk rk-min}{1 + \\min \\{\\, C[s - c_k] : 1 \\le k \\le K,\\ c_k \\le s \\,\\}} & \\class{rk rk-min}{\\text{if } s \\ge 1} & \\class{cm}{\\textit{// } \\min \\emptyset = \\infty} \\end{array} \\right. \\]<div class=\"wi-rec-line  rk rk-ans\">answer: \\(C[t]\\)</div>",
     proc: [
-      { k: "p_head",  t: K("procedure") + " DPMC(c[1..K], t):" },
-      { k: "p_base",  t: "    C[0] := 0" },
-      { k: "p_loop",  t: "    " + K("for") + " s := 1, …, t" },
-      { k: "p_init",  t: "        C[s] := ∞" },
-      { k: "p_inner", t: "        " + K("for") + " k := 1, …, K" },
-      { k: "p_if",    t: "            " + K("if") + " c[k] ≤ s  ∧  1 + C[s − c[k]] < C[s]" },
-      { k: "p_set",   t: "                C[s] := 1 + C[s − c[k]]" },
-      { k: "p_ret",   t: "    " + K("return") + " C[t]" }],
+      { k: "p_head",  t: "**procedure** DPMC($c[1..K]$, $t$):" },
+      { k: "p_base",  t: "    $C[0] \\mathrel{:=} 0$" },
+      { k: "p_loop",  t: "    **for** $s \\mathrel{:=} 1, \\ldots, t$" },
+      { k: "p_init",  t: "        $C[s] \\mathrel{:=} \\infty$" },
+      { k: "p_inner", t: "        **for** $k \\mathrel{:=} 1, \\ldots, K$" },
+      { k: "p_if",    t: "            **if** $c[k] \\le s \\wedge 1 + C[s - c[k]] < C[s]$" },
+      { k: "p_set",   t: "                $C[s] \\mathrel{:=} 1 + C[s - c[k]]$" },
+      { k: "p_ret",   t: "    **return** $C[t]$" }],
     trace: [
-      { k: "t_head", t: K("procedure") + " traceback(C, c[1..K], t):" },
-      { k: "t_none", t: "    " + K("if") + " C[t] = ∞:  " + K("return") + " “cannot be paid”" },
-      { k: "t_init", t: "    L := ();  s := t" },
-      { k: "t_init", t: "    " + K("while") + " s > 0" },
-      { k: "t_pick", t: "        k := first index with  c[k] ≤ s  ∧  C[s] = 1 + C[s − c[k]]" },
-      { k: "t_pay",  t: "        L := L · (c[k]);  s := s − c[k]" },
-      { k: "t_ret",  t: "    " + K("return") + " L" }],
-    note: "<b>t + 1</b> cells, each a minimum over the <b>K</b> coins: <b>O(K · t)</b>, pseudopolynomial in the amount <i>t</i>. The " +
-          "subproblem has no item index: any coin may be used again, so the recurrence looks back into the <i>same</i> row.",
+      { k: "t_head", t: "**procedure** traceback($C$, $c[1..K]$, $t$):" },
+      { k: "t_none", t: "    **if** $C[t] = \\infty$:  **return** “cannot be paid”" },
+      { k: "t_init", t: "    $L \\mathrel{:=} ()$;  $s \\mathrel{:=} t$" },
+      { k: "t_init", t: "    **while** $s > 0$" },
+      { k: "t_pick", t: "        $k \\mathrel{:=}$ first index with  $c[k] \\le s \\wedge C[s] = 1 + C[s - c[k]]$" },
+      { k: "t_pay",  t: "        $L \\mathrel{:=} L \\cdot(c[k])$;  $s \\mathrel{:=} s - c[k]$" },
+      { k: "t_ret",  t: "    **return** $L$" }],
+    note: "<b>\\(t + 1\\)</b> cells, each a minimum over the <b>\\(K\\)</b> coins: <b>\\(O(K \\cdot t)\\)</b>, pseudopolynomial in the amount \\(t\\). The subproblem has no item index: any coin may be used again, so the recurrence looks back into the <i>same</i> row.",
     tnote: "Several coins can attain the minimum; the code takes the first in input order, another order gives another optimal payment."
   }
 };
 CODE.zerosum = {
-  rec: [
-    { k: "head",     t: "R[n′, s] =         " + C("// a NON-EMPTY subset of x_1..x_n′ sums to s;  out-of-range s: false") },
-    { k: "base",     t: "    false                                              if n′ = 0" },
-    { k: "or_out",   t: "    R[n′−1, s]                                         if n′ ≥ 1" },
-    { k: "or_alone", t: "      ∨  [ s = x_n′ ]                                     " + C("// x_n′ alone") },
-    { k: "or_in",    t: "      ∨  R[n′−1, s − x_n′]                               " + C("// x_n′ plus a non-empty rest") },
-    { k: "ans",      t: "answer:  R[n, 0]" }],
+  recTex: "<div class=\"wi-rec-line cm rk rk-head\">// a NON-EMPTY subset of \\(x_1..x_{n'}\\) sums to \\(s\\);&nbsp; out-of-range \\(s\\): false</div>\\[ \\class{rk rk-head}{R[n', s]} = \\left\\{ \\begin{array}{lll} \\class{rk rk-base}{\\mathit{false}} & \\class{rk rk-base}{\\text{if } n' = 0} &  \\\\ \\class{rk rk-or_out}{R[n'-1, s]} & \\class{rk rk-or_out}{\\text{if } n' \\ge 1} &  \\\\ \\class{rk rk-or_alone}{\\quad \\vee\\ [\\, s = x_{n'} \\,]} & & \\class{cm}{\\textit{// } x_{n'} \\textit{ alone}} \\\\ \\class{rk rk-or_in}{\\quad \\vee\\ R[n'-1, s - x_{n'}]} & & \\class{cm}{\\textit{// } x_{n'} \\textit{ plus a non-empty rest}} \\end{array} \\right. \\]<div class=\"wi-rec-line  rk rk-ans\">answer: \\(R[n, 0]\\)</div>",
   proc: [
-    { k: "p_head", t: K("procedure") + " DPZS(x[1..n]):" },
-    { k: "p_base", t: "    N := Σ_{x_i<0} |x_i|;  P := Σ_{x_i>0} x_i;   " + K("for") + " s := −N, …, P:  R[0][s] := false" },
-    { k: "p_loop", t: "    " + K("for") + " n′ := 1, …, n" },
-    { k: "p_loop", t: "        " + K("for") + " s := −N, …, P" },
-    { k: "p_or",   t: "            R[n′][s] := R[n′−1][s]  " + K("or") + "  (s = x[n′])  " + K("or") + "  R[n′−1][s − x[n′]]     " + C("// out of range ⇒ false") },
-    { k: "p_ret",  t: "    " + K("return") + " R[n][0]" }],
+    { k: "p_head", t: "**procedure** DPZS($x[1..n]$):" },
+    { k: "p_base", t: "    $N \\mathrel{:=} \\Sigma_{x_{i}<0} |x_{i}|$;  $P \\mathrel{:=} \\Sigma_{x_{i}>0} x_{i}$;   **for** $s \\mathrel{:=} -N, \\ldots, P$:  $R[0][s] \\mathrel{:=} \\mathit{false}$" },
+    { k: "p_loop", t: "    **for** $n' \\mathrel{:=} 1, \\ldots, n$" },
+    { k: "p_loop", t: "        **for** $s \\mathrel{:=} -N, \\ldots, P$" },
+    { k: "p_or",   t: "            $R[n'][s] \\mathrel{:=} R[n'-1][s]$  **or**  $(s = x[n'])$  **or**  $R[n'-1][s - x[n']]$     // out of range ⇒ $\\mathit{false}$" },
+    { k: "p_ret",  t: "    **return** $R[n][0]$" }],
   trace: [
-    { k: "t_head",  t: K("procedure") + " traceback(R, x[1..n]):" },
-    { k: "t_none",  t: "    " + K("if") + " " + K("not") + " R[n][0]:  " + K("return") + " “no subset”" },
-    { k: "t_init",  t: "    I := ∅;  s := 0" },
-    { k: "t_init",  t: "    " + K("for") + " n′ := n, …, 1" },
-    { k: "t_out",   t: "        " + K("if") + " R[n′−1][s]                    " + C("// s reachable without x_n′") },
-    { k: "t_out",   t: "            " + C("// leave n′ out; s unchanged") },
-    { k: "t_alone", t: "        " + K("else if") + " s = x[n′]               " + C("// x_n′ alone makes s: last element") },
-    { k: "t_alone", t: "            I := I ∪ {n′};  " + K("return") + " I" },
-    { k: "t_in",    t: "        " + K("else") + "                            " + C("// then R[n′−1][s − x_n′] holds") },
-    { k: "t_in",    t: "            I := I ∪ {n′};  s := s − x[n′]" },
-    { k: "t_ret",   t: "    " + K("return") + " I" }],
-  note: "<b>n · (N + P + 1)</b> cells, three bits OR-ed per cell: <b>O(n · Σ|x<sub>i</sub>|)</b> &mdash; pseudopolynomial in MaxInt. The " +
-        "singleton term is what makes “non-empty” free: without it R[0][0] would have to be true and the empty set would count.",
+    { k: "t_head",  t: "**procedure** traceback($R$, $x[1..n]$):" },
+    { k: "t_none",  t: "    **if** **not** $R[n][0]$:  **return** “no subset”" },
+    { k: "t_init",  t: "    $I \\mathrel{:=} \\emptyset$;  $s \\mathrel{:=} 0$" },
+    { k: "t_init",  t: "    **for** $n' \\mathrel{:=} n, \\ldots, 1$" },
+    { k: "t_out",   t: "        **if** $R[n'-1][s]$                    // $s$ reachable without $x_{n'}$" },
+    { k: "t_out",   t: "            // leave $n'$ out; $s$ unchanged" },
+    { k: "t_alone", t: "        **else if** $s = x[n']$               // $x_{n'}$ alone makes $s$: last element" },
+    { k: "t_alone", t: "            $I \\mathrel{:=} I \\cup \\{n'\\}$;  **return** $I$" },
+    { k: "t_in",    t: "        **else**                            // then $R[n'-1][s - x_{n'}]$ holds" },
+    { k: "t_in",    t: "            $I \\mathrel{:=} I \\cup \\{n'\\}$;  $s \\mathrel{:=} s - x[n']$" },
+    { k: "t_ret",   t: "    **return** $I$" }],
+  note: "<b>\\(n \\cdot(N + P + 1)\\)</b> cells, three bits OR-ed per cell: <b>\\(O(n \\cdot\\sum|x_{i}|)\\)</b> &mdash; pseudopolynomial in MaxInt. The singleton term is what makes “non-empty” free: without it R[0][0] would have to be true and the empty set would count.",
   tnote: "The cases are tried in the order of the recurrence: skip if possible, else alone, else with a rest. Other orders give other zero-sum subsets."
 };
 CODE.knapv = {
-  rec: [
-    { k: "head",    t: "W[n′, v′] =         " + C("// least weight of a subset of items 1..n′ with value exactly v′") },
-    { k: "base0",   t: "    0                                             if n′ = 0 ∧ v′ = 0" },
-    { k: "baseinf", t: "    ∞                                             if n′ = 0 ∧ v′ > 0" },
-    { k: "skip",    t: "    W[n′−1, v′]                                   if n′ ≥ 1 ∧ v_n′ > v′" },
-    { k: "min_out", t: "    min { W[n′−1, v′],                            otherwise" },
-    { k: "min_in",  t: "          w_n′ + W[n′−1, v′ − v_n′] }" },
-    { k: "ans",     t: "answer:  max { v′ : W[n, v′] ≤ b }" }],
+  recTex: "<div class=\"wi-rec-line cm rk rk-head\">// least weight of a subset of items \\(1..n'\\) with value exactly \\(v'\\)</div>\\[ \\class{rk rk-head}{W[n', v']} = \\left\\{ \\begin{array}{ll} \\class{rk rk-base0}{0} & \\class{rk rk-base0}{\\text{if } n' = 0 \\wedge v' = 0} \\\\ \\class{rk rk-baseinf}{\\infty} & \\class{rk rk-baseinf}{\\text{if } n' = 0 \\wedge v' > 0} \\\\ \\class{rk rk-skip}{W[n'-1, v']} & \\class{rk rk-skip}{\\text{if } n' \\ge 1 \\wedge v_{n'} > v'} \\\\ \\class{rk rk-min_out}{\\min\\{\\, W[n'-1, v'],} & \\class{rk rk-min_out}{\\text{otherwise}} \\\\ \\class{rk rk-min_in}{\\phantom{\\min\\{\\,} w_{n'} + W[n'-1, v' - v_{n'}] \\,\\}} &  \\end{array} \\right. \\]<div class=\"wi-rec-line  rk rk-ans\">answer: \\(\\max \\{\\, v' : W[n, v'] \\le b \\,\\}\\)</div>",
   proc: [
-    { k: "p_head", t: K("procedure") + " DPKnapsack(w[1..n], v[1..n], b):" },
-    { k: "p_V",    t: "    V := max { v[1], …, v[n] }" },
-    { k: "p_base", t: "    W[0][0] := 0;  " + K("for") + " v′ := 1, …, nV:  W[0][v′] := ∞" },
-    { k: "p_loop", t: "    " + K("for") + " n′ := 1, …, n" },
-    { k: "p_loop", t: "        " + K("for") + " v′ := 0, …, nV" },
-    { k: "p_if",   t: "            " + K("if") + " v[n′] > v′        " + C("// item n′ is worth too much") },
-    { k: "p_copy", t: "                W[n′][v′] := W[n′−1][v′]" },
-    { k: "p_else", t: "            " + K("else") },
-    { k: "p_min",  t: "                W[n′][v′] := min{ W[n′−1][v′],  w[n′] + W[n′−1][v′ − v[n′]] }" },
-    { k: "p_ret",  t: "    " + K("return") + " max { v′ : W[n][v′] ≤ b }" }],
+    { k: "p_head", t: "**procedure** DPKnapsack($w[1..n]$, $v[1..n]$, $b$):" },
+    { k: "p_V",    t: "    $V \\mathrel{:=} \\max \\{ v[1], \\ldots, v[n] \\}$" },
+    { k: "p_base", t: "    $W[0][0] \\mathrel{:=} 0$;  **for** $v' \\mathrel{:=} 1, \\ldots, nV$:  $W[0][v'] \\mathrel{:=} \\infty$" },
+    { k: "p_loop", t: "    **for** $n' \\mathrel{:=} 1, \\ldots, n$" },
+    { k: "p_loop", t: "        **for** $v' \\mathrel{:=} 0, \\ldots, nV$" },
+    { k: "p_if",   t: "            **if** $v[n'] > v'$        // item $n'$ is worth too much" },
+    { k: "p_copy", t: "                $W[n'][v'] \\mathrel{:=} W[n'-1][v']$" },
+    { k: "p_else", t: "            **else**" },
+    { k: "p_min",  t: "                $W[n'][v'] \\mathrel{:=} \\min \\{ W[n'-1][v'], w[n'] + W[n'-1][v' - v[n']] \\}$" },
+    { k: "p_ret",  t: "    **return** $\\max \\{ v' : W[n][v'] \\le b \\}$" }],
   trace: [
-    { k: "t_head", t: K("procedure") + " traceback(W, w[1..n], v[1..n], v*):      " + C("// v* = the answer above") },
-    { k: "t_none", t: "    " + K("if") + " W[n][v*] = ∞:  " + K("return") + " “no subset of value v*”     " + C("// only for a clicked cell") },
-    { k: "t_init", t: "    T := ∅;  v′ := v*" },
-    { k: "t_init", t: "    " + K("for") + " n′ := n, …, 1" },
-    { k: "t_out",  t: "        " + K("if") + " W[n′][v′] == W[n′−1][v′]      " + C("// weight reached without item n′") },
-    { k: "t_out",  t: "            " + C("// leave n′ out; v′ unchanged") },
-    { k: "t_in",   t: "        " + K("else") + "                            " + C("// only w[n′] + W[n′−1][v′−v[n′]] remains") },
-    { k: "t_in",   t: "            T := T ∪ {n′};  v′ := v′ − v[n′]" },
-    { k: "t_ret",  t: "    " + K("return") + " T" }],
-  note: "<b>(n+1)(nV+1)</b> entries, each a min of two sums of weights ≤ n · MaxInt(w), i.e. arithmetic on O(log(n · MaxInt(w)))-bit numbers: " +
-        "<b>O(n² · V · log MaxInt(w))</b> with V = max v<sub>i</sub> &mdash; polynomial in n and V, <b>independent of b and the weights</b>.",
-  tnote: "The test <code>W[n′][v′] == W[n′−1][v′]</code> comes first, so on a <b>tie</b> the item is left out. Testing the other case first " +
-         "would give a different, equally light T."
+    { k: "t_head", t: "**procedure** traceback($W$, $w[1..n]$, $v[1..n]$, $v*$):      // $v* =$ the answer above" },
+    { k: "t_none", t: "    **if** $W[n][v*] = \\infty$:  **return** “no subset of value v*”     // only for a clicked cell" },
+    { k: "t_init", t: "    $T \\mathrel{:=} \\emptyset$;  $v' \\mathrel{:=} v*$" },
+    { k: "t_init", t: "    **for** $n' \\mathrel{:=} n, \\ldots, 1$" },
+    { k: "t_out",  t: "        **if** $W[n'][v'] \\mathrel{==} W[n'-1][v']$      // weight reached without item $n'$" },
+    { k: "t_out",  t: "            // leave $n'$ out; $v'$ unchanged" },
+    { k: "t_in",   t: "        **else**                            // only $w[n'] + W[n'-1][v'-v[n']]$ remains" },
+    { k: "t_in",   t: "            $T \\mathrel{:=} T \\cup \\{n'\\}$;  $v' \\mathrel{:=} v' - v[n']$" },
+    { k: "t_ret",  t: "    **return** $T$" }],
+  note: "<b>\\((n+1)\\)(nV+1)</b> entries, each a min of two sums of weights \\(\\le n \\cdot\\mathrm{MaxInt}(w)\\), i.e. arithmetic on \\(O(\\log(n \\cdot\\mathrm{MaxInt}(w)))\\)-bit numbers: <b>\\(O(n^{2} \\cdot V \\cdot\\log\\mathrm{MaxInt}(w))\\)</b> with \\(V = \\max v_{i}\\) &mdash; polynomial in \\(n\\) and \\(V\\), <b>independent of \\(b\\) and the weights</b>.",
+  tnote: "The test <code>W[n′][v′] == W[n′−1][v′]</code> comes first, so on a <b>tie</b> the item is left out. Testing the other case first would give a different, equally light \\(T\\)."
 };
 CODE.partition = Object.assign({}, CODE.subset, {
-  rec: [{ k: "odd", t: "Partition(a_1, …, a_n)  =  SubsetSum(a_1, …, a_n;  t = Σ/2),   and “no” if Σ is odd" }].concat(CODE.subset.rec),
-  note: CODE.subset.note + " The other side of the balance is simply the complement of S."
+  recTex: "<div class=\"wi-rec-line  rk rk-odd\">\\(\\text{Partition}(a_1, \\ldots, a_n) = \\text{SubsetSum}(a_1, \\ldots, a_n;\\ t = \\Sigma/2)\\), and “no” if \\(\\Sigma\\) is odd</div>\\[ \\class{rk rk-head}{R[n', s]} = \\left\\{ \\begin{array}{ll} \\class{rk rk-base}{[\\, s = 0 \\,]} & \\class{rk rk-base}{\\text{if } n' = 0} \\\\ \\class{rk rk-skip}{R[n'-1, s]} & \\class{rk rk-skip}{\\text{if } n' \\ge 1 \\wedge a_{n'} > s} \\\\ \\class{rk rk-or_out}{R[n'-1, s] \\;\\vee} & \\class{rk rk-or_out}{\\text{if } n' \\ge 1 \\wedge a_{n'} \\le s} \\\\ \\class{rk rk-or_in}{R[n'-1, s - a_{n'}]} &  \\end{array} \\right. \\]<div class=\"wi-rec-line  rk rk-ans\">answer: \\(R[n, t]\\)</div>",
+  note: "" + CODE.subset.note + " The other side of the balance is simply the complement of \\(S\\)."
 });
+
+/* ---------- code panel: built once per mode by the kit (README, "Code panels"); a step only moves the highlight */
+const CODEP = { key: null, rec: null, blocks: {} };
+function codeBuild(key, rec, blocks, box) {
+  if (CODEP.key === key) return false;
+  CODEP.key = key; CODEP.blocks = {};
+  const body = box || el("codeBody"); WIKit.html(body, "");
+  const lab = t => { const d = document.createElement("div"); d.className = "sublabel"; d.textContent = t; return d; };
+  CODEP.rec = null;
+  if (rec) {
+    body.appendChild(lab(rec.label));
+    CODEP.rec = document.createElement("div"); CODEP.rec.className = "wi-rec"; body.appendChild(CODEP.rec);
+    WIKit.html(CODEP.rec, rec.html);
+  }
+  blocks.forEach(b => {
+    const wrap = document.createElement("div");
+    if (b.label) wrap.appendChild(lab(b.label));
+    const code = document.createElement("div"); wrap.appendChild(code);
+    const els = WIKit.code(code, b.lines.map(l => l.t), { kw: [], start: b.start || 1, nonum: b.numbered === false ? true : [],
+                                                          hide: b.hideEmpty ? b.lines.map((l, i) => l.t === "" ? i + 1 : 0).filter(Boolean) : [] });
+    CODEP.blocks[b.name] = { wrap, lines: els.map((d, i) => ({ d, k: b.lines[i].k })) };
+    (b.into || body).appendChild(wrap);
+  });
+  return true;
+}
+function codeMark(recKeys, show, lineKeys) {
+  if (CODEP.rec) WIKit.mark(CODEP.rec, [...recKeys]);
+  for (const n in CODEP.blocks) {
+    const b = CODEP.blocks[n];
+    b.wrap.hidden = show.indexOf(n) < 0;
+    b.lines.forEach(({ d, k }) => d.classList.toggle("cur", lineKeys.has(k)));
+  }
+}
 
 function renderCode() {
   const st = steps[cur] || {}, c = CODE[mode];
-  const hl = new Set(st.hl || []), hlp = new Set(st.hlp || []);
-  const block = (label, lines, numbered, act) => {
-    const out = ['<div class="sublabel">' + label + "</div>"];
-    lines.forEach((l, k) => {
-      out.push('<div class="cline' + (act.has(l.k) ? " on" : "") + '">' + (numbered ? '<span class="ln">' + (k + 1) + "</span>" : "") + "<span>" + l.t + "</span></div>");
-    });
-    return out.join("");
-  };
-  el("codeBody").innerHTML = block("Recurrence (step 3)", c.rec, false, hl) +
-    (st.trace ? block("Step 6 · backtracing", c.trace, true, hlp) : block("Step 5 · bottom-up table filling", c.proc, true, hlp));
-  el("codeNote").innerHTML = st.trace ? c.tnote : c.note;
+  codeBuild(mode, { label: "Recurrence (step 3)", html: c.recTex }, [
+    { name: "proc", label: "Step 5 · bottom-up table filling", lines: c.proc },
+    { name: "trace", label: "Step 6 · backtracing", lines: c.trace }]);
+  codeMark(new Set(st.hl || []), [st.trace ? "trace" : "proc"], new Set(st.hlp || []));
+  WIKit.html(el("codeNote"), st.trace ? c.tnote : c.note);
 }
 
 /* ---------- transport / render pass -------------------------------------- */
 
 function renderPhases() {
   const bar = el("phaseBar");
-  bar.innerHTML = "";
+  WIKit.html(bar, "");
   phases.forEach(p => {
     const span = p.to - p.from + 1;
     const pct = cur > p.to ? 100 : cur < p.from ? 0 : ((cur - p.from + 1) / span) * 100;
@@ -2588,7 +2569,7 @@ function renderPhases() {
     bt.className = "phasebtn" + (cur >= p.from && cur <= p.to ? " on" : (cur > p.to ? " past" : ""));
     bt.style.flexGrow = String(Math.max(1, span));
     if (p.minw) bt.style.minWidth = "5.2em";
-    bt.innerHTML = '<span class="fill' + (pct === 0 ? " empty" : "") + '" style="width:' + pct.toFixed(2) + '%"></span><span class="lab">' + p.name + "</span>";
+    WIKit.html(bt, '<span class="fill' + (pct === 0 ? " empty" : "") + '" style="width:' + pct.toFixed(2) + '%"></span><span class="lab">' + p.name + "</span>");
     bt.title = p.name.replace(/<[^>]+>/g, "") + " — steps " + (p.from + 1) + "–" + (p.to + 1);
     bt.addEventListener("click", () => { stopPlay(); cur = p.from; render(); });
     bar.appendChild(bt);
@@ -2611,21 +2592,20 @@ function render() {
     drawPic(previewPic(i, j), "preview: " + (mode === "change" ? "C[" + j + "]" : tname() + "[" + i + ", " + (mode === "zerosum" ? String(sumOf(j)).replace("-", "−") : j) + "]") + " = " + fmt(T[i][j]));
   } else drawPic(st.pic);
   if (window.innerWidth > 760) renderCode();
-  el("statusBox").innerHTML = (st.txt || "") + (st.ans ? '<b class="ans">' + st.ans + "</b>" : "");
-  el("phaseName").innerHTML = phases[st.ph] ? phases[st.ph].name : "";
+  WIKit.html(el("statusBox"), (st.txt || "") + (st.ans ? '<b class="ans">' + st.ans + "</b>" : ""));
+  WIKit.html(el("phaseName"), phases[st.ph] ? phases[st.ph].name : "");
   const M = MODES[mode];
   el("tabTitle").textContent = M.tab;
   el("tabMeta").textContent = mode === "knapv" ? "n = " + n + " · V = " + VMAX + " · nV = " + cap + " · " + FULL() + " cells · answer v′ = " + ANSV :
     (mode === "change" ? "K = " : "n = ") + n + " · " + (mode === "zerosum" ? "sums " + String(LO).replace("-", "−") + " … " + sumOf(cap) : (mode === "knap" ? "b" : "t") + " = " + cap) + " · " + FULL() + " cells · " +
     (mode === "change" ? "C[t] = " + fmt(T[0][cap]) : mode === "zerosum" ? "R[n, 0] = " + fmt(T[n][ansCol()]) : (mode === "knap" ? "V" : "R") + "[n, t] = " + (feasible() ? fmt(T[n][cap]) : "no"));
-  el("tabLegend").innerHTML =
-    '<span class="item"><span class="sw" style="background:#f6e6df;border-color:var(--wi-active)"></span> current cell</span>' +
+  WIKit.html(el("tabLegend"), '<span class="item"><span class="sw" style="background:#f6e6df;border-color:var(--wi-active)"></span> current cell</span>' +
     '<span class="item"><span class="sw" style="background:#f7edd9;border-color:var(--wi-examine)"></span> candidate</span>' +
     '<span class="item"><span class="sw" style="background:#e8f0e2;border-color:var(--wi-relax)"></span> ' +
       (isBool() ? "a yes that carries over" : mode === "change" || mode === "knapv" ? "attains the minimum" : "attains the maximum") + "</span>" +
-    (mode === "knapv" ? '<span class="item"><span class="sw" style="background:#f3ece0;border-color:var(--wi-active);border-style:dashed"></span> heavier than b</span>' : "") +
+    (mode === "knapv" ? "<span class=\"item\"><span class=\"sw\" style=\"background:#f3ece0;border-color:var(--wi-active);border-style:dashed\"></span> heavier than \\(b\\)</span>" : "") +
     '<span class="item"><span class="sw" style="background:#f0d7cd;border-color:var(--wi-accent)"></span> backtrace path</span>' +
-    '<span class="item"><span class="sw" style="background:var(--wi-controls)"></span> base case</span>';
+    '<span class="item"><span class="sw" style="background:var(--wi-controls)"></span> base case</span>');
   el("scrubber").max = String(Math.max(0, steps.length - 1));
   el("scrubber").value = String(cur);
   el("stepNo").textContent = steps.length ? (cur + 1) + " / " + steps.length : "— / —";
@@ -2634,10 +2614,10 @@ function render() {
   const whole = !traceFrom || (traceFrom[0] === rows() - 1 && traceFrom[1] === ansCol());
   el("wholeBtn").style.display = whole ? "none" : "";
   const cellName = (i, j) => mode === "change" ? "C[" + j + "]" : tname() + "[" + i + ", " + (mode === "zerosum" ? String(sumOf(j)).replace("-", "−") : j) + "]";
-  el("traceNote").innerHTML = whole
-    ? "Backtracing from <b>" + cellName(rows() - 1, ansCol()) + "</b> — the whole problem" + (mode === "knapv" ? " (the largest value with weight ≤ b)." : ".")
+  WIKit.html(el("traceNote"), whole
+    ? "Backtracing from <b>" + cellName(rows() - 1, ansCol()) + "</b> — the whole problem" + (mode === "knapv" ? " (the largest value with weight \\(\\le b\\))." : ".")
     : "Backtracing from <b>" + cellName(traceFrom[0], traceFrom[1]) + "</b>: " +
-      (mode === "change" ? "amount " + traceFrom[1] : "items 1 … " + traceFrom[0] + ", " + (mode === "knap" ? "capacity " : mode === "knapv" ? "value exactly " : "sum ") + (mode === "zerosum" ? String(sumOf(traceFrom[1])).replace("-", "−") : traceFrom[1])) + ".";
+      (mode === "change" ? "amount " + traceFrom[1] : "items 1 … " + traceFrom[0] + ", " + (mode === "knap" ? "capacity " : mode === "knapv" ? "value exactly " : "sum ") + (mode === "zerosum" ? String(sumOf(traceFrom[1])).replace("-", "−") : traceFrom[1])) + ".");
 }
 
 const PLAY = "\u25B6\uFE0E", PAUSE = "\u23F8\uFE0E";
@@ -2668,7 +2648,7 @@ function tipFor(i, j) {
     else if (S === null) h += "<br>no subset has value exactly " + j;
     else {
       h += "<br>packs " + (S.length ? "{" + S.map(k => esc(NAME[k])).join(", ") + "}" : "nothing") + ", weight " + sumA(S) +
-           (sumA(S) <= B ? " ≤ b" : " &gt; b = " + B);
+           (sumA(S) <= B ? " \\(\\le b\\)" : " \\(\\gt b = " + WIKit.tex(B, 1) + "\\)");
       if (Vv[i] > j) h += "<br>" + esc(NAME[i]) + " worth too much (" + Vv[i] + " &gt; " + j + ")";
       else h += "<br>via " + guesses(i, j).filter(x => attains(x, i, j)).map(x => x.kind === "in" ? "taking" : "leaving out").join(" and ") + " " + esc(NAME[i]);
     }
@@ -2702,7 +2682,7 @@ function hideTip() { el("tooltip").style.display = "none"; }
 
 function fillPresets() {
   const s = el("presetSel");
-  s.innerHTML = "";
+  WIKit.html(s, "");
   Object.keys(MODES[mode].presets).forEach(k => {
     const o = document.createElement("option"); o.value = k; o.textContent = MODES[mode].presets[k].name; s.appendChild(o);
   });
@@ -2726,7 +2706,7 @@ function setInstance(capIn, items, keepPos) {
   if (mode === "zerosum") { c = items.reduce((s, it) => s + Math.abs(it[0]), 0); }
   if (mode === "knapv") {
     c = items.length * Math.max(...items.map(it => it[1]));
-    if (c > 60) { err.textContent = "n · max v_i at most 60 (it is the number of value columns): use fewer items or smaller values."; return false; }
+    if (c > 60) { WIKit.html(err, "\\(n \\cdot\\max v_{i}\\) at most 60 (it is the number of value columns): use fewer items or smaller values."); return false; }
   }
   if (c > 60) { err.textContent = (mode === "partition" ? "Σ/2" : mode === "zerosum" ? "The range N + P of sums" : mode === "knap" ? "Capacity" : mode === "change" ? "Amount" : "Target") + " at most 60."; return false; }
   const R = mode === "change" ? 1 : items.length + 1;
@@ -2808,9 +2788,9 @@ function setMode(mo) {
   mode = mo;
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.mode === mo));
   const M = MODES[mo];
-  el("pageTitle").innerHTML = M.title;
-  el("subtitle").innerHTML = M.sub;
-  el("inputHint").innerHTML = M.hint;
+  WIKit.html(el("pageTitle"), M.title);
+  WIKit.html(el("subtitle"), M.sub);
+  WIKit.html(el("inputHint"), M.hint);
   document.title = M.title.replace(/&nbsp;|<[^>]+>/g, "").replace(/\s+/g, " ").trim();
   fillPresets();
   const first = Object.keys(M.presets)[0], p = M.presets[first];
@@ -2840,7 +2820,7 @@ function init() {
     const t = ev.target;
     if (t && t.classList.contains("hit")) {
       const i = Number(t.dataset.i), j = Number(t.dataset.j);
-      const tip = el("tooltip"); tip.innerHTML = tipFor(i, j); tip.style.display = "block"; moveTip(ev);
+      const tip = el("tooltip"); WIKit.html(tip, tipFor(i, j)); tip.style.display = "block"; moveTip(ev);
       if (!hoverCell || hoverCell[0] !== i || hoverCell[1] !== j) { hoverCell = [i, j]; animate = false; render(); animate = true; }
     } else if (hoverCell) { hideTip(); hoverCell = null; animate = false; render(); animate = true; }
     else hideTip();
@@ -2864,11 +2844,11 @@ function init() {
     const t = ev.target;
     if (t && t.classList.contains("ihit")) {
       const i = Number(t.dataset.i), tip = el("tooltip");
-      tip.innerHTML = mode === "change"
+      WIKit.html(tip, mode === "change"
         ? '<span class="tt-h">coin ' + A[i] + '</span><br>denomination ' + i + " of " + n
         : '<span class="tt-h">' + (knapLike() ? "item" : "number") + " " + i + ": " + esc(NAME[i]) + "</span><br>" +
           (knapLike() ? "weight w<sub>" + i + "</sub> = " + A[i] + ", value v<sub>" + i + "</sub> = " + Vv[i] : "a<sub>" + i + "</sub> = " + A[i]) +
-          '<br><span class="tt-s">click: jump to its row of the table</span>';
+          '<br><span class="tt-s">click: jump to its row of the table</span>');
       tip.style.display = "block"; moveTip(ev);
     } else hideTip();
   });
@@ -2928,6 +2908,48 @@ function setGran(g) {
 }
 
 document.addEventListener("DOMContentLoaded", init);
+</script>
+
+<!-- animation kit, settings of this page (_tools/README-animation-kit.md) -->
+<script>
+window.WI_KIT_CONFIG = {
+  "bar": {"scrub": "#scrubber", "bar": "#phaseBar", "count": "#stepNo"},
+  "url": {
+    "fields": [
+      {"k": "tab", "sel": "#tabs button, #tabs [role=tab], #tabs a", "group": true},
+      {"k": "ex", "sel": "#presetSel"},
+      {"k": "allOpt", "sel": "#allOptChk"},
+      {"k": "detail", "sel": "#granSeg button", "group": true}
+    ]
+  },
+  "steady": {"prerun": true}
+};
+</script>
+
+
+</main>
+</div>
+<script>
+/* the frame: shadow tree where the browser did not build it; the site's mobile menu; the way back */
+(function () {
+  var h = document.getElementById('wi-frame'), t = h && h.querySelector('template[shadowrootmode]');
+  if (t && !h.shadowRoot) { try { h.attachShadow({ mode: 'open' }).appendChild(t.content); t.remove(); } catch (e) {} }
+  var r = h && h.shadowRoot, btn = r && r.getElementById('menu-toggle');
+  if (btn) {
+    var nav = btn.parentNode, setOpen = function (open) { nav.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+    btn.addEventListener('click', function (e) { e.stopPropagation(); setOpen(!nav.classList.contains('is-open')); });
+    document.addEventListener('click', function () { if (nav.classList.contains('is-open')) setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+  }
+  /* several units use this page: show the one the visitor came from */
+  var us = document.querySelectorAll('.wi-way-unit'), from = '';
+  try { from = new URL(document.referrer).pathname.replace(/(index)?(\.html)?$/, ''); } catch (e) {}
+  if (us.length > 1) {
+    var hit = null; us.forEach(function (a) { if (from && a.getAttribute('data-unit').replace(/(\.html)?$/, '') === from) hit = a; });
+    us.forEach(function (a) { if (hit ? a !== hit : true) a.classList.add('wi-way-more'); });
+    if (!hit) document.querySelector('.wi-way').classList.add('wi-way-list');
+  }
+})();
 </script>
 </body>
 </html>

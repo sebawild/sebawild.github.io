@@ -1,28 +1,24 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en" data-wi-frame="site">
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arithmetic coding · zooming into an interval, step by step</title>
+<link rel="canonical" href="https://www.wild-inter.net/teaching/animations/arithmetic-coding">
 <link rel="stylesheet" href="/fonts/pagella/stylesheet.css">
 <link rel="stylesheet" href="/fonts/epigrafica/stylesheet.css">
 <link rel="stylesheet" href="/css/animations.css">
+<link rel="stylesheet" href="/assets/animations/frame.css">
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Arithmetic coding · zooming into an interval, step by step</title>
+<script>
+  /* MathJax (see /assets/mathjax/wi-mathjax.js); no speech/braille enrichment: it makes typesetting much slower */
+  window.MathJax = {
+    options: { enableEnrichment: false, enableSpeech: false, enableBraille: false, enableExplorer: false,
+               menuOptions: { settings: { enrich: false, speech: false, braille: false } } }
+  };
+</script>
 <style>
-  :root {
-    --wi-bg:#f5ebd9; --wi-panel:#faf6ed; --wi-panel-2:#fcf9f3; --wi-controls:#ecddc5;
-    --wi-border:#b9a793; --wi-border-soft:#d4c5b4; --wi-border-strong:#8d897c;
-    --wi-ink:#46433a; --wi-ink-strong:#38362e; --wi-ink-soft:#6b675c; --wi-ink-faint:#8b8779;
-    --wi-accent:#902015; --wi-accent-dark:#6d180f; --wi-accent-soft:#c28577; --wi-link:#821d13;
-    --wi-active:#cc2f22; --wi-examine:#b07d18; --wi-queue:#2a6a63; --wi-relax:#4a7c3f;
-    --wi-inert:#b6b1a1;
-    --wi-font-body:texgyrepagella, Palatino, "Palatino Linotype", "Palatino LT STD", "URWPalladioL", "URW Palladio L", serif;
-    --wi-font-head:epigrafica, Optima, "URWClassicoT", "URW Classico", "URW Classico T", sans-serif;
-    --wi-font-mono:ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    --wi-radius:4px; --wi-radius-lg:5px;
-  }
   * { box-sizing:border-box; }
-  body { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
+  main.wi-anim { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
          font-size:19px; line-height:1.5; margin:0; padding:20px 26px 48px; }
   h1,h2,h3,.sim-title,.wi-caption { font-family:var(--wi-font-head); letter-spacing:.05em; }
   h1 { font-size:1.55rem; color:var(--wi-accent); margin:0; }
@@ -167,7 +163,7 @@
            white-space:pre; }
   .cline .ln { color:var(--wi-ink-faint); min-width:1.4em; text-align:right; user-select:none; }
   .cline.on { background:#f6e6df; border-left-color:var(--wi-active); }
-  .cline.skip { opacity:.42; }
+  .wi-code > .l.skip { opacity:.42; }
   .cline .kw { color:var(--wi-accent); }
   .cline .cm { color:var(--wi-ink-faint); font-style:italic; }
   .sublabel { font-family:var(--wi-font-head); font-size:.66rem; letter-spacing:.09em;
@@ -211,7 +207,7 @@
   .xnode.term { fill:#f2e2bd; stroke:var(--wi-examine); }
   .xnode.ctx  { fill:#f0d7cd; stroke:var(--wi-accent); stroke-width:1.6; }
   .xnode.anc  { fill:#efe6d6; stroke:var(--wi-border); }
-  .expscroll { max-height:min(46vh, 380px); overflow-y:auto; overflow-x:auto;
+  .expscroll { max-height:min(calc(46 * var(--wi-vh, 1vh)), 380px); overflow-y:auto; overflow-x:auto;
                border-bottom:1px solid var(--wi-border-soft); }
   /* touch-action is per element, not inherited: without this the rects keep the
      default 'auto' and the browser swallows pinches that start over a block */
@@ -256,7 +252,7 @@
                  border-radius:var(--wi-radius-lg); padding:11px 15px; font-size:.82rem;
                  color:var(--wi-ink-strong); margin-bottom:14px; }
   @media (max-width:760px) {
-    body { padding:16px 12px 40px; font-size:17px; }
+    main.wi-anim { padding:16px 12px 40px; font-size:17px; }
     .titlebar { flex-direction:column; align-items:flex-start; gap:8px; }
     h1 { font-size:1.3rem; }
     .controls, .opbar { gap:8px 12px; padding:10px 12px; }
@@ -375,7 +371,7 @@
   /* the code panel in the side column */
   .codebox { background:var(--wi-panel); border:1px solid var(--wi-border-soft); border-radius:var(--wi-radius-lg); }
   .codebox > .sim-title { padding:10px 15px 0; }
-  .codescroll { position:relative; max-height:calc(100vh - 300px); min-height:200px; overflow:auto; padding:4px 6px 10px; }
+  .codescroll { position:relative; max-height:calc(calc(100 * var(--wi-vh, 1vh)) - 300px); min-height:200px; overflow:auto; padding:4px 6px 10px; }
   .codebox .codenote { padding:6px 15px 12px; border-top:1px solid var(--wi-border-soft); }
   /* presentation view: only panels are hidden, the window is never touched */
   .only-p { display:none !important; }
@@ -387,22 +383,179 @@
   .seg button.on:hover:not(:disabled), .tabbtn.on:hover { color:var(--wi-panel-2); }
   .tabbtn.on:hover { color:var(--wi-accent); }
 </style>
-<style>
-/* wild-inter.net: re-assert the site type stack over the page's own styles */
-h1, h2, h3, h4, h5, h6, .sim-title, .wi-caption {
-  font-family: var(--wi-font-head);
-  letter-spacing: .05em;
-}
-h1, h2, h3 { color: var(--wi-accent); }
-body { font-family: var(--wi-font-body); }
-</style>
+
+<script src="/assets/mathjax/wi-mathjax.js" data-output="chtml"></script>
+<script defer src="/assets/mathjax/v4/tex-chtml.js"></script>
 <script data-goatcounter="https://wild-inter-net.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<!-- the shared layer of the animation pages: last in <head>, after the page's own styles -->
+<link rel="stylesheet" href="/assets/animations/kit.css">
+<script src="/assets/animations/kit.js"></script>
 </head>
 <body>
+<div id="wi-frame">
+<template shadowrootmode="open">
+<link rel="stylesheet" href="/fonts/fontawesome/fontawesome-all.min.css">
+<link rel="stylesheet" href="/css/main.css">
+<style>
+  :host { display:block; }
+  :host([data-bare]) .wi-site { display:none; }
+  /* the site's header and footer exactly as on every other page of the site (the 800 px column, centered):
+     the logo and the menu stay where they are when a visitor comes from a unit page; only the stage is wide */
+  .wi-site-bottom { margin-top:36px; }
+</style>
+<div class="wi-site wi-site-top js"><header class="site-header">
 
-<div class="wi-topbar hide-p">
-  <a class="wi-home" href="https://www.wild-inter.net/">wild-inter.net</a>
+  <div class="wrapper"><a class="site-title" href="/">
+      <img class="site-mark" src="/assets/two-pivots.svg"
+           alt="" width="100" height="100" aria-hidden="true">
+      <span class="site-wordmark">
+        <span class="site-name">Sebastian Wild</span>
+        <span class="site-tagline">Algorithms Group &middot; Universität Marburg</span>
+      </span>
+    </a>
+
+    <nav class="site-nav" aria-label="Main">
+
+      <button type="button" class="menu-icon" id="menu-toggle"
+              aria-expanded="false" aria-controls="site-nav-menu">
+        <svg viewBox="0 0 18 15" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.031C17.335,0,18,0.665,18,1.484L18,1.484z"/>
+          <path fill="currentColor" d="M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0c0-0.82,0.665-1.484,1.484-1.484 h15.031C17.335,6.031,18,6.696,18,7.516L18,7.516z"/>
+          <path fill="currentColor" d="M18,13.516C18,14.335,17.335,15,16.516,15H1.484C0.665,15,0,14.335,0,13.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.031C17.335,12.031,18,12.696,18,13.516L18,13.516z"/>
+        </svg>
+        <span class="visually-hidden">Menu</span>
+      </button>
+
+      <div class="trigger" id="site-nav-menu">
+          <a class="page-link" href="/research/"
+             >Research</a>
+          <a class="page-link" href="/teaching/"
+             >Teaching</a>
+          <a class="page-link" href="/posts/"
+             >Blog</a>
+          <a class="page-link" href="/about/"
+             >About</a>
+      </div>
+
+    </nav>
+
+  </div>
+
+</header>
+
+<script>
+  /* Mobile menu. Without JS the CSS leaves the menu permanently expanded,
+     so navigation still works — see the `.js` guard in _sass/_layout.scss. */
+  (function () {
+    var btn = document.getElementById('menu-toggle');
+    if (!btn) return;
+    var nav = btn.parentNode;
+
+    function setOpen(open) {
+      nav.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    btn.addEventListener('click', function () {
+      setOpen(!nav.classList.contains('is-open'));
+    });
+
+    document.addEventListener('click', function (e) {
+      if (nav.classList.contains('is-open') && !nav.contains(e.target)) setOpen(false);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && nav.classList.contains('is-open')) {
+        setOpen(false);
+        btn.focus();
+      }
+    });
+  })();
+</script>
 </div>
+<slot></slot>
+<div class="wi-site wi-site-bottom"><footer class="site-footer">
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Sebastian Wild</h2>
+
+    <div class="footer-col-wrapper">
+
+      <div class="footer-col footer-col-1">
+        <p>Contact:</p>
+
+        <ul class="link-group">
+          <li><a href="mailto:%77%69%6C%64@%69%6E%66%6F%72%6D%61%74%69%6B.%75%6E%69-%6D%61%72%62%75%72%67.%64%65" title="Contact me">wild at informatik.uni-marburg.de</a></li>
+          <li><a href="mailto:%77%69%6C%64@%6C%69%76%65%72%70%6F%6F%6C.%61%63.%75%6B" title="Contact me">wild at liverpool.ac.uk</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x34EE39A78B149255">PGP</a></li>
+          <li><a href="mailto:%73%65%62%61%77%69%6C%64@%67%6D%61%69%6C.%63%6F%6D" title="Contact me">sebawild at gmail</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x38600ABC14973198">PGP</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://www.uni-marburg.de/de/fb12/arbeitsgruppen/algorith/team/sebastian-wild">Website at UMR</a></li>
+          <li><a href="https://www.liverpool.ac.uk/computer-science/staff/sebastian-wild">Website at UoL</a></li>
+          <li><a href="https://tcs.csc.liv.ac.uk">TCS @ Liverpool</a></li>
+        </ul>
+
+        <p class="footer-note">
+          Retired addresses (no longer read):
+          <span class="retired">wild at uwaterloo.ca</span>,
+          <span class="retired">wild at cs.uni-kl.de</span>.
+        </p>
+      </div>
+
+      <div class="footer-col footer-col-2">
+        <p>Elsewhere:</p>
+
+        <ul class="link-group">
+          <li><a href="https://github.com/sebawild" title="GitHub sebawild"><i class="fab fa-github" aria-hidden="true"></i> GitHub sebawild</a></li>
+          <li><a rel="me" href="https://mathstodon.xyz/@wild" title="Mastodon @wild@mathstodon.xyz"><i class="fab fa-mastodon" aria-hidden="true"></i> @wild@mathstodon.xyz</a></li>
+          <li><a href="https://bsky.app/profile/sebastianwild.bsky.social" title="Bluesky @sebastianwild.bsky.social"><span aria-hidden="true">🦋</span> @sebastianwild</a></li>
+          <li><a href="https://www.linkedin.com/in/sebastian-wild-liverpool/"><i class="fab fa-linkedin" aria-hidden="true"></i> LinkedIn profile</a></li>
+          <li><a href="https://www.youtube.com/c/SebastianWildLectures"><i class="fab fa-youtube" aria-hidden="true"></i> YouTube channel</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://orcid.org/0000-0002-6061-9177" title="ORCID: 0000-0002-6061-9177"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-orcid"/></svg>
+ 0000-0002-6061-9177</a></li>
+          <li><a href="https://scholar.google.de/citations?user=aMyZiK0AAAAJ"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-google-scholar"/></svg>
+ Google Scholar</a></li>
+          <li><a href="https://dblp.uni-trier.de/pers/hd/w/Wild:Sebastian"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-dblp"/></svg>
+ dblp</a></li>
+          <li><a href="https://www.semanticscholar.org/author/3124206"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-semantic-scholar"/></svg>
+ Semantic Scholar</a></li>
+          <li><a href="https://arxiv.org/a/wild_s_2"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-arxiv"/></svg>
+ arXiv</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col footer-col-3">
+        <p>Quick links:</p>
+        <ul class="link-group">
+          <li><a href="/publications/">my publications</a></li>
+          <li><a href="/cv.html">my CV</a></li>
+          <li><a href="/feed.xml">RSS feed</a></li>
+          <li><a href="https://disk.wild-inter.net/sharing/WwXHITc2j">my library</a></li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</footer>
+</div>
+</template>
+<div class="wi-frame-way hide-p">
+  <span class="wi-way"><a class="wi-way-unit" href="/teaching/ea/winter26-27/08-clever-codes" data-unit="/teaching/ea/winter26-27/08-clever-codes">← Unit 8: Clever Codes</a><a class="wi-way-all" href="/teaching/">Teaching</a>
+  </span>
+  <span class="wi-size" title="Size of this page; it is remembered for this page only (unlike the zoom of the browser)">
+    <button type="button" data-wik-size="-" aria-label="Smaller">A−</button><button type="button" data-wik-size="0" data-wik-size-now aria-label="Default size">100 %</button><button type="button" data-wik-size="+" aria-label="Larger">A+</button>
+  </span>
+</div>
+<main class="wi-anim" id="content">
 
 <div class="titlebar">
   <h1>Arithmetic coding &nbsp;·&nbsp; zooming into an interval</h1>
@@ -413,8 +566,8 @@ body { font-family: var(--wi-font-body); }
 <p class="subtitle hide-p">
   A <b>stream code</b>: instead of one codeword per character, the whole text becomes a single subinterval of
   [0,&nbsp;1).  Every character zooms into a subinterval of the current one, in proportion to its probability;
-  at the end, the shortest <b>dyadic</b> interval [<i>x</i>/2<sup><i>m</i></sup>, (<i>x</i>+1)/2<sup><i>m</i></sup>)
-  that still fits inside is written down, and its numerator <i>x</i> in binary <i>is</i> the code.
+  at the end, the shortest <b>dyadic</b> interval \([x/2^{m}, (x+1)/2^{m})\)
+  that still fits inside is written down, and its numerator \(x\) in binary <i>is</i> the code.
   All arithmetic here is <b>exact</b> (rationals with big integers), so the numbers agree with a hand
   calculation to the last digit.  On the first tab every string is shown as an interval, zoomable to any depth;
   on the second, one text is encoded step by step. Hover a slice for its probability and its
@@ -492,14 +645,14 @@ body { font-family: var(--wi-font-body); }
     </span>
   </div>
   <div class="ctl" id="encIn">
-    <label for="inText">Text <i>S</i></label>
+    <label for="inText">Text \(S\)</label>
     <input type="text" id="inText" class="str" spellcheck="false">
     <button id="applyBtn" class="pri">Set</button>
   </div>
   <div class="ctl" id="decIn" style="display:none">
-    <label for="inBits">Code <i>C</i></label>
+    <label for="inBits">Code \(C\)</label>
     <input type="text" id="inBits" class="str" spellcheck="false">
-    <label for="inN" id="nWrap"><i>n</i></label>
+    <label for="inN" id="nWrap">\(n\)</label>
     <input type="number" id="inN" min="1" max="20" style="width:4.6em">
     <button id="applyBitsBtn" class="pri">Set</button>
   </div>
@@ -550,7 +703,7 @@ body { font-family: var(--wi-font-body); }
       <div class="sim-title"><span>Step 1 &nbsp;·&nbsp; zooming in</span><span class="rhs" id="liveMeta"></span></div>
       <div class="svgscroll" id="liveWrap"><svg id="liveSvg" class="stagesvg"></svg></div>
       <div class="legend">
-        <span class="item">the number line, rescaled as the interval narrows &mdash; tick heights are the binary ruler: a mark at <i>k</i>/2<sup><i>j</i></sup> is as tall as its smallest such <i>j</i></span>
+        <span class="item">the number line, rescaled as the interval narrows &mdash; tick heights are the binary ruler: a mark at \(k/2^{j}\) is as tall as its smallest such \(j\)</span>
       </div>
     </div>
 
@@ -559,9 +712,9 @@ body { font-family: var(--wi-font-body); }
       <div class="svgscroll" id="zoomWrap"><svg id="zoomSvg" class="stagesvg"></svg></div>
       <div class="legend">
         <span class="item"><span class="sw" style="background:#f0d7cd;border-color:var(--wi-accent)"></span> the character's slice</span>
-        <span class="item"><span class="sw" style="background:#f7edd9;border-color:var(--wi-examine)"></span> summed into <i>q</i></span>
+        <span class="item"><span class="sw" style="background:#f7edd9;border-color:var(--wi-examine)"></span> summed into \(q\)</span>
         <span class="item"><span class="sw" style="background:#f4e7cb"></span> end-of-text $</span>
-        <span class="item" id="lgTgt" style="display:none"><span class="sw" style="background:var(--wi-active);border-color:var(--wi-active)"></span> the target <i>x</i>/2<sup><i>m</i></sup></span>
+        <span class="item" id="lgTgt" style="display:none"><span class="sw" style="background:var(--wi-active);border-color:var(--wi-active)"></span> the target \(x/2^{m}\)</span>
       </div>
     </div>
 
@@ -570,7 +723,7 @@ body { font-family: var(--wi-font-body); }
       <div class="svgscroll" id="dyadWrap"><svg id="dyadSvg" class="stagesvg"></svg></div>
       <div class="dyadread" id="dyadRead"></div>
       <div class="legend">
-        <span class="item"><span class="sw" style="background:#f0d7cd"></span> the final interval [ℓ, ℓ+<i>p</i>)</span>
+        <span class="item"><span class="sw" style="background:#f0d7cd"></span> the final interval \([\ell, \ell+p)\)</span>
         <span class="item"><span class="sw" style="background:#f7ded8;border-color:var(--wi-active)"></span> candidate sticks out</span>
         <span class="item"><span class="sw" style="background:#e8f0e2;border-color:var(--wi-relax)"></span> candidate fits</span>
       </div>
@@ -692,7 +845,7 @@ const WI = (() => {
       for (let k = 1; k < ph.length; k++) ph[k].from = ph[k - 1].to + 1;
       PH = ph;
       const bar = $('phaseBar');
-      bar.innerHTML = ph.map((P, i) => `<button class="phasebtn ${P.cls}" data-p="${i}"><span class="fill empty"></span><span class="lab"></span></button>`).join('');
+      WIKit.html(bar, ph.map((P, i) => `<button class="phasebtn ${P.cls}" data-p="${i}"><span class="fill empty"></span><span class="lab"></span></button>`).join(''));
       bar.querySelectorAll('.phasebtn').forEach(b => b.onclick = () => { stop(); o.go(PH[+b.dataset.p].from, false); });
       $('stepNo').style.minWidth = (2 * String(n).length + 3) + 'ch';
       fit(); update();
@@ -757,12 +910,12 @@ const WI = (() => {
     }
     function delay(){ return +$('sSpeed').value; }
     function play(){
-      $('sPlay').innerHTML = '&#x23F8;&#xFE0E;'; $('sPlay').setAttribute('aria-label', 'Pause');
+      WIKit.html($('sPlay'), '&#x23F8;&#xFE0E;'); $('sPlay').setAttribute('aria-label', 'Pause');
       timer = setInterval(() => { if (I() >= N() - 1) stop(); else go(I() + 1); }, delay());
     }
     function stop(){
       if (timer) { clearInterval(timer); timer = null; if (o.onStop) o.onStop(); }
-      $('sPlay').innerHTML = '&#x25B6;&#xFE0E;'; $('sPlay').setAttribute('aria-label', 'Play');
+      WIKit.html($('sPlay'), '&#x25B6;&#xFE0E;'); $('sPlay').setAttribute('aria-label', 'Play');
     }
     function toggle(){ if (timer) stop(); else { if (I() >= N() - 1) o.go(0, false); play(); } }
 
@@ -911,7 +1064,7 @@ const WI = (() => {
   }
   function codePanel(box, sections){
     const L = {}, S = {};
-    box.innerHTML = '';
+    WIKit.html(box, '');
     sections.forEach(sec => {
       const wrap = document.createElement('div'); wrap.className = 'codesec';
       const h = document.createElement('div'); h.className = 'sublabel'; h.textContent = sec.head;
@@ -919,7 +1072,7 @@ const WI = (() => {
       const numbered = sec.numbered !== undefined ? sec.numbered : /^procedure/.test(sec.head);
       L[sec.key] = sec.lines.map((t, i) => {
         const d = document.createElement('div'); d.className = 'cline';
-        d.innerHTML = '<span class="ln">' + (numbered ? i + 1 : '') + '</span><span>' + (t === '' ? ' ' : numbered ? hlCode(t) : hlComment(t)) + '</span>';
+        WIKit.html(d, '<span class="ln">' + (numbered ? i + 1 : '') + '</span><span>' + (t === '' ? ' ' : numbered ? hlCode(t) : hlComment(t)) + '</span>');
         wrap.appendChild(d); return d;
       });
       box.appendChild(wrap); S[sec.key] = wrap;
@@ -1209,7 +1362,7 @@ function buildEncode() {
   const add = (line, msg, ex) => steps.push({ line: line, msg: msg, st: snap(ex), phase: phases.length - 1 });
 
   mkPhase(n ? "init" : "\u2014");
-  add(5, "<b>\u2113 := 0; &nbsp; p := 1</b> \u2014 the interval is all of [0,\u20091), and every text is somewhere in it.",
+  add(5, "<b>\\(\\ell:= 0\\); &nbsp; \\(p := 1\\)</b> — the interval is all of [0, 1), and every text is somewhere in it.",
       { ip: -1 });
   closePhase();
 
@@ -1219,22 +1372,17 @@ function buildEncode() {
     rows.push({ ell: ell, p: p, dist: dist, chosen: null, qHi: null });
     mkPhase(vis(text[i]));
 
-    add(6, "<b>i = " + i + "</b>: the model splits the current interval into "
-        + dist.length + " slices" + (model.hasEof ? " (the topmost is $)" : "") + ". The character to encode is "
-        + "<span class=\"ch\">" + esc(vis(text[i])) + "</span>.", { ip: i });
+    add(6, "<b>\\(i = " + WIKit.tex(i, 1) + "\\)</b>: the model splits the current interval into " + dist.length + " slices" + ((model.hasEof ? " (the topmost is $)" : "")) + ". The character to encode is <span class=\"ch\">" + (esc(vis(text[i]))) + "</span>.", { ip: i });
 
     q = R.ZERO; for (let j = 0; j < k; j++) q = q.add(dist[j].p);
     rows[i].qHi = q; rows[i].chosen = k;
-    add(7, "<b>q := \u03a3<sub>j&lt;X<sub>" + i + "</sub></sub> P<sub>" + i + "j</sub> = " + fm(q) + "</b> \u2014 "
-        + (k === 0 ? "nothing to sum, <span class=\"ch\">" + esc(vis(text[i])) + "</span> is the first slice."
+    add(7, "<b>\\(q := \\sum_{j\\lt X_{" + WIKit.tex(i, 1) + "}} P_{" + WIKit.tex(i, 1) + "j} =\\) " + fm(q) + "</b> — " + ((k === 0 ? "nothing to sum, <span class=\"ch\">" + esc(vis(text[i])) + "</span> is the first slice."
                    : "the total width of the " + k + " slice" + (k > 1 ? "s" : "") + " before <span class=\"ch\">"
-                     + esc(vis(text[i])) + "</span>."), { ip: i });
+                     + esc(vis(text[i])) + "</span>.")), { ip: i });
 
     const before = { ell: ell, p: p };
     ell = ell.add(q.mul(p)); p = p.mul(dist[k].p);
-    add(8, "<b>\u2113 := \u2113 + q\u00b7p; &nbsp; p := p \u00b7 P<sub>" + i + ",X<sub>" + i + "</sub></sub></b> \u2014 zoom into the slice of "
-        + "<span class=\"ch\">" + esc(vis(text[i])) + "</span>: the interval becomes " + iv(ell, p)
-        + ", narrower by the factor " + fm(dist[k].p) + ".", { ip: i, zoomed: true });
+    add(8, "<b>\\(\\ell:= \\ell+ q\\cdot p\\); &nbsp; \\(p := p \\cdot P_{" + WIKit.tex(i, 1) + ",X_{" + WIKit.tex(i, 1) + "}}\\)</b> — zoom into the slice of <span class=\"ch\">" + (esc(vis(text[i]))) + "</span>: the interval becomes " + iv(ell, p) + ", narrower by the factor " + fm(dist[k].p) + ".", { ip: i, zoomed: true });
     closePhase();
   }
 
@@ -1247,8 +1395,7 @@ function buildEncode() {
     add(10, "<b>q := 1 \u2212 P<sub>n,$</sub> = " + fm(q) + "</b> \u2014 $ is encoded like any other character, "
         + "except that it always takes the topmost slice, so everything else is summed into q.", { ip: n });
     ell = ell.add(q.mul(p)); p = p.mul(spec.eof);
-    add(11, "<b>\u2113 := \u2113 + q\u00b7p; &nbsp; p := p \u00b7 P<sub>n,$</sub></b> \u2014 the final interval is "
-        + iv(ell, p) + ". Anything inside it decodes to this text and nothing else.", { ip: n, zoomed: true });
+    add(11, "<b>\\(\\ell:= \\ell+ q\\cdot p\\); &nbsp; \\(p := p \\cdot P_{n,\\$}\\)</b> — the final interval is " + iv(ell, p) + ". Anything inside it decodes to this text and nothing else.", { ip: n, zoomed: true });
     closePhase();
   }
 
@@ -1256,9 +1403,7 @@ function buildEncode() {
   mkPhase("dyadic");
   mMin = ceilLgInv(p);
   m = mMin - 1;
-  add(13, "<b>m := \u2308lg(1/p)\u2309 \u2212 1 = " + m + "</b> \u2014 a dyadic interval of width 2<sup>\u2212m</sup> can only "
-      + "fit inside one of width p = " + fm(p) + " if 2<sup>\u2212m</sup> \u2264 p, so there is no point testing "
-      + "any m below " + mMin + ".");
+  add(13, "<b>\\(m := \\lceil\\lg(1/p)\\rceil- 1 = " + WIKit.tex(m, 1) + "\\)</b> — a dyadic interval of width \\(2^{-m}\\) can only fit inside one of width \\(p =\\) " + fm(p) + " if \\(2^{-m} \\le p\\), so there is no point testing any m below " + mMin + ".");
 
   let guard = 0;
   for (;;) {
@@ -1266,26 +1411,20 @@ function buildEncode() {
     m = m + 1;
     x = ceilDiv(ell.n * (2n ** BigInt(m)), ell.d);
     dyad.push({ m: m, x: x, fits: null });
-    add(15, "<b>m := m+1 = " + m + "; &nbsp; x := \u2308\u2113 \u00b7 2<sup>" + m + "</sup>\u2309 = " + x + "</b> \u2014 the "
-        + "leftmost multiple of 2<sup>\u2212" + m + "</sup> that is not below \u2113.");
+    add(15, "<b>\\(m := m+1 = " + WIKit.tex(m, 1) + "\\); &nbsp; \\(x := \\lceil\\ell\\) · \\(2^{" + WIKit.tex(m, 1) + "}\\rceil= " + WIKit.tex(x, 1) + "\\)</b> — the leftmost multiple of \\(2^{-" + WIKit.tex(m, 1) + "}\\) that is not below \\(\\ell\\).");
     const hi = new R(x + 1n, 2n ** BigInt(m));
     const fits = !hi.gt(ell.add(p));
     dyad[dyad.length - 1].fits = fits;
     if (!fits) {
-      add(16, "<b>(x+1)/2<sup>" + m + "</sup> = " + fm(hi) + " &gt; \u2113 + p = " + fm(ell.add(p))
-          + "</b> \u2014 the candidate sticks out on the right, so it is not contained in the final interval. "
-          + "Try one more bit.");
+      add(16, "<b>\\((x+1)/2^{" + WIKit.tex(m, 1) + "} =\\) " + fm(hi) + " \\(\\gt\\ell+ p =\\) " + (fm(ell.add(p))) + "</b> — the candidate sticks out on the right, so it is not contained in the final interval. Try one more bit.");
     } else {
-      add(16, "<b>(x+1)/2<sup>" + m + "</sup> = " + fm(hi) + " \u2264 \u2113 + p</b> \u2014 the candidate fits: "
-          + "[" + x + "/2<sup>" + m + "</sup>, " + (x + 1n) + "/2<sup>" + m + "</sup>) \u2286 [\u2113, \u2113+p). Done.");
+      add(16, "<b>\\((x+1)/2^{" + WIKit.tex(m, 1) + "} =\\) " + fm(hi) + " \\(\\le\\ell+ p\\)</b> — the candidate fits: \\([" + WIKit.tex(x, 1) + "/2^{" + WIKit.tex(m, 1) + "}, " + WIKit.tex(x + 1n, 1) + "/2^{" + WIKit.tex(m, 1) + "}) \\subseteq[\\ell, \\ell+p)\\). Done.");
       break;
     }
   }
   bits = x.toString(2).padStart(m, "0");
   lastCode = bits;
-  add(17, "<b>return x = " + x + " in binary using m = " + m + " bits</b>: <code>" + bits + "</code>. "
-      + "That is " + bits.length + " bits for " + n + " symbol" + (n === 1 ? "" : "s")
-      + (n ? " \u2014 " + (bits.length / n).toFixed(2) + " bits per symbol." : "."),
+  add(17, "<b>return \\(x = " + WIKit.tex(x, 1) + "\\) in binary using \\(m = " + WIKit.tex(m, 1) + "\\) bits</b>: <code>" + bits + "</code>. That is " + bits.length + " bits for " + n + " symbol" + ((n === 1 ? "" : "s")) + ((n ? " \u2014 " + (bits.length / n).toFixed(2) + " bits per symbol." : ".")),
       { done: true });
   closePhase();
   return;
@@ -1316,11 +1455,8 @@ function buildDecode() {
   const add = (line, msg, ex) => steps.push({ line: line, msg: msg, st: snap(ex), phase: phases.length - 1 });
 
   mkPhase("x");
-  add(4, "<b>x = \u03a3 C[i]\u00b72<sup>m\u22121\u2212i</sup> = " + x + "</b>, so the codeword stands for the dyadic interval "
-      + "[" + x + "/2<sup>" + m + "</sup>, " + (x + 1n) + "/2<sup>" + m + "</sup>) \u2014 in decimal, the target point "
-      + "<b>" + target.dec(6) + "</b>. Decoding follows the same zoom as encoding and simply asks, at every step, "
-      + "which slice this point lies in.");
-  add(5, "<b>\u2113 := 0; p := 1; i := 0</b> \u2014 same start as the encoder.");
+  add(4, "<b>\\(x = \\sum C[i]\\cdot 2^{m-1-i} = " + WIKit.tex(x, 1) + "\\)</b>, so the codeword stands for the dyadic interval \\([" + WIKit.tex(x, 1) + "/2^{" + WIKit.tex(m, 1) + "}, " + WIKit.tex(x + 1n, 1) + "/2^{" + WIKit.tex(m, 1) + "})\\) — in decimal, the target point <b>" + target.dec(6) + "</b>. Decoding follows the same zoom as encoding and simply asks, at every step, which slice this point lies in.");
+  add(5, "<b>\\(\\ell:= 0\\); \\(p := 1\\); \\(i := 0\\)</b> — same start as the encoder.");
   closePhase();
 
   let guard = 0;
@@ -1333,59 +1469,48 @@ function buildDecode() {
     mkPhase("i = " + i);
 
     c = 0; q = R.ZERO; row.qHi = q;
-    add(7, "<b>c := 0; q := 0</b> \u2014 walk through the slices of the current interval from the left until "
-        + "the target point is passed.", { scan: true });
+    add(7, "<b>\\(c := 0\\); \\(q := 0\\)</b> — walk through the slices of the current interval from the left until the target point is passed.", { scan: true });
 
     let isEof = false;
     for (;;) {
       const lhs = ell.add(q.mul(p));
       const goOn = lhs.le(target);
       if (!goOn) {
-        add(8, "<b>\u2113 + q\u00b7p = " + fm(lhs) + " &gt; x/2<sup>m</sup></b> \u2014 this boundary has passed the "
-            + "target, so the loop ends with c = " + c + ".", { scan: true });
+        add(8, "<b>\\(\\ell+ q\\cdot p =\\) " + fm(lhs) + " \\(\\gt x/2^{m}\\)</b> — this boundary has passed the target, so the loop ends with \\(c = " + WIKit.tex(c, 1) + "\\).", { scan: true });
         break;
       }
       if (c === U) {
-        add(9, "<b>c == U<sub>i</sub></b> \u2014 the scan has walked past all U<sub>i</sub> real symbols, so the "
-            + "target lies in the $ slice above them: "
-            + "the text is complete.", { scan: true, eofHit: true });
+        add(9, "<b>\\(c == U_{i}\\)</b> — the scan has walked past all \\(U_{i}\\) real symbols, so the target lies in the $ slice above them: the text is complete.", { scan: true, eofHit: true });
         isEof = true; break;
       }
       const pc = dist[c].p;
       q = q.add(pc); c = c + 1; row.qHi = q;
-      add(13, "<b>\u2113 + q\u00b7p = " + fm(lhs) + " &lt; x/2<sup>m</sup> = " + target.dec(6) + "</b>, so the target is "
-          + "further right: <b>q := q + P<sub>i," + (c - 1) + "</sub> = " + fm(q) + "; c := " + c + "</b>.",
+      add(13, "<b>\\(\\ell+ q\\cdot p =\\) " + fm(lhs) + " \\(\\lt x/2^{m} =\\) " + target.dec(6) + "</b>, so the target is further right: <b>\\(q := q + P_{i," + WIKit.tex(c - 1, 1) + "} =\\) " + fm(q) + "; \\(c := " + WIKit.tex(c, 1) + "\\)</b>.",
           { scan: true });
     }
 
     if (isEof) {
       out.push("$");
-      add(11, "<b>X[" + i + "] := $; return X[0.." + i + "]</b> \u2014 decoded <span class=\"ch\">"
-          + esc(out.slice(0, -1).map(vis).join("")) + "</span>.", { done: true, out: out.slice() });
+      add(11, "<b>\\(X[" + WIKit.tex(i, 1) + "] :=\\) $; return X[0.." + i + "]</b> — decoded <span class=\"ch\">" + (esc(out.slice(0, -1).map(vis).join(""))) + "</span>.", { done: true, out: out.slice() });
       closePhase();
       break;
     }
 
     c = c - 1;
     if (c < 0) {
-      add(15, '<span class="warn">The scan stopped at c = 0, so c \u2212 1 = \u22121.</span> The target point '
-          + "coincides exactly with the left end of the current interval, and the strict &lt; in line 8 stops one "
-          + "slice too early. This can only happen when \u2113\u00b72<sup>m</sup> is an integer.", { done: true });
+      add(15, "<span class=\"warn\">The scan stopped at \\(c = 0\\), so \\(c - 1 = -1\\).</span> The target point coincides exactly with the left end of the current interval, and the strict &lt; in line 8 stops one slice too early. This can only happen when \\(\\ell\\cdot 2^{m}\\) is an integer.", { done: true });
       closePhase();
       break;
     }
     q = q.sub(dist[c].p); row.qHi = q; row.chosen = c;
-    add(15, "<b>c := c \u2212 1 = " + c + "; &nbsp; q := q \u2212 P<sub>i," + c + "</sub> = " + fm(q) + "</b> \u2014 the scan "
-        + "always overshoots by one slice; step back into the slice that really contains the target.", { scan: true });
+    add(15, "<b>\\(c := c - 1 = " + WIKit.tex(c, 1) + "\\); &nbsp; \\(q := q - P_{i," + WIKit.tex(c, 1) + "} =\\) " + fm(q) + "</b> — the scan always overshoots by one slice; step back into the slice that really contains the target.", { scan: true });
     out.push(dist[c].ch);
-    add(16, "<b>X[" + i + "] := " + esc(dist[c].ch) + "</b> \u2014 the " + ord(c + 1) + " slice of the current interval "
-        + "contains the target, so this character was encoded here.", { out: out.slice() });
+    add(16, "<b>\\(X[" + WIKit.tex(i, 1) + "] := " + WIKit.tex(esc(dist[c].ch), 1) + "\\)</b> — the " + ord(c + 1) + " slice of the current interval contains the target, so this character was encoded here.", { out: out.slice() });
 
     ell = ell.add(q.mul(p)); p = p.mul(dist[c].p);
-    add(17, "<b>\u2113 := \u2113 + q\u00b7p; &nbsp; p := p \u00b7 P<sub>i,c</sub></b> \u2014 zoom into that slice, exactly as the "
-        + "encoder did: " + iv(ell, p) + ". The target is still inside.", { zoomed: true, out: out.slice() });
+    add(17, "<b>\\(\\ell:= \\ell+ q\\cdot p\\); &nbsp; \\(p := p \\cdot P_{i,c}\\)</b> — zoom into that slice, exactly as the encoder did: " + iv(ell, p) + ". The target is still inside.", { zoomed: true, out: out.slice() });
     i = i + 1;
-    add(18, "<b>i := " + i + "</b>", { out: out.slice() });
+    add(18, "<b>\\(i := " + WIKit.tex(i, 1) + "\\)</b>", { out: out.slice() });
     closePhase();
 
     if (i >= stopAfter) {
@@ -1730,11 +1855,7 @@ function dyadHtml(m, j, note) {
     const prev = (j - 1).toString(2).padStart(m, "0");
     cut = 0; while (cut < full.length && full[cut] === prev[cut]) cut++;
   }
-  return "<span>" + (note || ("x = " + j + ",&nbsp; m = " + m)) + "</span>"
-    + '<span class="val"><span class="pre">' + full.slice(0, cut) + '</span><span class="suf">'
-    + full.slice(cut) + "</span></span>"
-    + '<span class="hint2">[' + lo.dec(Math.min(12, m)) + ", " + hi.dec(Math.min(12, m))
-    + "),&nbsp; width 2<sup>\u2212" + m + "</sup></span>";
+  return "<span>" + ((note || ("\\(x = " + WIKit.tex(j, 1) + ", m = " + WIKit.tex(m, 1) + "\\)"))) + "</span><span class=\"val\"><span class=\"pre\">" + full.slice(0, cut) + "</span><span class=\"suf\">" + full.slice(cut) + "</span></span><span class=\"hint2\">[" + (lo.dec(Math.min(12, m))) + ", " + (hi.dec(Math.min(12, m))) + "),&nbsp; width \\(2^{-" + WIKit.tex(m, 1) + "}\\)</span>";
 }
 
 function renderDyadRead(over) {
@@ -1744,32 +1865,27 @@ function renderDyadRead(over) {
   if (pick) {
     const t = (st.dyad || []).find(d => d.m === pick.m);
     const isCand = t && t.x === BigInt(pick.j);
-    box.innerHTML = dyadHtml(pick.m, pick.j,
-      (over ? "" : "pinned \u00b7 ") + "x = " + pick.j + ",\u2009 m = " + pick.m
-      + (isCand ? (t.fits ? " \u2014 this is the candidate, and it fits"
-                          : " \u2014 this is the candidate; it sticks out on the right") : ""));
+    WIKit.html(box, dyadHtml(pick.m, pick.j,
+      "" + ((over ? "" : "pinned \u00b7 ")) + "\\(x = " + WIKit.tex(pick.j, 1) + ", m = " + WIKit.tex(pick.m, 1) + "\\)" + ((isCand ? (t.fits ? " \u2014 this is the candidate, and it fits"
+                          : " \u2014 this is the candidate; it sticks out on the right") : ""))));
     return;
   }
   const d = (st.dyad || [])[st.dyad ? st.dyad.length - 1 : 0];
   if (!d) {
-    box.innerHTML = '<span class="hint2">Step 2 has not started. Hover a cell for its exact value, '
-      + "click to keep it here.</span>";
+    WIKit.html(box, '<span class="hint2">Step 2 has not started. Hover a cell for its exact value, '
+      + "click to keep it here.</span>");
     return;
   }
-  box.innerHTML = dyadHtml(d.m, Number(d.x),
-    "candidate x = " + d.x + ",\u2009 m = " + d.m
-    + (d.fits === null ? "" : d.fits ? " \u2014 it fits inside [\u2113, \u2113+p)"
-                                     : " \u2014 it sticks out on the right"));
+  WIKit.html(box, dyadHtml(d.m, Number(d.x),
+    "candidate \\(x = " + WIKit.tex(d.x, 1) + ", m = " + WIKit.tex(d.m, 1) + "\\)" + ((d.fits === null ? "" : d.fits ? " — it fits inside \\([\\ell, \\ell+p)\\)"
+                                     : " \u2014 it sticks out on the right"))));
 }
 
 function onDyadOver(ev) {
   const d = ev.currentTarget.__dy;
   renderDyadRead({ m: d.m, j: d.j });
   const tt = el("tooltip");
-  tt.innerHTML = '<span class="tt-h">m = ' + d.m + ",\u2009 x = " + d.j + "</span><br>"
-    + '<span class="tt-s">' + d.j.toString(2).padStart(d.m, "0") + "</span>"
-    + (d.cand ? '<br><span class="tt-s">' + (d.fits ? "fits" : "sticks out") + "</span>" : "")
-    + '<br><span class="tt-s">click to keep it below</span>';
+  WIKit.html(tt, "<span class=\"tt-h\">\\(m = " + WIKit.tex(d.m, 1) + ", x = " + WIKit.tex(d.j, 1) + "\\)</span><br><span class=\"tt-s\">" + (d.j.toString(2).padStart(d.m, "0")) + "</span>" + ((d.cand ? '<br><span class="tt-s">' + (d.fits ? "fits" : "sticks out") + "</span>" : "")) + "<br><span class=\"tt-s\">click to keep it below</span>");
   tt.style.display = "block"; moveTip(ev);
 }
 function onDyadOut() { hideTip(); renderDyadRead(null); }
@@ -1862,10 +1978,7 @@ function drawDyadic() {
 
 function onSliceOver(ev) {
   const d = ev.currentTarget.__tip, tt = el("tooltip");
-  tt.innerHTML = '<span class="tt-h">' + (d.ch === "$" ? "end of text $" : "symbol " + esc(vis(d.ch))) + "</span><br>"
-    + '<span class="tt-s">P = ' + (d.p.short() ? d.p.frac() + " = " : "") + d.p.dec(5) + "</span><br>"
-    + '<span class="tt-s">[' + d.lo.dec(6) + ", " + d.hi.dec(6) + ")</span>"
-    + (dir === "enc" ? '<br><span class="tt-s">click: put ' + esc(vis(d.ch)) + " at position " + d.row + "</span>" : "");
+  WIKit.html(tt, "<span class=\"tt-h\">" + ((d.ch === "$" ? "end of text $" : "symbol " + esc(vis(d.ch)))) + "</span><br><span class=\"tt-s\">\\(P =\\) " + ((d.p.short() ? d.p.frac() + " = " : "")) + d.p.dec(5) + "</span><br><span class=\"tt-s\">[" + d.lo.dec(6) + ", " + d.hi.dec(6) + ")</span>" + ((dir === "enc" ? '<br><span class="tt-s">click: put ' + esc(vis(d.ch)) + " at position " + d.row + "</span>" : "")));
   tt.style.display = "block";
   moveTip(ev);
 }
@@ -1893,7 +2006,7 @@ function onSliceClick(row, ch) {
 function renderState() {
   const st = steps[cur].st, rows = st.rows;
   const T = el("stateTab");
-  let h = "<tr><th>i</th><th>\u2113</th><th>p</th><th>interval</th></tr>";
+  let h = "<tr><th>i</th><th>\\(\\ell\\)</th><th>p</th><th>interval</th></tr>";
   const line = (k, ell, p, isCur) =>
     "<tr" + (isCur ? ' class="cur"' : "") + "><td>" + k + "</td><td>" + cell(ell) + "</td><td>" + cell(p)
     + "</td><td>[" + ell.dec(5) + ", " + ell.add(p).dec(5) + ")</td></tr>";
@@ -1905,7 +2018,7 @@ function renderState() {
     const e = nxt ? nxt.ell : st.ell, p = nxt ? nxt.p : st.p;
     h += line(k + 1, e, p, k === rows.length - 1);
   });
-  T.innerHTML = h;
+  WIKit.html(T, h);
   const wrap = T.parentElement;
   const c = T.querySelector("tr.cur");
   if (c) wrap.scrollTop = Math.max(0, c.offsetTop - wrap.clientHeight + 30);
@@ -1924,23 +2037,18 @@ function renderIO() {
     });
     if (model.hasEof) h += '<span class="' + (ip === spec.text.length ? "cur" : ip > spec.text.length || st.done ? "eof" : "todo") + '">$</span>';
     h += "</div>";
-    h += '<div class="kv"><span>n = <b>' + spec.text.length + "</b></span>"
-       + "<span>U<sub>i</sub> = <b>" + model.U + "</b></span>"
-       + "<span>model: <b>" + model.describe() + "</b></span></div>";
+    h += "<div class=\"kv\"><span>\\(n =\\) <b>" + spec.text.length + "</b></span><span>\\(U_{i} =\\) <b>" + model.U + "</b></span><span>model: <b>" + model.describe() + "</b></span></div>";
     if (st.bits) {
       h += '<div class="bits" style="margin-top:9px">' + st.bits + "</div>";
-      h += '<div class="kv"><span>x = <b>' + st.x + "</b></span><span>m = <b>" + st.m + "</b></span>"
-         + (spec.text.length ? "<span><b>" + (st.bits.length / spec.text.length).toFixed(2) + "</b> bits/symbol</span>" : "")
-         + "</div>";
+      h += "<div class=\"kv\"><span>\\(x =\\) <b>" + st.x + "</b></span><span>\\(m =\\) <b>" + st.m + "</b></span>" + ((spec.text.length ? "<span><b>" + (st.bits.length / spec.text.length).toFixed(2) + "</b> bits/symbol</span>" : "")) + "</div>";
     } else if (st.mMin != null) {
-      h += '<div class="kv" style="margin-top:9px"><span>\u2308lg(1/p)\u2309 = <b>' + st.mMin + "</b></span></div>";
+      h += "<div class=\"kv\" style=\"margin-top:9px\"><span>\\(\\lceil\\lg(1/p)\\rceil=\\) <b>" + st.mMin + "</b></span></div>";
     }
     el("ioTitle").textContent = "Source and code";
     el("ioMeta").textContent = st.bits ? st.bits.length + " bits" : "";
   } else {
     h += '<div class="bits">' + st.bits + "</div>";
-    h += '<div class="kv"><span>x = <b>' + st.x + "</b></span><span>m = <b>" + st.m + "</b></span>"
-       + "<span>x/2<sup>m</sup> = <b>" + (st.target ? st.target.dec(6) : "") + "</b></span></div>";
+    h += "<div class=\"kv\"><span>\\(x =\\) <b>" + st.x + "</b></span><span>\\(m =\\) <b>" + st.m + "</b></span><span>\\(x/2^{m} =\\) <b>" + ((st.target ? st.target.dec(6) : "")) + "</b></span></div>";
     h += '<div class="srcline" style="margin-top:9px">';
     if (!st.out || !st.out.length) h += '<span class="todo">\u2014</span>';
     else st.out.forEach(c => h += '<span class="' + (c === "$" ? "eof" : "done") + '">' + esc(vis(c)) + "</span>");
@@ -1948,71 +2056,71 @@ function renderIO() {
     el("ioTitle").textContent = "Code and decoded text";
     el("ioMeta").textContent = st.out ? st.out.filter(c => c !== "$").length + " symbols" : "";
   }
-  el("ioBox").innerHTML = h;
+  WIKit.html(el("ioBox"), h);
 }
 
 /* ---------- pseudocode ---------------------------------------------------- */
 
 const CODE_ENC = [
-  [1, "procedure arithmeticEncode(X\u2080, \u2026, X\u2099):"],
-  [2, "  // Assume model U\u1d62 and P\u1d62\u2c7c are fixed."],
-  [3, "  // Assume X\u1d62 \u2208 [0..U\u1d62) for i < n and X\u2099 = $"],
+  [1, "procedure arithmeticEncode($X_{0}$, $\\ldots$, $X_{n}$):"],
+  [2, "  // Assume model $U_{i}$ and $P_{ij}$ are fixed."],
+  [3, "  // Assume $X_i \\in [0..U_i)$ for $i < n$ and $X_n = \\$$"],
   [4, "  // Step 1: Interval zooming"],
-  [5, "  \u2113 := 0;  p := 1"],
-  [6, "  for i := 0, \u2026, n\u22121 do"],
-  [7, "    q := \u03a3(j = 0 .. X\u1d62\u22121) P\u1d62\u2c7c;"],
-  [8, "    \u2113 := \u2113 + q\u00b7p;  p := p \u00b7 P\u1d62\u201aX\u1d62"],
+  [5, "  $\\ell \\mathrel{:=} 0$;  $p \\mathrel{:=} 1$"],
+  [6, "  for $i \\mathrel{:=} 0, \\ldots, n-1$ do"],
+  [7, "    $q \\mathrel{:=} \\sum_{j=0}^{X_i-1} P_{ij}$;"],
+  [8, "    $\\ell \\mathrel{:=} \\ell + q \\cdot p$;  $p \\mathrel{:=} p \\cdot P_{i,X_i}$"],
   [9, "  end for"],
-  [10, "  q := 1 \u2212 P\u2099\u201a$              // encode $ as last character"],
-  [11, "  \u2113 := \u2113 + q\u00b7p;  p := p \u00b7 P\u2099\u201a$"],
+  [10, "  $q \\mathrel{:=} 1 - P_{n,\\$}$              // encode \\$ as last character"],
+  [11, "  $\\ell \\mathrel{:=} \\ell + q \\cdot p$;  $p \\mathrel{:=} p \\cdot P_{n,\\$}$"],
   [12, "  // Step 2: Dyadic encoding"],
-  [13, "  m := \u2308lg(1/p)\u2309 \u2212 1"],
+  [13, "  $m \\mathrel{:=} \\lceil \\lg(1/p)\\rceil- 1$"],
   [14, "  do"],
-  [15, "    m := m+1;  x := \u2308\u2113 \u00b7 2\u1d50\u2309"],
-  [16, "  while (x+1)/2\u1d50 > \u2113+p"],
-  [17, "  return x in binary using m bits"]
+  [15, "    $m \\mathrel{:=} m+1$;  $x \\mathrel{:=} \\lceil \\ell \\cdot 2^m \\rceil$"],
+  [16, "  while $(x+1)/2^m > \\ell+p$"],
+  [17, "  return $x$ in binary using $m$ bits"]
 ];
 const CODE_DEC = [
-  [1, "procedure arithmeticDecode(C[0..m)):"],
-  [2, "  // Assume model U\u1d62 and P\u1d62\u2c7c are fixed."],
-  [3, "  // C[0..m) bit string produced by arithmeticEncode"],
-  [4, "  x = \u03a3(i = 0 .. m\u22121) C[i]\u00b72\u1d50\u207b\u00b9\u207b\u2071   // final interval [x/2\u1d50,(x+1)/2\u1d50)"],
-  [5, "  \u2113 := 0;  p := 1;  i := 0"],
+  [1, "procedure arithmeticDecode($C[0..m)$):"],
+  [2, "  // Assume model $U_{i}$ and $P_{ij}$ are fixed."],
+  [3, "  // $C[0..m)$ bit string produced by arithmeticEncode"],
+  [4, "  $x = \\sum_{i=0}^{m-1} C[i] \\cdot 2^{m-1-i}$   // final interval $[x/2^m, (x+1)/2^m)$"],
+  [5, "  $\\ell \\mathrel{:=} 0$;  $p \\mathrel{:=} 1$;  $i \\mathrel{:=} 0$"],
   [6, "  while true"],
-  [7, "    c := 0;  q := 0                 // Decode next character c"],
-  [8, "    while \u2113 + q\u00b7p \u2264 x/2\u1d50            // Iterate through characters until final interval"],
-  [9, "      if c == U\u1d62                    // reached $"],
-  [10, "        X[i] := $"],
-  [11, "        return X[0..i]"],
+  [7, "    $c \\mathrel{:=} 0$;  $q \\mathrel{:=} 0$                 // Decode next character $c$"],
+  [8, "    while $\\ell + q \\cdot p \\le x/2^m$            // Iterate through characters until final interval"],
+  [9, "      if $c \\mathrel{==} U_{i}$                    // reached \\$"],
+  [10, "        $X[i] \\mathrel{:=} \\$$"],
+  [11, "        return $X[0..i]$"],
   [12, "      else"],
-  [13, "        q := q + P\u1d62\u201a\ua700;  c := c+1"],
+  [13, "        $q \\mathrel{:=} q + P_{i,c}$;  $c \\mathrel{:=} c+1$"],
   [14, "    end while"],
-  [15, "    c := c\u22121;  q := q \u2212 P\u1d62\u201a\ua700        // we overshot by 1"],
-  [16, "    X[i] := c"],
-  [17, "    \u2113 := \u2113 + q\u00b7p;  p := p \u00b7 P\u1d62\u201a\ua700"],
-  [18, "    i := i+1"],
+  [15, "    $c \\mathrel{:=} c-1$;  $q \\mathrel{:=} q - P_{i,c}$        // we overshot by 1"],
+  [16, "    $X[i] \\mathrel{:=} c$"],
+  [17, "    $\\ell \\mathrel{:=} \\ell + q \\cdot p$;  $p \\mathrel{:=} p \\cdot P_{i,c}$"],
+  [18, "    $i \\mathrel{:=} i+1$"],
   [19, "  end while"]
 ];
 
+const CODE_KW = ["procedure", "for", "do", "while", "end", "return", "if", "else", "true"];
+/* the code panel is built once per direction by the kit (README, "Code panels"); a step only moves the highlight */
+let codeBuilt = null;
 function renderCode() {
   const lines = dir === "enc" ? CODE_ENC : CODE_DEC;
   const on = steps[cur].line;
   const skipEof = dir === "enc" && !model.hasEof;
-  let h = "";
-  lines.forEach(([no, s0]) => {
-    const s = s0;
-    const cls = "cline" + (no === on ? " on" : "")
-              + (skipEof && (no === 10 || no === 11) ? " skip" : "");
-    const body = esc(s).replace(/(\/\/.*)$/, '<span class="cm">$1</span>')
-                       .replace(/\b(procedure|for|do|while|end|return|if|else|true)\b/g, '<span class="kw">$1</span>');
-    h += '<div class="' + cls + '"><span class="ln">' + no + "</span><span>" + body + "</span></div>";
+  const body = el("codeBody");
+  if (codeBuilt !== dir) { codeBuilt = dir; WIKit.html(body, ""); WIKit.code(body, lines.map(l => l[1]), { kw: CODE_KW }); }
+  [...body.children].forEach((d, i) => {
+    const no = lines[i][0];
+    d.classList.toggle("cur", no === on);
+    d.classList.toggle("skip", skipEof && (no === 10 || no === 11));
   });
-  el("codeBody").innerHTML = h;
   /* keep the highlighted line in view inside the code box */
-  { const box = el("codeBody").parentElement, ln = el("codeBody").querySelector(".cline.on");
+  { const box = el("codeBody").parentElement, ln = el("codeBody").querySelector(".l.cur");
     if (ln) { const top = ln.offsetTop - el("codeBody").offsetTop, bot = top + ln.offsetHeight;
       if (top < box.scrollTop + 20 || bot > box.scrollTop + box.clientHeight - 20) box.scrollTop = Math.max(0, top - box.clientHeight * 0.3); } }
-  el("codeNote").innerHTML = dir === "enc"
+  WIKit.html(el("codeNote"), dir === "enc"
     ? "Written exactly as in the lecture. <b>Lines 10\u201311</b> encode the end-of-text symbol and are grayed out "
       + "in the <b>fixed length</b> setting: there is no $, and with P<sub>n,$</sub> = 0 they would set p := 0. The "
       + "number of symbols then has to reach the decoder by other means \u2014 which is the setting of the worked "
@@ -2022,7 +2130,7 @@ function renderCode() {
       + "c == U<sub>i</sub>: reaching that value means the scan has walked past every real symbol, so the target "
       + "lies in the $ slice. <b>Line 8</b> compares with \u2264 because the slices are half-open \u2014 the "
       + "character to decode is the unique c with \u2113 + q<sub>c</sub>\u00b7p \u2264 x/2<sup>m</sup> &lt; "
-      + "\u2113 + q<sub>c+1</sub>\u00b7p.";
+      + "\u2113 + q<sub>c+1</sub>\u00b7p.");
 }
 
 /* ==========================================================================
@@ -2257,8 +2365,7 @@ function drawExplorer() {
   drawNav();
   renderCrumb(ctx);
   renderSelInfo();
-  el("expNote").innerHTML =
-    "Reading down the top half spells out a string; reading across gives every string of that length, "
+  WIKit.html(el("expNote"), "Reading down the top half spells out a string; reading across gives every string of that length, "
     + "each occupying an interval as wide as its probability. A string ending in <b>$</b> is finished, and "
     + "the widest dyadic interval that fits inside it \u2014 marked in the ruler below \u2014 is its codeword. "
     + "Longer strings are rarer, so their intervals are narrower, so their codewords need more bits: that is "
@@ -2269,7 +2376,7 @@ function drawExplorer() {
     + "it says which strings begin with those bits, and zooming in on it narrows that down one character "
     + "at a time."
     + (model.hasEof ? "" : " <b>This model has no $</b>, so no string is ever finished and there are no "
-      + "codewords to mark; switch on an end-of-text symbol to see them.");
+      + "codewords to mark; switch on an end-of-text symbol to see them."));
   return chain.length - 1;
 }
 
@@ -2383,13 +2490,13 @@ function renderSelInfo() {
     const host = expStringAt(lo, hi);
     const code = host.term ? expCodeOf(host) : null;
     const exact = code && code.m === m && code.x === BigInt(j);
-    info.innerHTML = "<code>" + j.toString(2).padStart(m, "0") + "</code>  \u00b7  ["
+    WIKit.html(info, "<code>" + j.toString(2).padStart(m, "0") + "</code>  \u00b7  ["
       + lo.dec(Math.min(9, m + 2)) + ", " + hi.dec(Math.min(9, m + 2)) + ")  \u00b7  "
       + (host.prefix.length
           ? (exact ? "decodes <b>" + esc(expStr(host)) + "</b>"
                    : (host.term ? "inside the finished string <b>" + esc(expStr(host)) + "</b>"
                                 : "every text here starts <b>" + esc(expStr(host)) + "</b>"))
-          : "too wide to fix even the first character");
+          : "too wide to fix even the first character"));
     btn.disabled = false; return;
   }
   if (!expSelNode) {
@@ -2397,13 +2504,12 @@ function renderSelInfo() {
     btn.disabled = true; return;
   }
   const n = expSelNode, p = n.hi.sub(n.lo);
-  let h = "<b>" + esc(expStr(n)) + "</b>  \u00b7  P = " + p.dec(6)
-        + "  \u00b7  [" + n.lo.dec(6) + ", " + n.hi.dec(6) + ")";
+  let h = "<b>" + (esc(expStr(n))) + "</b>  ·  \\(P =\\) " + p.dec(6) + "  ·  [" + n.lo.dec(6) + ", " + n.hi.dec(6) + ")";
   if (n.term) {
     const c = expCodeOf(n);
     if (c) h += "  \u00b7  code <code>" + c.bits + "</code> (" + c.m + " bits)";
   }
-  info.innerHTML = h;
+  WIKit.html(info, h);
   btn.disabled = !!n.term && false;
 }
 
@@ -2426,25 +2532,20 @@ function expZoomBy(f, at, animate) {
 function onExpOver(ev) {
   const n = ev.currentTarget.__x, tt = el("tooltip");
   const p = n.hi.sub(n.lo);
-  let h = '<span class="tt-h">' + esc(expStr(n)) + (n.term ? "  (finished)" : "") + "</span><br>"
-    + '<span class="tt-s">P = ' + (p.short() ? p.frac() + " = " : "") + p.dec(6) + "</span><br>"
-    + '<span class="tt-s">[' + n.lo.dec(8) + ", " + n.hi.dec(8) + ")</span>";
+  let h = "<span class=\"tt-h\">" + (esc(expStr(n))) + ((n.term ? "  (finished)" : "")) + "</span><br><span class=\"tt-s\">\\(P =\\) " + ((p.short() ? p.frac() + " = " : "")) + p.dec(6) + "</span><br><span class=\"tt-s\">[" + n.lo.dec(8) + ", " + n.hi.dec(8) + ")</span>";
   if (n.term) {
     const c = expCodeOf(n);
     if (c) h += '<br><span class="tt-s">code ' + c.bits + "  (" + c.m + " bits)</span>";
   }
   h += '<br><span class="tt-s">click to select, again to zoom in</span>';
-  tt.innerHTML = h; tt.style.display = "block"; moveTip(ev);
+  WIKit.html(tt, h); tt.style.display = "block"; moveTip(ev);
   if (ev.currentTarget.classList) ev.currentTarget.classList.add("hi");
 }
 function onBinOver(ev) {
   const d = ev.currentTarget.__bin, tt = el("tooltip");
   const two = 2n ** BigInt(d.m);
   const lo = new R(BigInt(d.j), two), hi = new R(BigInt(d.j) + 1n, two);
-  tt.innerHTML = '<span class="tt-h">' + d.j.toString(2).padStart(d.m, "0") + "</span><br>"
-    + '<span class="tt-s">x = ' + d.j + ",  m = " + d.m + "</span><br>"
-    + '<span class="tt-s">[' + lo.dec(Math.min(12, d.m)) + ", " + hi.dec(Math.min(12, d.m)) + ")</span>"
-    + (d.hit ? '<br><span class="tt-s">the codeword of \u201c' + esc(expStr(d.hit.node)) + "\u201d</span>" : "");
+  WIKit.html(tt, "<span class=\"tt-h\">" + (d.j.toString(2).padStart(d.m, "0")) + "</span><br><span class=\"tt-s\">\\(x = " + WIKit.tex(d.j, 1) + ", m = " + WIKit.tex(d.m, 1) + "\\)</span><br><span class=\"tt-s\">[" + (lo.dec(Math.min(12, d.m))) + ", " + (hi.dec(Math.min(12, d.m))) + ")</span>" + ((d.hit ? '<br><span class="tt-s">the codeword of \u201c' + esc(expStr(d.hit.node)) + "\u201d</span>" : "")));
   tt.style.display = "block"; moveTip(ev);
 }
 function onExpOut(ev) {
@@ -2722,9 +2823,8 @@ function wireExplorer() {
     d.id = "expDebug";
     d.style.cssText = "position:fixed;right:8px;bottom:8px;z-index:99;margin:0;padding:8px 10px;"
       + "background:rgba(250,246,237,.94);border:1px solid #b9a793;border-radius:4px;"
-      + "font:11px ui-monospace,monospace;white-space:pre;max-height:40vh;overflow:hidden;color:#46433a";
-    d.textContent = "pointer log — " + (window.PointerEvent ? "PointerEvent ok" : "NO PointerEvent")
-      + ", maxTouchPoints=" + (navigator.maxTouchPoints || 0);
+      + "font:11px ui-monospace,monospace;white-space:pre;max-height:calc(40 * var(--wi-vh, 1vh));overflow:hidden;color:#46433a";
+    WIKit.html(d, "pointer log — " + WIKit.esc((window.PointerEvent ? "PointerEvent ok" : "NO PointerEvent")) + ", \\(\\mathit{maxTouchPoints}=" + WIKit.tex(navigator.maxTouchPoints || 0, 1) + "\\)");
     document.body.appendChild(d);
   }
 }
@@ -2746,7 +2846,7 @@ function setTab(t) {
 function render() {
   const s = steps[cur];
   syncPresetSels();
-  el("statusBox").innerHTML = s.msg;
+  WIKit.html(el("statusBox"), s.msg);
   el("phaseName").textContent = phases[s.phase] ? phases[s.phase].name : "";
   if (tab === "exp") drawExplorer(); else { drawLive(); drawZoom(); drawDyadic(); }
   renderState(); renderIO(); renderCode();
@@ -2798,9 +2898,9 @@ function syncInputs() {
   const showN = dir === "dec" && !model.hasEof;
   el("inN").style.display = showN ? "" : "none";
   el("nWrap").style.display = showN ? "" : "none";
-  el("modelNote").innerHTML = "Model: <b>" + esc(model.describe()) + "</b> over {"
+  WIKit.html(el("modelNote"), "Model: <b>" + esc(model.describe()) + "</b> over {"
     + spec.alphabet.map(c => esc(vis(c))).join(", ") + "}"
-    + (model.hasEof ? " and $ with P = " + (spec.eof.short() ? spec.eof.frac() : spec.eof.dec(4)) : ", no $");
+    + (model.hasEof ? " and $ with \\(P =\\) " + ((spec.eof.short() ? spec.eof.frac() : spec.eof.dec(4))) : ", no $"));
 }
 
 function loadSource(src, resetPos) {
@@ -2890,7 +2990,7 @@ function init() {
   WI.hsplit(el("expSplit"), el("expWrap"), { min: 120, onChange: h => { el("expWrap").style.maxHeight = h === null ? "" : h + "px"; drawExplorer(); } });
   WI.present({ onChange: relayout });
   let rt = null;
-  window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { liveView = null; lastRendered = -1; drawLive(); drawZoom(); drawDyadic(); }, 120); });
+  window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(relayout, 120); });   /* both tabs */
 
   el("presetSel").value = "adaptive"; el("presetSel2").value = "adaptive";
   loadSource(PRESETS.adaptive.src);
@@ -2972,11 +3072,11 @@ function runSelfTest(show) {
   if (show) {
     const box = document.createElement("div");
     box.className = "sim-box"; box.style.marginTop = "18px";
-    box.innerHTML = '<div class="sim-title"><span>Self test</span><span class="rhs">'
+    WIKit.html(box, '<div class="sim-title"><span>Self test</span><span class="rhs">'
       + res.filter(r => r.ok).length + " / " + res.length + " passed</span></div>"
       + "<table class=\"state\">" + res.map(r =>
         '<tr><td style="text-align:left">' + esc(r.name) + '</td><td>' + esc(r.got) + "</td><td>"
-        + (r.ok ? "\u2713" : "expected " + esc(r.want)) + "</td></tr>").join("") + "</table>";
+        + (r.ok ? "\u2713" : "expected " + esc(r.want)) + "</td></tr>").join("") + "</table>");
     document.body.appendChild(box);
   }
   return res;
@@ -2984,6 +3084,54 @@ function runSelfTest(show) {
 window.runSelfTest = runSelfTest;
 
 document.addEventListener("DOMContentLoaded", init);
+</script>
+
+<!-- animation kit, settings of this page (_tools/README-animation-kit.md) -->
+<script>
+window.WI_KIT_CONFIG = {
+  "url": {
+    "fields": [
+      {"k": "tab", "sel": "#tabExpBtn, #tabAnimBtn", "group": true},
+      {"k": "direction", "sel": "#dirSeg button", "group": true},
+      {"k": "land", "sel": "#presetSel2"},
+      {"k": "ex", "sel": "#presetSel"},
+      {"k": "text", "sel": "#inText"},
+      {"k": "bits", "sel": "#inBits"},
+      {"k": "N", "sel": "#inN"},
+      {"k": "eofIn", "sel": "#eofIn"},
+      {"k": "expDepth", "sel": "#expDepth", "apply": false},
+      {"k": "expCodes", "sel": "#expCodes"},
+      {"k": "frac", "sel": "#fracChk"},
+      {"k": "term", "sel": "#termSeg button", "group": true}
+    ]
+  }
+};
+</script>
+
+
+</main>
+</div>
+<script>
+/* the frame: shadow tree where the browser did not build it; the site's mobile menu; the way back */
+(function () {
+  var h = document.getElementById('wi-frame'), t = h && h.querySelector('template[shadowrootmode]');
+  if (t && !h.shadowRoot) { try { h.attachShadow({ mode: 'open' }).appendChild(t.content); t.remove(); } catch (e) {} }
+  var r = h && h.shadowRoot, btn = r && r.getElementById('menu-toggle');
+  if (btn) {
+    var nav = btn.parentNode, setOpen = function (open) { nav.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+    btn.addEventListener('click', function (e) { e.stopPropagation(); setOpen(!nav.classList.contains('is-open')); });
+    document.addEventListener('click', function () { if (nav.classList.contains('is-open')) setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+  }
+  /* several units use this page: show the one the visitor came from */
+  var us = document.querySelectorAll('.wi-way-unit'), from = '';
+  try { from = new URL(document.referrer).pathname.replace(/(index)?(\.html)?$/, ''); } catch (e) {}
+  if (us.length > 1) {
+    var hit = null; us.forEach(function (a) { if (from && a.getAttribute('data-unit').replace(/(\.html)?$/, '') === from) hit = a; });
+    us.forEach(function (a) { if (hit ? a !== hit : true) a.classList.add('wi-way-more'); });
+    if (!hit) document.querySelector('.wi-way').classList.add('wi-way-list');
+  }
+})();
 </script>
 </body>
 </html>

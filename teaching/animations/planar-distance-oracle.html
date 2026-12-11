@@ -1,25 +1,24 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en" data-wi-frame="site">
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Distance oracles · precomputation buys speed, space is the price</title>
+<link rel="canonical" href="https://www.wild-inter.net/teaching/animations/planar-distance-oracle">
 <link rel="stylesheet" href="/fonts/pagella/stylesheet.css">
 <link rel="stylesheet" href="/fonts/epigrafica/stylesheet.css">
 <link rel="stylesheet" href="/css/animations.css">
+<link rel="stylesheet" href="/assets/animations/frame.css">
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Distance oracles · precomputation buys speed, space is the price</title>
+<script>
+  /* MathJax (see /assets/mathjax/wi-mathjax.js); no speech/braille enrichment: it makes typesetting much slower */
+  window.MathJax = {
+    options: { enableEnrichment: false, enableSpeech: false, enableBraille: false, enableExplorer: false,
+               menuOptions: { settings: { enrich: false, speech: false, braille: false } } }
+  };
+</script>
 <style>
   :root {
-    --wi-bg:#f5ebd9; --wi-panel:#faf6ed; --wi-panel-2:#fcf9f3; --wi-controls:#ecddc5;
-    --wi-border:#b9a793; --wi-border-soft:#d4c5b4; --wi-border-strong:#8d897c;
-    --wi-ink:#46433a; --wi-ink-strong:#38362e; --wi-ink-soft:#6b675c; --wi-ink-faint:#8b8779;
-    --wi-accent:#902015; --wi-accent-dark:#6d180f; --wi-accent-soft:#c28577; --wi-link:#821d13;
-    --wi-active:#cc2f22; --wi-examine:#b07d18; --wi-queue:#2a6a63; --wi-relax:#4a7c3f;
-    --wi-inert:#b6b1a1;
-    --wi-font-body:texgyrepagella, Palatino, "Palatino Linotype", "Palatino LT STD", "URWPalladioL", "URW Palladio L", serif;
-    --wi-font-head:epigrafica, Optima, "URWClassicoT", "URW Classico", "URW Classico T", sans-serif;
     --wi-font-mono:"TeX Gyre Cursor", "Courier Prime", "Courier New", monospace;
-    --wi-radius:4px; --wi-radius-lg:5px;
     /* page-specific roles */
     --sep-in:#4a7c3f;  --sep-in-fill:#e3ecd9;     /* inside the cycle / left half   */
     --sep-out:#2a6a63; --sep-out-fill:#dbe9e6;    /* outside the cycle / right half */
@@ -27,7 +26,7 @@
     --sep-band:#b07d18; --sep-band-fill:#f5e6c4;  /* the middle band of levels */
   }
   * { box-sizing:border-box; }
-  body { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
+  main.wi-anim { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
          font-size:19px; line-height:1.5; margin:0; padding:20px 26px 48px; }
   h1,h2,h3,.sim-title,.wi-caption { font-family:var(--wi-font-head); letter-spacing:.05em; }
   h1 { font-size:1.55rem; color:var(--wi-accent); margin:0; }
@@ -150,7 +149,7 @@
   .tooltip .tt-h { font-family:var(--wi-font-head); letter-spacing:.04em; color:var(--wi-accent); }
 
   @media (max-width:760px) {
-    body { padding:16px 12px 40px; font-size:17px; }
+    main.wi-anim { padding:16px 12px 40px; font-size:17px; }
     h1 { font-size:1.3rem; }
     .controls { gap:8px 12px; padding:10px 12px; }
     button { padding:6px 10px; font-size:.8rem; }
@@ -210,12 +209,6 @@
   .tabnote { font-size:.74rem; color:var(--wi-ink-faint); margin-top:6px; line-height:1.45; }
 
   /* pseudocode */
-  .cline { display:flex; gap:9px; padding:2px 9px; font-family:var(--wi-font-mono); font-size:.75rem;
-           line-height:1.55; color:var(--wi-ink-strong); border-left:3px solid transparent; white-space:pre; }
-  .cline .ln { color:var(--wi-ink-faint); min-width:1.4em; text-align:right; user-select:none; }
-  .cline.on { background:#f6e6df; border-left-color:var(--wi-active); }
-  .cline .kw { color:var(--wi-accent); }
-  .cline .cm { color:var(--wi-ink-faint); font-style:italic; }
   .codebody { padding:6px 0 8px; }
   .sublabel { font-family:var(--wi-font-head); font-size:.66rem; letter-spacing:.09em; text-transform:uppercase; color:var(--wi-ink-faint); padding:8px 12px 3px; }
 
@@ -235,32 +228,189 @@
 <style>
 h1, h2, h3, h4, h5, h6, .sim-title, .wi-caption { font-family: var(--wi-font-head); letter-spacing: .05em; }
 h1, h2, h3 { color: var(--wi-accent); }
-body { font-family: var(--wi-font-body); }
+main.wi-anim { font-family: var(--wi-font-body); }
 </style>
-<style>
-/* wild-inter.net: re-assert the site type stack over the page's own styles */
-h1, h2, h3, h4, h5, h6, .sim-title, .wi-caption {
-  font-family: var(--wi-font-head);
-  letter-spacing: .05em;
-}
-h1, h2, h3 { color: var(--wi-accent); }
-body { font-family: var(--wi-font-body); }
-</style>
+
+<script src="/assets/mathjax/wi-mathjax.js" data-output="chtml"></script>
+<script defer src="/assets/mathjax/v4/tex-chtml.js"></script>
 <script data-goatcounter="https://wild-inter-net.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<!-- the shared layer of the animation pages: last in <head>, after the page's own styles -->
+<link rel="stylesheet" href="/assets/animations/kit.css">
+<script src="/assets/animations/kit.js"></script>
 </head>
 <body>
+<div id="wi-frame">
+<template shadowrootmode="open">
+<link rel="stylesheet" href="/fonts/fontawesome/fontawesome-all.min.css">
+<link rel="stylesheet" href="/css/main.css">
+<style>
+  :host { display:block; }
+  :host([data-bare]) .wi-site { display:none; }
+  /* the site's header and footer exactly as on every other page of the site (the 800 px column, centered):
+     the logo and the menu stay where they are when a visitor comes from a unit page; only the stage is wide */
+  .wi-site-bottom { margin-top:36px; }
+</style>
+<div class="wi-site wi-site-top js"><header class="site-header">
 
-<div class="wi-topbar">
-  <a class="wi-home" href="https://www.wild-inter.net/">wild-inter.net</a>
+  <div class="wrapper"><a class="site-title" href="/">
+      <img class="site-mark" src="/assets/two-pivots.svg"
+           alt="" width="100" height="100" aria-hidden="true">
+      <span class="site-wordmark">
+        <span class="site-name">Sebastian Wild</span>
+        <span class="site-tagline">Algorithms Group &middot; Universität Marburg</span>
+      </span>
+    </a>
+
+    <nav class="site-nav" aria-label="Main">
+
+      <button type="button" class="menu-icon" id="menu-toggle"
+              aria-expanded="false" aria-controls="site-nav-menu">
+        <svg viewBox="0 0 18 15" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.031C17.335,0,18,0.665,18,1.484L18,1.484z"/>
+          <path fill="currentColor" d="M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0c0-0.82,0.665-1.484,1.484-1.484 h15.031C17.335,6.031,18,6.696,18,7.516L18,7.516z"/>
+          <path fill="currentColor" d="M18,13.516C18,14.335,17.335,15,16.516,15H1.484C0.665,15,0,14.335,0,13.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.031C17.335,12.031,18,12.696,18,13.516L18,13.516z"/>
+        </svg>
+        <span class="visually-hidden">Menu</span>
+      </button>
+
+      <div class="trigger" id="site-nav-menu">
+          <a class="page-link" href="/research/"
+             >Research</a>
+          <a class="page-link" href="/teaching/"
+             >Teaching</a>
+          <a class="page-link" href="/posts/"
+             >Blog</a>
+          <a class="page-link" href="/about/"
+             >About</a>
+      </div>
+
+    </nav>
+
+  </div>
+
+</header>
+
+<script>
+  /* Mobile menu. Without JS the CSS leaves the menu permanently expanded,
+     so navigation still works — see the `.js` guard in _sass/_layout.scss. */
+  (function () {
+    var btn = document.getElementById('menu-toggle');
+    if (!btn) return;
+    var nav = btn.parentNode;
+
+    function setOpen(open) {
+      nav.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    btn.addEventListener('click', function () {
+      setOpen(!nav.classList.contains('is-open'));
+    });
+
+    document.addEventListener('click', function (e) {
+      if (nav.classList.contains('is-open') && !nav.contains(e.target)) setOpen(false);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && nav.classList.contains('is-open')) {
+        setOpen(false);
+        btn.focus();
+      }
+    });
+  })();
+</script>
 </div>
+<slot></slot>
+<div class="wi-site wi-site-bottom"><footer class="site-footer">
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Sebastian Wild</h2>
+
+    <div class="footer-col-wrapper">
+
+      <div class="footer-col footer-col-1">
+        <p>Contact:</p>
+
+        <ul class="link-group">
+          <li><a href="mailto:%77%69%6C%64@%69%6E%66%6F%72%6D%61%74%69%6B.%75%6E%69-%6D%61%72%62%75%72%67.%64%65" title="Contact me">wild at informatik.uni-marburg.de</a></li>
+          <li><a href="mailto:%77%69%6C%64@%6C%69%76%65%72%70%6F%6F%6C.%61%63.%75%6B" title="Contact me">wild at liverpool.ac.uk</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x34EE39A78B149255">PGP</a></li>
+          <li><a href="mailto:%73%65%62%61%77%69%6C%64@%67%6D%61%69%6C.%63%6F%6D" title="Contact me">sebawild at gmail</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x38600ABC14973198">PGP</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://www.uni-marburg.de/de/fb12/arbeitsgruppen/algorith/team/sebastian-wild">Website at UMR</a></li>
+          <li><a href="https://www.liverpool.ac.uk/computer-science/staff/sebastian-wild">Website at UoL</a></li>
+          <li><a href="https://tcs.csc.liv.ac.uk">TCS @ Liverpool</a></li>
+        </ul>
+
+        <p class="footer-note">
+          Retired addresses (no longer read):
+          <span class="retired">wild at uwaterloo.ca</span>,
+          <span class="retired">wild at cs.uni-kl.de</span>.
+        </p>
+      </div>
+
+      <div class="footer-col footer-col-2">
+        <p>Elsewhere:</p>
+
+        <ul class="link-group">
+          <li><a href="https://github.com/sebawild" title="GitHub sebawild"><i class="fab fa-github" aria-hidden="true"></i> GitHub sebawild</a></li>
+          <li><a rel="me" href="https://mathstodon.xyz/@wild" title="Mastodon @wild@mathstodon.xyz"><i class="fab fa-mastodon" aria-hidden="true"></i> @wild@mathstodon.xyz</a></li>
+          <li><a href="https://bsky.app/profile/sebastianwild.bsky.social" title="Bluesky @sebastianwild.bsky.social"><span aria-hidden="true">🦋</span> @sebastianwild</a></li>
+          <li><a href="https://www.linkedin.com/in/sebastian-wild-liverpool/"><i class="fab fa-linkedin" aria-hidden="true"></i> LinkedIn profile</a></li>
+          <li><a href="https://www.youtube.com/c/SebastianWildLectures"><i class="fab fa-youtube" aria-hidden="true"></i> YouTube channel</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://orcid.org/0000-0002-6061-9177" title="ORCID: 0000-0002-6061-9177"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-orcid"/></svg>
+ 0000-0002-6061-9177</a></li>
+          <li><a href="https://scholar.google.de/citations?user=aMyZiK0AAAAJ"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-google-scholar"/></svg>
+ Google Scholar</a></li>
+          <li><a href="https://dblp.uni-trier.de/pers/hd/w/Wild:Sebastian"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-dblp"/></svg>
+ dblp</a></li>
+          <li><a href="https://www.semanticscholar.org/author/3124206"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-semantic-scholar"/></svg>
+ Semantic Scholar</a></li>
+          <li><a href="https://arxiv.org/a/wild_s_2"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-arxiv"/></svg>
+ arXiv</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col footer-col-3">
+        <p>Quick links:</p>
+        <ul class="link-group">
+          <li><a href="/publications/">my publications</a></li>
+          <li><a href="/cv.html">my CV</a></li>
+          <li><a href="/feed.xml">RSS feed</a></li>
+          <li><a href="https://disk.wild-inter.net/sharing/WwXHITc2j">my library</a></li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</footer>
+</div>
+</template>
+<div class="wi-frame-way hide-p">
+  <span class="wi-way"><a class="wi-way-all" href="/teaching/">← Teaching</a>
+  </span>
+  <span class="wi-size" title="Size of this page; it is remembered for this page only (unlike the zoom of the browser)">
+    <button type="button" data-wik-size="-" aria-label="Smaller">A−</button><button type="button" data-wik-size="0" data-wik-size-now aria-label="Default size">100 %</button><button type="button" data-wik-size="+" aria-label="Larger">A+</button>
+  </span>
+</div>
+<main class="wi-anim" id="content">
 
 <div class="titlebar">
   <h1>Distance oracles &nbsp;·&nbsp; paying for speed with space</h1>
 </div>
 
 <p class="subtitle">
-  A <b>distance oracle</b> answers <i>d</i>(<i>u</i>,<i>v</i>) queries for a fixed graph. Dijkstra's algorithm answers each
-  query from scratch; a full distance table answers instantly but stores <i>n</i>² numbers. In between sits the idea that
+  A <b>distance oracle</b> answers \(d(u,v)\) queries for a fixed graph. Dijkstra's algorithm answers each
+  query from scratch; a full distance table answers instantly but stores \(n^{2}\) numbers. In between sits the idea that
   a <b>separator</b> makes precise: any path between two pieces passes through the separator, so distances <i>to the
   separator</i> are all one needs to store. Choose a strategy, then click two vertices (or type them) to ask a query.
   Edge labels are lengths.
@@ -332,7 +482,7 @@ body { font-family: var(--wi-font-body); }
       <div class="sim-title"><span>Space vs. time for this graph</span><span class="rhs" id="meterMeta"></span></div>
       <div class="meter" id="meter"></div>
       <div class="mnote">Space: numbers kept after preprocessing. Time: numbers read (and added) to answer the current query.
-        Both bars are on a log scale from 1 to <i>n</i>²; the dashed marks are at <i>n</i> and <i>n</i>√<i>n</i>.</div>
+        Both bars are on a log scale from 1 to \(n^{2}\); the dashed marks are at \(n\) and \(n\sqrt{n}\).</div>
     </div>
     <div class="sim-box">
       <div class="sim-title"><span>Pseudocode</span></div>
@@ -348,11 +498,11 @@ body { font-family: var(--wi-font-body); }
     <table class="asymt" id="asymTable"></table>
     <div class="hint" style="font-size:.82rem">
       With the separator idea applied <i>recursively</i> (each piece is split again by its own separator until pieces are tiny),
-      a query walks down the recursion, adding up <i>O</i>(√<i>n</i>) + <i>O</i>(√(<sup>2</sup>&frasl;<sub>3</sub><i>n</i>)) + … = <i>O</i>(√<i>n</i>) candidates,
-      and the stored distances add up to <i>O</i>(<i>n</i>√<i>n</i>) in total, since every recursion level stores at most
-      <i>O</i>(√<i>n</i>) numbers per vertex and the piece sizes shrink geometrically. The numbers on the left use these
+      a query walks down the recursion, adding up \(O(\sqrt{n}) + O(\sqrt{\tfrac{2}{3}n}) + \ldots= O(\sqrt{n})\) candidates,
+      and the stored distances add up to \(O(n\sqrt{n})\) in total, since every recursion level stores at most
+      \(O(\sqrt{n})\) numbers per vertex and the piece sizes shrink geometrically. The numbers on the left use these
       bounds with constant 1 and Dijkstra with a binary heap; they are meant to show the <i>shape</i> of the trade-off,
-      not to be exact. The general rule: <i>space</i> × <i>query time</i> ≈ <i>n</i>², and the separator lets one choose where
+      not to be exact. The general rule: <i>space</i> × <i>query time</i> \(\approx n^{2}\), and the separator lets one choose where
       on that curve to sit.
     </div>
   </div>
@@ -368,7 +518,7 @@ body { font-family: var(--wi-font-body); }
     </div>
     <div class="hint">
       First line <code>V E</code>, then one edge per line <code>u v w</code> with a positive length <code>w</code>
-      (missing lengths default to 1; the <code>EdgeWeightedGraph</code> format), then exactly <i>V</i> lines
+      (missing lengths default to 1; the <code>EdgeWeightedGraph</code> format), then exactly \(V\) lines
       <code>x y</code> giving the drawing. The drawing is the planar embedding used to find the separators,
       so edges must not cross. Lines starting with <code>#</code> are ignored. The same file works in the
       graph editor and on the planar-separator page.
@@ -1084,7 +1234,7 @@ function pieceOf(node, v) { return node.children.findIndex(c => c.verts.includes
 /* ---------- step construction -------------------------------------------- */
 function mkPhase(name) { phases.push({ name, from: steps.length, to: steps.length }); }
 function add(o) { o.ph = phases.length - 1; steps.push(o); phases[phases.length - 1].to = steps.length - 1; }
-const fmt = x => x === Infinity ? "∞" : (Math.round(x * 100) / 100).toString();
+const fmt = x => x === Infinity ? "\\(\\infty\\)" : (Math.round(x * 100) / 100).toString();
 const vtx = v => '<span class="ch">' + v + "</span>";
 
 function build() {
@@ -1098,8 +1248,7 @@ function build() {
     mkPhase("Query: Dijkstra from u");
     const D = dijkstra(G, u, null, v);
     add({ s: 0, dj: { k: -1, D }, space: n, work: 0, hl: ["d1"],
-          txt: "<b>No preprocessing.</b> Nothing is stored beyond the graph itself. To answer <i>d</i>(" + u + ", " + v + ") we run Dijkstra's algorithm from " +
-               vtx(u) + " and stop as soon as " + vtx(v) + " is settled. Each settled vertex costs a scan of its edges." });
+          txt: "<b>No preprocessing.</b> Nothing is stored beyond the graph itself. To answer \\(d(" + WIKit.tex(u, 1) + ", " + WIKit.tex(v, 1) + ")\\) we run Dijkstra's algorithm from " + vtx(u) + " and stop as soon as " + vtx(v) + " is settled. Each settled vertex costs a scan of its edges." });
     let work = 0;
     D.trace.forEach((ev, k) => {
       work += 1 + ev.relax.length;
@@ -1108,7 +1257,7 @@ function build() {
             txt: "Settle " + vtx(ev.settle) + " at distance <b>" + fmt(ev.d) + "</b>" + (ev.relax.length ? "; relax its " + ev.relax.length + " edge" + (ev.relax.length > 1 ? "s" : "") +
                  (ev.relax.filter(r => r.improved).length ? " — " + ev.relax.filter(r => r.improved).map(r => vtx(r.to) + " ← " + fmt(r.nd)).join(", ") : ", nothing improves") : "") + "." +
                  (last ? " That is " + vtx(v) + ": <b>stop</b>." : ""),
-            ans: last ? "d(" + u + ", " + v + ") = " + fmt(dTrue) + " after settling " + (k + 1) + " of " + n + " vertices (" + work + " numbers touched)." : undefined,
+            ans: last ? "\\(d(" + WIKit.tex(u, 1) + ", " + WIKit.tex(v, 1) + ") = " + WIKit.tex(fmt(dTrue), 1) + "\\) after settling " + ((k + 1)) + " of " + n + " vertices (" + work + " numbers touched)." : undefined,
             path: last ? truePath : undefined });
     });
     return;
@@ -1125,9 +1274,8 @@ function build() {
     }
     mkPhase("Query: one lookup");
     add({ s: 1, tbl: { rows: n, cell: [u, v] }, space: n * n, work: 1, hl: ["t5"],
-          txt: "<b>Query</b> <i>d</i>(" + u + ", " + v + "): read cell (" + u + ", " + v + "). One number, no computation. The price was paid in advance: " + (n * n) + " numbers, " +
-               "and preprocessing time of " + n + " Dijkstra runs.",
-          ans: "d(" + u + ", " + v + ") = " + fmt(TABLE[u].dist[v]) + " with 1 lookup.", path: truePath });
+          txt: "<b>Query</b> \\(d(" + WIKit.tex(u, 1) + ", " + WIKit.tex(v, 1) + ")\\): read cell (" + u + ", " + v + "). One number, no computation. The price was paid in advance: " + ((n * n)) + " numbers, and preprocessing time of " + n + " Dijkstra runs.",
+          ans: "\\(d(" + WIKit.tex(u, 1) + ", " + WIKit.tex(v, 1) + ") = " + WIKit.tex(fmt(TABLE[u].dist[v]), 1) + "\\) with 1 lookup.", path: truePath });
     return;
   }
 
@@ -1135,12 +1283,9 @@ function build() {
   const O = ORACLE, L1 = O, sp1 = L1.S.length * n;
   mkPhase("Preprocess: level 1");
   add({ s: 2, view: { node: L1, showS: false }, space: 0, work: 0, hl: ["p1"],
-        txt: "<b>The separator oracle.</b> Storing all <i>n</i>² distances is wasteful: most pairs are far apart, and a path between far-apart vertices must cross " +
-             "any cut that separates them. Planar graphs have small balanced cuts — that is the separator theorem — so store distances only <i>to the cut</i>." });
+        txt: "<b>The separator oracle.</b> Storing all \\(n^{2}\\) distances is wasteful: most pairs are far apart, and a path between far-apart vertices must cross any cut that separates them. Planar graphs have small balanced cuts — that is the separator theorem — so store distances only <i>to the cut</i>." });
   add({ s: 2, view: { node: L1, showS: true }, space: 0, work: 0, hl: ["p1"],
-        txt: "A balanced separator <span class=\"k-cut\">S</span> of the whole graph: " + L1.S.length + " vertices (" + (L1.note === "cycle" ? "a fundamental cycle" : "a BFS level") + ", as in the separator theorem; √<i>n</i> ≈ " + Math.sqrt(n).toFixed(1) + "). " +
-             "Removing it leaves piece <span class=\"k-in\">A</span> with " + L1.children[0].verts.length + " and piece <span class=\"k-out\">B</span> with " +
-             L1.children[1].verts.length + " vertices, and <b>no edge joins A and B</b>." });
+        txt: "A balanced separator <span class=\"k-cut\">S</span> of the whole graph: " + L1.S.length + " vertices (" + ((L1.note === "cycle" ? "a fundamental cycle" : "a BFS level")) + ", as in the separator theorem; \\(\\sqrt{n} \\approx " + WIKit.tex(Math.sqrt(n).toFixed(1), 1) + "\\)). Removing it leaves piece <span class=\"k-in\">A</span> with " + (L1.children[0].verts.length) + " and piece <span class=\"k-out\">B</span> with " + (L1.children[1].verts.length) + " vertices, and <b>no edge joins A and B</b>." });
   L1.S.forEach((s, i) => {
     add({ s: 2, view: { node: L1, showS: true, src: s }, tbl: { node: L1, rows: i + 1 }, space: (i + 1) * n, work: 0, hl: ["p2", "p3"],
           txt: "Dijkstra from separator vertex " + vtx(s) + ": store its distance to all " + n + " vertices (row " + (i + 1) + " of " + L1.S.length + ")." });
@@ -1155,12 +1300,11 @@ function build() {
     if (ch.leaf) {
       space += ch.space;
       add({ s: 2, view: { node: ch, showS: true, parent: L1 }, tbl: { node: ch, rows: ch.verts.length }, space, work: 0, hl: ["p5"],
-            txt: "Piece " + nm + " has only " + ch.verts.length + " vertices: small enough to store its full table of " + ch.verts.length + "² = " + ch.space + " distances <i>within the piece</i>." });
+            txt: "Piece " + nm + " has only " + ch.verts.length + " vertices: small enough to store its full table of \\(" + WIKit.tex(ch.verts.length, 1) + "^{2} = " + WIKit.tex(ch.space, 1) + "\\) distances <i>within the piece</i>." });
       return;
     }
     add({ s: 2, view: { node: ch, showS: true, parent: L1 }, tbl: { node: ch, rows: 0 }, space, work: 0, hl: ["p4"],
-          txt: "Piece " + nm + " (" + ch.verts.length + " vertices) is a planar graph in its own right. Its own separator <span class=\"k-band\">S<sub>" + nm + "</sub></span> has " + ch.S.length +
-               " vertices and splits it into " + ch.children[0].verts.length + " + " + ch.children[1].verts.length + ". Distances are now measured <i>inside the piece</i>: paths may not leave it." });
+          txt: "Piece " + nm + " (" + ch.verts.length + " vertices) is a planar graph in its own right. Its own separator <span class=\"k-band\">\\(S_{" + WIKit.tex(nm, 1) + "}\\)</span> has " + ch.S.length + " vertices and splits it into " + (ch.children[0].verts.length) + " + " + (ch.children[1].verts.length) + ". Distances are now measured <i>inside the piece</i>: paths may not leave it." });
     ch.S.forEach((s, i) => {
       space += ch.verts.length;
       add({ s: 2, view: { node: ch, showS: true, parent: L1, src: s }, tbl: { node: ch, rows: i + 1 }, space, work: 0, hl: ["p4", "p3"],
@@ -1171,9 +1315,7 @@ function build() {
   (function collect(node) { if (node.level >= 2) deeper.push(node); node.children.forEach(collect); })(O);
   const total = totalSpace(O);
   add({ s: 2, view: { node: L1, showS: true, all: true }, tbl: { node: O, rows: -1 }, space: total, work: 0, hl: ["p5"],
-        txt: "And so on: every piece with more than " + LEAF + " vertices is split again by its own separator; pieces of at most " + LEAF + " vertices store their tiny full table. " +
-             deeper.length + " smaller pieces below level 2. Altogether <b>" + total + " numbers</b> — against " + (n * n) + " for the full table. " +
-             "The separator theorem makes this <i>O</i>(<i>n</i>√<i>n</i>) in general.",
+        txt: "And so on: every piece with more than " + LEAF + " vertices is split again by its own separator; pieces of at most " + LEAF + " vertices store their tiny full table. " + deeper.length + " smaller pieces below level 2. Altogether <b>" + total + " numbers</b> — against " + ((n * n)) + " for the full table. The separator theorem makes this \\(O(n\\sqrt{n})\\) in general.",
         ans: "Preprocessing done: " + total + " numbers stored." });
 
   /* ---- query ---- */
@@ -1181,8 +1323,7 @@ function build() {
   let work = 0, best = Infinity, bestS = -1, bestPath = null;
   const inS = L1.S.includes(u) || L1.S.includes(v);
   add({ s: 2, view: { node: L1, showS: true }, q: { node: L1, best, cands: [] }, space: total, work, hl: ["q1"],
-        txt: "<b>Query</b> <i>d</i>(" + u + ", " + v + "). Any path from " + vtx(u) + " to " + vtx(v) + " that touches <span class=\"k-cut\">S</span> has, at its first separator vertex <i>s</i>, length at least " +
-             "<i>d</i>(" + u + ", <i>s</i>) + <i>d</i>(<i>s</i>, " + v + ") — and both numbers are stored. So scan <i>s</i> over S and keep the minimum." });
+        txt: "<b>Query</b> \\(d(" + WIKit.tex(u, 1) + ", " + WIKit.tex(v, 1) + ")\\). Any path from " + vtx(u) + " to " + vtx(v) + " that touches <span class=\"k-cut\">S</span> has, at its first separator vertex \\(s\\), length at least \\(d(" + WIKit.tex(u, 1) + ", s) + d(s, " + WIKit.tex(v, 1) + ")\\) — and both numbers are stored. So scan \\(s\\) over S and keep the minimum." });
   const cands = [];
   L1.S.forEach(s => {
     const ds = L1.distS.get(s);
@@ -1193,18 +1334,17 @@ function build() {
     cands.push({ s, c, improved });
     add({ s: 2, view: { node: L1, showS: true, src: s }, q: { node: L1, best, bestS, bestPath, cur: s, curPath: pathTo(ds.par, u).reverse().concat(pathTo(ds.par, v).slice(1)), cands: cands.slice() },
           tbl: { node: L1, rows: L1.S.length, cells: [[s, u], [s, v]] }, space: total, work, hl: ["q2", "q3"],
-          txt: "<i>s</i> = " + vtx(s) + ": " + fmt(ds.dist[u]) + " + " + fmt(ds.dist[v]) + " = <b>" + fmt(c) + "</b>" + (improved ? " — new minimum." : " ≥ " + fmt(best) + ", no improvement.") });
+          txt: "\\(s =\\) " + vtx(s) + ": " + fmt(ds.dist[u]) + " + " + fmt(ds.dist[v]) + " = <b>" + fmt(c) + "</b>" + ((improved ? " — new minimum." : " ≥ " + fmt(best) + ", no improvement.")) });
   });
   const pu = pieceOf(L1, u), pv = pieceOf(L1, v);
   if (inS) {
     add({ s: 2, view: { node: L1, showS: true }, q: { node: L1, best, bestS, bestPath, cands, final: true }, space: total, work, hl: ["q6"],
           txt: (L1.S.includes(u) ? vtx(u) : vtx(v)) + " is itself a separator vertex, so the scan included the direct row: the minimum <b>" + fmt(best) + "</b> is exact.",
-          ans: "d(" + u + ", " + v + ") = " + fmt(best) + (best === dTrue ? " ✓ (matches Dijkstra)" : " ✗ mismatch!") + " with " + work + " numbers read.", path: bestPath });
+          ans: "\\(d(" + WIKit.tex(u, 1) + ", " + WIKit.tex(v, 1) + ") = " + WIKit.tex(fmt(best), 1) + "\\)" + ((best === dTrue ? " ✓ (matches Dijkstra)" : " ✗ mismatch!")) + " with " + work + " numbers read.", path: bestPath });
   } else if (pu !== pv) {
     add({ s: 2, view: { node: L1, showS: true }, q: { node: L1, best, bestS, bestPath, cands, final: true }, space: total, work, hl: ["q4", "q6"],
-          txt: vtx(u) + " lies in piece " + "AB"[pu] + " and " + vtx(v) + " in piece " + "AB"[pv] + ". <b>Every</b> path between them crosses S, so the scan saw every possibility: " +
-               "<i>d</i>(" + u + ", " + v + ") = <b>" + fmt(best) + "</b>, via " + vtx(bestS) + ".",
-          ans: "d(" + u + ", " + v + ") = " + fmt(best) + (best === dTrue ? " ✓ (matches Dijkstra)" : " ✗ mismatch!") + " with " + work + " numbers read." });
+          txt: "" + vtx(u) + " lies in piece " + ("AB"[pu]) + " and " + vtx(v) + " in piece " + ("AB"[pv]) + ". <b>Every</b> path between them crosses S, so the scan saw every possibility: \\(d(" + WIKit.tex(u, 1) + ", " + WIKit.tex(v, 1) + ") =\\) <b>" + fmt(best) + "</b>, via " + vtx(bestS) + ".",
+          ans: "\\(d(" + WIKit.tex(u, 1) + ", " + WIKit.tex(v, 1) + ") = " + WIKit.tex(fmt(best), 1) + "\\)" + ((best === dTrue ? " ✓ (matches Dijkstra)" : " ✗ mismatch!")) + " with " + work + " numbers read." });
   } else {
     /* same piece: recurse */
     const nm = "AB"[pu];
@@ -1221,8 +1361,7 @@ function build() {
         const improved = t < best;
         if (improved) { best = t; bestPath = pth; bestS = -1; }
         add({ s: 2, view: { node, showS: true, parent: L1 }, q: { node, best, bestPath, cands: [], leaf: t, leafPath: pth }, tbl: { node, rows: node.verts.length, cells: [[u, v]] }, space: total, work, hl: ["q5"],
-              txt: "This piece is tiny (" + node.verts.length + " vertices) and stores its full table: <i>d</i><sub>inside</sub>(" + u + ", " + v + ") = <b>" + fmt(t) + "</b>, one lookup." +
-                   (improved ? " Shorter than anything through the separators above." : " Not shorter than the best separator route.") });
+              txt: "This piece is tiny (" + node.verts.length + " vertices) and stores its full table: \\(d_{\\mathrm{inside}}(" + WIKit.tex(u, 1) + ", " + WIKit.tex(v, 1) + ") =\\) <b>" + fmt(t) + "</b>, one lookup." + ((improved ? " Shorter than anything through the separators above." : " Not shorter than the best separator route.")) });
         break;
       }
       const cnd = []; let lb = Infinity, lbS = -1, lbPath = null;
@@ -1237,7 +1376,7 @@ function build() {
         if (globalImp) { best = c; bestS = s; bestPath = lbPath; }
         add({ s: 2, view: { node, showS: true, parent: L1, src: s }, q: { node, best, bestS, bestPath, cur: s, curPath: pathTo(ds.par, u).reverse().concat(pathTo(ds.par, v).slice(1)), cands: cnd.slice() },
               tbl: { node, rows: node.S.length, cells: [[s, u], [s, v]] }, space: total, work, hl: ["q2", "q3"],
-              txt: "<i>s</i> = " + vtx(s) + ": " + fmt(ds.dist[u]) + " + " + fmt(ds.dist[v]) + " = <b>" + fmt(c) + "</b>" + (globalImp ? " — new overall minimum." : imp ? " — best in this piece so far, but not below " + fmt(best) + "." : ".") });
+              txt: "\\(s =\\) " + vtx(s) + ": " + fmt(ds.dist[u]) + " + " + fmt(ds.dist[v]) + " = <b>" + fmt(c) + "</b>" + ((globalImp ? " — new overall minimum." : imp ? " — best in this piece so far, but not below " + fmt(best) + "." : ".")) });
       });
       const cu = pieceOf(node, u), cv = pieceOf(node, v);
       if (cu !== cv) {
@@ -1252,7 +1391,7 @@ function build() {
     mkPhase("Answer");
     add({ s: 2, view: { node: L1, showS: true, all: true }, q: { node: L1, best, bestS, bestPath, cands: [], final: true }, space: total, work, hl: ["q6"],
           txt: "The overall minimum over all levels is the exact distance: every path either crosses some separator on the way down — and was counted there — or ends up inside a tiny piece, whose table has it.",
-          ans: "d(" + u + ", " + v + ") = " + fmt(best) + (best === dTrue ? " ✓ (matches Dijkstra)" : " ✗ mismatch!") + " with " + work + " numbers read (vs. " + (n * n) + " stored for the table, " + n + " Dijkstra settlings)." });
+          ans: "\\(d(" + WIKit.tex(u, 1) + ", " + WIKit.tex(v, 1) + ") = " + WIKit.tex(fmt(best), 1) + "\\)" + ((best === dTrue ? " ✓ (matches Dijkstra)" : " ✗ mismatch!")) + " with " + work + " numbers read (vs. " + ((n * n)) + " stored for the table, " + n + " Dijkstra settlings)." });
   }
 }
 
@@ -1369,7 +1508,7 @@ function tipFor(i, st) {
   return h;
 }
 function showTip(ev, html) {
-  const t = el("tooltip"); t.innerHTML = html; t.style.display = "block";
+  const t = el("tooltip"); WIKit.html(t, html); t.style.display = "block";
   t.style.left = Math.min(ev.clientX + 14, window.innerWidth - 280) + "px"; t.style.top = Math.min(ev.clientY + 14, window.innerHeight - 90) + "px";
 }
 function hideTip() { el("tooltip").style.display = "none"; }
@@ -1503,41 +1642,48 @@ function renderMeter(st) {
          bar(on && st.space !== undefined ? st.space : m.space, "sp", liveSp !== undefined ? undefined : undefined) +
          bar(on && st.work !== undefined ? st.work : m.time, "tm") + "</div>";
   });
-  el("meter").innerHTML = h;
-  el("meterMeta").textContent = "n = " + n + " · query " + qu + " → " + qv;
+  WIKit.html(el("meter"), h);
+  WIKit.html(el("meterMeta"), "\\(n = " + WIKit.tex(n, 1) + "\\) · query " + WIKit.esc(qu) + " → " + WIKit.esc(qv));
 }
 
 /* ---------- pseudocode --------------------------------------------------- */
 const CODE = {
-  0: [["", "Dijkstra query", "sub"], ["d1", "<span class=kw>procedure</span> Query(u, v):"], ["d2", "  dist[·] ← ∞;  dist[u] ← 0;  PQ ← {u}"], ["d3", "  <span class=kw>while</span> PQ not empty:  x ← PQ.deleteMin()"],
-      ["d4", "    <span class=kw>for</span> each edge (x, y, w):"], ["d4", "      <span class=kw>if</span> dist[x] + w < dist[y]:  dist[y] ← dist[x] + w"], ["d5", "    <span class=kw>if</span> x = v:  <span class=kw>return</span> dist[v]"]],
-  1: [["", "Full table", "sub"], ["t1", "<span class=kw>procedure</span> Preprocess():"], ["t2", "  <span class=kw>for</span> each vertex s:"], ["t3", "    D[s][·] ← Dijkstra(s)          <span class=cm>// n numbers</span>"],
-      ["", "", "gap"], ["t4", "<span class=kw>procedure</span> Query(u, v):"], ["t5", "  <span class=kw>return</span> D[u][v]"]],
-  2: [["", "Separator oracle", "sub"], ["p1", "<span class=kw>procedure</span> Preprocess(P):   <span class=cm>// P ⊆ V, initially V</span>"],
-      ["p5", "  <span class=kw>if</span> |P| ≤ " + LEAF + ":  store the full table of P;  <span class=kw>return</span>"],
-      ["p2", "  S ← balanced separator of G[P];  A, B ← the two pieces"], ["p3", "  <span class=kw>for</span> each s ∈ S:  D<sub>P</sub>[s][·] ← Dijkstra(s) inside G[P]"],
-      ["p4", "  Preprocess(A);  Preprocess(B)"], ["", "", "gap"],
-      ["q1", "<span class=kw>procedure</span> Query(P, u, v):"], ["q5", "  <span class=kw>if</span> P is tiny:  <span class=kw>return</span> table<sub>P</sub>[u][v]"],
-      ["q2", "  d ← ∞"], ["q3", "  <span class=kw>for</span> each s ∈ S:  d ← min(d, D<sub>P</sub>[s][u] + D<sub>P</sub>[s][v])"],
-      ["q4", "  <span class=kw>if</span> u, v ∈ same piece C (and neither is in S):"], ["q5b", "    d ← min(d, Query(C, u, v))"], ["q6", "  <span class=kw>return</span> d"]]
+  0: [["", "Dijkstra query", "sub"], ["d1", "**procedure** Query($u$, $v$):"], ["d2", "  $\\mathit{dist}[\\cdot] \\gets \\infty$;  $\\mathit{dist}[u] \\gets 0$;  $\\mathit{PQ} \\gets \\{u\\}$"], ["d3", "  **while** $\\mathit{PQ}$ not empty:  $x \\gets \\mathit{PQ}$.deleteMin()"],
+      ["d4", "    **for** each edge $(x, y, w)$:"], ["d4", "      **if** $\\mathit{dist}[x] + w < \\mathit{dist}[y]$:  $\\mathit{dist}[y] \\gets \\mathit{dist}[x] + w$"], ["d5", "    **if** $x = v$:  **return** $\\mathit{dist}[v]$"]],
+  1: [["", "Full table", "sub"], ["t1", "**procedure** Preprocess():"], ["t2", "  **for** each vertex $s$:"], ["t3", "    $D[s][\\cdot] \\gets$ Dijkstra($s$)          // $n$ numbers"],
+      ["", "", "gap"], ["t4", "**procedure** Query($u$, $v$):"], ["t5", "  **return** $D[u][v]$"]],
+  2: [["", "Separator oracle", "sub"], ["p1", "**procedure** Preprocess($P$):   // $P \\subseteq V$, initially $V$"],
+      ["p5", "  **if** $|P| \\le " + LEAF + "$:  store the full table of $P$;  **return**"],
+      ["p2", "  $S \\gets$ balanced separator of $G[P]$;  $A, B \\gets$ the two pieces"], ["p3", "  **for** each $s \\in S$:  $D_{P}[s][\\cdot] \\gets$ Dijkstra($s$) inside $G[P]$"],
+      ["p4", "  Preprocess($A$);  Preprocess($B$)"], ["", "", "gap"],
+      ["q1", "**procedure** Query($P$, $u$, $v$):"], ["q5", "  **if** $P$ is tiny:  **return** $\\mathit{table}_{P}[u][v]$"],
+      ["q2", "  $d \\gets \\infty$"], ["q3", "  **for** each $s \\in S$:  $d \\gets \\min(d, D_{P}[s][u] + D_{P}[s][v])$"],
+      ["q4", "  **if** $u, v \\in$ same piece $C (\\text{and neither is in } S)$:"], ["q5b", "    $d \\gets \\min(d$, Query($C$, $u$, $v$)$)$"], ["q6", "  **return** $d$"]]
 };
+/* the code panel is built by the kit once per strategy (README, "Code panels"); a step only moves the highlight */
+let codeStrat = null, codeEls = [];
 function renderCode(st) {
   const hl = new Set(st.hl || []);
   if (hl.has("q5") && strat === 2) hl.add("q5b");
-  let h = "", ln = 0;
-  for (const [id, text, kind] of CODE[strat]) {
-    if (kind === "sub") { h += '<div class="sublabel">' + esc(text) + "</div>"; continue; }
-    if (kind === "gap") { h += '<div style="height:6px"></div>'; continue; }
-    ln++;
-    h += '<div class="cline' + (hl.has(id) ? " on" : "") + '"><span class="ln">' + ln + "</span><span>" + text + "</span></div>";
+  if (codeStrat !== strat) {
+    codeStrat = strat; codeEls = [];
+    const box = el("codeBody"); WIKit.html(box, "");
+    let block = null, n = 0;
+    for (const [id, text, kind] of CODE[strat]) {
+      if (kind === "sub") { const d = document.createElement("div"); d.className = "sublabel"; d.textContent = text; box.appendChild(d); block = null; continue; }
+      if (kind === "gap") { const d = document.createElement("div"); d.style.height = "6px"; box.appendChild(d); block = null; continue; }
+      if (!block) { block = document.createElement("div"); box.appendChild(block); block._n = n; block._src = []; block._ids = []; }
+      block._src.push(text); block._ids.push(id); n++;
+    }
+    [...box.children].forEach(b => { if (b._src) WIKit.code(b, b._src, { kw: [], start: b._n + 1 }).forEach((d, i) => codeEls.push({ d, id: b._ids[i] })); });
   }
-  el("codeBody").innerHTML = h;
+  codeEls.forEach(({ d, id }) => d.classList.toggle("cur", hl.has(id)));
 }
 
 /* ---------- asymptotics table -------------------------------------------- */
 function renderAsym() {
   const p = Number(el("bigN").value), n = Math.round(Math.pow(10, p));
-  el("bigNVal").textContent = "n = " + n.toLocaleString("en-US");
+  WIKit.html(el("bigNVal"), "\\(n =\\) " + WIKit.esc(n.toLocaleString("en-US")));
   const rows = [
     ["Dijkstra per query", n, n * Math.log2(n), "n", "n log n"],
     ["Separator oracle", n * Math.sqrt(n), Math.sqrt(n), "n √n", "√n"],
@@ -1546,19 +1692,19 @@ function renderAsym() {
   const f = x => Math.round(x).toLocaleString("en-US");
   let h = "<tr><th>strategy</th><th>space</th><th></th><th>query time</th><th></th></tr>";
   for (const [nm, sp, tm, fs, ft] of rows) h += "<tr><td>" + nm + "</td><td>" + f(sp) + "</td><td class=f>" + fs + "</td><td>" + f(tm) + "</td><td class=f>" + ft + "</td></tr>";
-  el("asymTable").innerHTML = h;
+  WIKit.html(el("asymTable"), h);
 }
 
 /* ---------- render pass -------------------------------------------------- */
 function renderPhases() {
-  const bar = el("phaseBar"); bar.innerHTML = "";
+  const bar = el("phaseBar"); WIKit.html(bar, "");
   phases.forEach(p => {
     const span = p.to - p.from + 1;
     const pct = cur > p.to ? 100 : cur < p.from ? 0 : ((cur - p.from + 1) / span) * 100;
     const b = document.createElement("button");
     b.className = "phasebtn" + (cur >= p.from && cur <= p.to ? " on" : (cur > p.to ? " past" : ""));
     b.style.flexGrow = String(Math.max(1, span));
-    b.innerHTML = '<span class="fill' + (pct === 0 ? " empty" : "") + '" style="width:' + pct.toFixed(2) + '%"></span><span class="lab">' + esc(p.name) + "</span>";
+    WIKit.html(b, '<span class="fill' + (pct === 0 ? " empty" : "") + '" style="width:' + pct.toFixed(2) + '%"></span><span class="lab">' + esc(p.name) + "</span>");
     b.title = p.name + " — steps " + (p.from + 1) + "–" + (p.to + 1);
     b.addEventListener("click", () => { stopPlay(); cur = p.from; render(); });
     bar.appendChild(b);
@@ -1580,16 +1726,16 @@ function renderLegend() {
     cand: "border-radius:0;height:0;width:1.1em;border:0;border-top:3px dashed var(--wi-examine)",
     best: "border-radius:0;height:0;width:1.1em;border:0;border-top:4px solid var(--wi-active)"
   };
-  el("legend").innerHTML = LEGENDS[strat].map(([k, nm]) => '<span class="item"><span class="sw" style="' + sw[k] + '"></span>' + esc(nm) + "</span>").join("");
+  WIKit.html(el("legend"), LEGENDS[strat].map(([k, nm]) => '<span class="item"><span class="sw" style="' + sw[k] + '"></span>' + esc(nm) + "</span>").join(""));
 }
 function render() {
   const st = steps[cur] || {};
-  const svg = el("stageSvg"); svg.innerHTML = "";
+  const svg = el("stageSvg"); WIKit.html(svg, "");
   drawGraph(svg, st);
   el("stageTitle").textContent = strat === 0 ? "Dijkstra from u" : strat === 1 ? "The graph and the current source" : "The graph, its separator and pieces";
-  el("stageMeta").textContent = "n = " + G.n + " · " + G.edges.length + " edges · query " + qu + " → " + qv;
+  WIKit.html(el("stageMeta"), "\\(n = " + WIKit.tex(G.n, 1) + "\\) · " + WIKit.esc(G.edges.length) + " edges · query " + WIKit.esc(qu) + " → " + WIKit.esc(qv));
   drawTable(st); renderMeter(st); renderCode(st); renderLegend(); renderPhases();
-  el("statusBox").innerHTML = (st.txt || "") + (st.ans ? '<b class="ans">' + st.ans + "</b>" : "");
+  WIKit.html(el("statusBox"), (st.txt || "") + (st.ans ? '<b class="ans">' + st.ans + "</b>" : ""));
   el("phaseName").textContent = phases[st.ph] ? phases[st.ph].name : "";
   el("scrubber").max = String(Math.max(0, steps.length - 1)); el("scrubber").value = String(cur);
   el("stepNo").textContent = steps.length ? (cur + 1) + " / " + steps.length : "— / —";
@@ -1667,6 +1813,50 @@ function init() {
   loadText(PRESETS.demo.text, PRESETS.demo.root, PRESETS.demo.q);
 }
 document.addEventListener("DOMContentLoaded", init);
+</script>
+
+<!-- animation kit, settings of this page (_tools/README-animation-kit.md) -->
+<script>
+window.WI_KIT_CONFIG = {
+  "bar": {"scrub": "#scrubber", "bar": "#phaseBar", "count": "#stepNo"},
+  "split": {"v": [{"box": ".stage", "minWidth": 1083}]},
+  "url": {
+    "fields": [
+      {"k": "ex", "sel": "#presetSel"},
+      {"k": "uIn", "sel": "#uIn"},
+      {"k": "vIn", "sel": "#vIn"},
+      {"k": "bigN", "sel": "#bigN", "apply": false},
+      {"k": "strategy", "sel": "#stratSeg button", "group": true}
+    ]
+  },
+  "steady": {"prerun": true}
+};
+</script>
+
+
+</main>
+</div>
+<script>
+/* the frame: shadow tree where the browser did not build it; the site's mobile menu; the way back */
+(function () {
+  var h = document.getElementById('wi-frame'), t = h && h.querySelector('template[shadowrootmode]');
+  if (t && !h.shadowRoot) { try { h.attachShadow({ mode: 'open' }).appendChild(t.content); t.remove(); } catch (e) {} }
+  var r = h && h.shadowRoot, btn = r && r.getElementById('menu-toggle');
+  if (btn) {
+    var nav = btn.parentNode, setOpen = function (open) { nav.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+    btn.addEventListener('click', function (e) { e.stopPropagation(); setOpen(!nav.classList.contains('is-open')); });
+    document.addEventListener('click', function () { if (nav.classList.contains('is-open')) setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+  }
+  /* several units use this page: show the one the visitor came from */
+  var us = document.querySelectorAll('.wi-way-unit'), from = '';
+  try { from = new URL(document.referrer).pathname.replace(/(index)?(\.html)?$/, ''); } catch (e) {}
+  if (us.length > 1) {
+    var hit = null; us.forEach(function (a) { if (from && a.getAttribute('data-unit').replace(/(\.html)?$/, '') === from) hit = a; });
+    us.forEach(function (a) { if (hit ? a !== hit : true) a.classList.add('wi-way-more'); });
+    if (!hit) document.querySelector('.wi-way').classList.add('wi-way-list');
+  }
+})();
 </script>
 </body>
 </html>

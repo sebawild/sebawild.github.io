@@ -1,13 +1,21 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en" data-wi-frame="site">
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suffix Array Search with LCP — Animated</title>
+<link rel="canonical" href="https://www.wild-inter.net/teaching/animations/suffix-array-lcp-search">
 <link rel="stylesheet" href="/fonts/pagella/stylesheet.css">
 <link rel="stylesheet" href="/fonts/epigrafica/stylesheet.css">
 <link rel="stylesheet" href="/css/animations.css">
+<link rel="stylesheet" href="/assets/animations/frame.css">
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Suffix Array Search with LCP — Animated</title>
+<script>
+  /* MathJax (see /assets/mathjax/wi-mathjax.js); no speech/braille enrichment: it makes typesetting much slower */
+  window.MathJax = {
+    options: { enableEnrichment: false, enableSpeech: false, enableBraille: false, enableExplorer: false,
+               menuOptions: { settings: { enrich: false, speech: false, braille: false } } }
+  };
+</script>
 <style>
 :root{
   --bg:#f5ebd9; --panel:#faf6ed; --panel-border:#d4c5b4;
@@ -18,8 +26,8 @@
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--wi-font-body)"Segoe UI",Roboto,sans-serif;
-     margin:0;padding:20px;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+main.wi-anim{background:var(--bg);color:var(--ink);font-family:var(--wi-font-body);
+     margin:0;padding:20px;display:flex;flex-direction:column;align-items:center;min-height:calc(100 * var(--wi-vh, 1vh))}
 .container{width:100%;max-width:1600px;display:flex;flex-direction:column}
 h1{font-size:1.5rem;font-weight:500;margin:0 0 4px;letter-spacing:.5px;color:var(--ink-strong);text-transform:uppercase}
 .subtitle{font-size:.9rem;color:var(--muted);margin:0 0 18px;line-height:1.5;max-width:1100px}
@@ -64,14 +72,14 @@ label.chk{font-size:.78rem;color:var(--muted);display:inline-flex;align-items:ce
 .svg-wrap{background:var(--bg);border-radius:5px;overflow:auto}
 #mWrap{overflow-x:auto;overflow-y:visible}
 svg{display:block}
-.stage{display:grid;grid-template-columns:minmax(0,1fr) 14px var(--sideW,clamp(400px,32vw,580px));align-items:start}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 14px var(--sideW,clamp(400px,calc(32 * var(--wi-vw, 1vw)),580px));align-items:start}
 .splitter{align-self:stretch;cursor:col-resize;position:relative;touch-action:none;user-select:none}
 .splitter::before{content:"";position:absolute;left:6px;top:0;bottom:14px;width:2px;background:var(--panel-border);border-radius:1px}
 .splitter:hover::before,.splitter.drag::before{background:var(--btn-border-hover)}
-.splitter .grip{position:sticky;top:45vh;margin-left:1px;width:12px;height:40px;border-radius:6px;background:var(--btn);
+.splitter .grip{position:sticky;top:calc(45 * var(--wi-vh, 1vh));margin-left:1px;width:12px;height:40px;border-radius:6px;background:var(--btn);
   border:1px solid var(--btn-border);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px;line-height:1}
 .splitter:hover .grip,.splitter.drag .grip{border-color:var(--btn-border-hover);color:var(--ink-strong)}
-.side{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow-y:auto}
+.side{position:sticky;top:10px;max-height:calc(calc(100 * var(--wi-vh, 1vh)) - 20px);overflow-y:auto}
 @media(max-width:1100px){.stage{grid-template-columns:1fr}.splitter{display:none}.side{position:static;max-height:none}}
 .boxctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-2px 0 8px}
 .stats{font-size:.84rem;line-height:1.75}
@@ -89,13 +97,6 @@ table.otab td.ch{font-family:var(--mono);color:var(--ink-strong);font-weight:700
 table.otab td.on{background:#f7e6e0;color:var(--accent);font-weight:700}
 .formula{background:#faf6ed;border:1px solid var(--panel-border);border-radius:5px;padding:6px 9px;margin:6px 0;
   font-size:.86rem;color:var(--ink-strong);line-height:1.6}
-pre.pcode{margin:0;font-family:var(--mono);font-size:.8rem;line-height:1.65;color:var(--ink-strong);
-  overflow-x:auto;text-align:left;padding:6px 0;background:#fbf8f0;border:1px solid var(--panel-border);border-radius:6px}
-pre.pcode .ln{display:block;padding:0 10px 0 calc(6px + 2.2em);text-indent:-2.2em;white-space:pre-wrap;border-left:3px solid transparent}
-pre.pcode .ln .no{display:inline-block;width:2.2em;text-indent:0;color:var(--dim);font-size:.9em;user-select:none}
-pre.pcode .ln.hot{background:#f6dfd8;border-left-color:var(--accent)}
-pre.pcode .kw{font-weight:700}
-pre.pcode .cm{color:var(--muted);font-style:italic}
 .watch{font-family:var(--mono);font-size:.82rem;margin-top:8px;color:var(--ink-strong);display:flex;gap:6px 14px;flex-wrap:wrap;min-height:20px}
 .watch span{white-space:nowrap}
 .watch .wk{color:var(--muted)}
@@ -135,18 +136,179 @@ table.itab tr.hot td{background:#f7e6e0}
 .pview .px{background:#f2c2b5;color:#cc2f22;font-weight:700}
 </style>
 
-<style>
-/* wild-inter.net: re-assert the site type stack over the page's own styles */
-h1, h2, h3, h4, h5, h6, .sim-title, .wi-caption {
-  font-family: var(--wi-font-head);
-  letter-spacing: .05em;
-}
-h1, h2, h3 { color: var(--wi-accent); }
-body { font-family: var(--wi-font-body); }
-</style>
+<script src="/assets/mathjax/wi-mathjax.js" data-output="chtml"></script>
+<script defer src="/assets/mathjax/v4/tex-chtml.js"></script>
 <script data-goatcounter="https://wild-inter-net.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<!-- the shared layer of the animation pages: last in <head>, after the page's own styles -->
+<link rel="stylesheet" href="/assets/animations/kit.css">
+<script src="/assets/animations/kit.js"></script>
 </head>
 <body>
+<div id="wi-frame">
+<template shadowrootmode="open">
+<link rel="stylesheet" href="/fonts/fontawesome/fontawesome-all.min.css">
+<link rel="stylesheet" href="/css/main.css">
+<style>
+  :host { display:block; }
+  :host([data-bare]) .wi-site { display:none; }
+  /* the site's header and footer exactly as on every other page of the site (the 800 px column, centered):
+     the logo and the menu stay where they are when a visitor comes from a unit page; only the stage is wide */
+  .wi-site-bottom { margin-top:36px; }
+</style>
+<div class="wi-site wi-site-top js"><header class="site-header">
+
+  <div class="wrapper"><a class="site-title" href="/">
+      <img class="site-mark" src="/assets/two-pivots.svg"
+           alt="" width="100" height="100" aria-hidden="true">
+      <span class="site-wordmark">
+        <span class="site-name">Sebastian Wild</span>
+        <span class="site-tagline">Algorithms Group &middot; Universität Marburg</span>
+      </span>
+    </a>
+
+    <nav class="site-nav" aria-label="Main">
+
+      <button type="button" class="menu-icon" id="menu-toggle"
+              aria-expanded="false" aria-controls="site-nav-menu">
+        <svg viewBox="0 0 18 15" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.031C17.335,0,18,0.665,18,1.484L18,1.484z"/>
+          <path fill="currentColor" d="M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0c0-0.82,0.665-1.484,1.484-1.484 h15.031C17.335,6.031,18,6.696,18,7.516L18,7.516z"/>
+          <path fill="currentColor" d="M18,13.516C18,14.335,17.335,15,16.516,15H1.484C0.665,15,0,14.335,0,13.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.031C17.335,12.031,18,12.696,18,13.516L18,13.516z"/>
+        </svg>
+        <span class="visually-hidden">Menu</span>
+      </button>
+
+      <div class="trigger" id="site-nav-menu">
+          <a class="page-link" href="/research/"
+             >Research</a>
+          <a class="page-link" href="/teaching/"
+             >Teaching</a>
+          <a class="page-link" href="/posts/"
+             >Blog</a>
+          <a class="page-link" href="/about/"
+             >About</a>
+      </div>
+
+    </nav>
+
+  </div>
+
+</header>
+
+<script>
+  /* Mobile menu. Without JS the CSS leaves the menu permanently expanded,
+     so navigation still works — see the `.js` guard in _sass/_layout.scss. */
+  (function () {
+    var btn = document.getElementById('menu-toggle');
+    if (!btn) return;
+    var nav = btn.parentNode;
+
+    function setOpen(open) {
+      nav.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    btn.addEventListener('click', function () {
+      setOpen(!nav.classList.contains('is-open'));
+    });
+
+    document.addEventListener('click', function (e) {
+      if (nav.classList.contains('is-open') && !nav.contains(e.target)) setOpen(false);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && nav.classList.contains('is-open')) {
+        setOpen(false);
+        btn.focus();
+      }
+    });
+  })();
+</script>
+</div>
+<slot></slot>
+<div class="wi-site wi-site-bottom"><footer class="site-footer">
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Sebastian Wild</h2>
+
+    <div class="footer-col-wrapper">
+
+      <div class="footer-col footer-col-1">
+        <p>Contact:</p>
+
+        <ul class="link-group">
+          <li><a href="mailto:%77%69%6C%64@%69%6E%66%6F%72%6D%61%74%69%6B.%75%6E%69-%6D%61%72%62%75%72%67.%64%65" title="Contact me">wild at informatik.uni-marburg.de</a></li>
+          <li><a href="mailto:%77%69%6C%64@%6C%69%76%65%72%70%6F%6F%6C.%61%63.%75%6B" title="Contact me">wild at liverpool.ac.uk</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x34EE39A78B149255">PGP</a></li>
+          <li><a href="mailto:%73%65%62%61%77%69%6C%64@%67%6D%61%69%6C.%63%6F%6D" title="Contact me">sebawild at gmail</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x38600ABC14973198">PGP</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://www.uni-marburg.de/de/fb12/arbeitsgruppen/algorith/team/sebastian-wild">Website at UMR</a></li>
+          <li><a href="https://www.liverpool.ac.uk/computer-science/staff/sebastian-wild">Website at UoL</a></li>
+          <li><a href="https://tcs.csc.liv.ac.uk">TCS @ Liverpool</a></li>
+        </ul>
+
+        <p class="footer-note">
+          Retired addresses (no longer read):
+          <span class="retired">wild at uwaterloo.ca</span>,
+          <span class="retired">wild at cs.uni-kl.de</span>.
+        </p>
+      </div>
+
+      <div class="footer-col footer-col-2">
+        <p>Elsewhere:</p>
+
+        <ul class="link-group">
+          <li><a href="https://github.com/sebawild" title="GitHub sebawild"><i class="fab fa-github" aria-hidden="true"></i> GitHub sebawild</a></li>
+          <li><a rel="me" href="https://mathstodon.xyz/@wild" title="Mastodon @wild@mathstodon.xyz"><i class="fab fa-mastodon" aria-hidden="true"></i> @wild@mathstodon.xyz</a></li>
+          <li><a href="https://bsky.app/profile/sebastianwild.bsky.social" title="Bluesky @sebastianwild.bsky.social"><span aria-hidden="true">🦋</span> @sebastianwild</a></li>
+          <li><a href="https://www.linkedin.com/in/sebastian-wild-liverpool/"><i class="fab fa-linkedin" aria-hidden="true"></i> LinkedIn profile</a></li>
+          <li><a href="https://www.youtube.com/c/SebastianWildLectures"><i class="fab fa-youtube" aria-hidden="true"></i> YouTube channel</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://orcid.org/0000-0002-6061-9177" title="ORCID: 0000-0002-6061-9177"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-orcid"/></svg>
+ 0000-0002-6061-9177</a></li>
+          <li><a href="https://scholar.google.de/citations?user=aMyZiK0AAAAJ"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-google-scholar"/></svg>
+ Google Scholar</a></li>
+          <li><a href="https://dblp.uni-trier.de/pers/hd/w/Wild:Sebastian"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-dblp"/></svg>
+ dblp</a></li>
+          <li><a href="https://www.semanticscholar.org/author/3124206"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-semantic-scholar"/></svg>
+ Semantic Scholar</a></li>
+          <li><a href="https://arxiv.org/a/wild_s_2"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-arxiv"/></svg>
+ arXiv</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col footer-col-3">
+        <p>Quick links:</p>
+        <ul class="link-group">
+          <li><a href="/publications/">my publications</a></li>
+          <li><a href="/cv.html">my CV</a></li>
+          <li><a href="/feed.xml">RSS feed</a></li>
+          <li><a href="https://disk.wild-inter.net/sharing/WwXHITc2j">my library</a></li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</footer>
+</div>
+</template>
+<div class="wi-frame-way hide-p">
+  <span class="wi-way"><a class="wi-way-unit" href="/teaching/ea/winter26-27/13-text-indexing" data-unit="/teaching/ea/winter26-27/13-text-indexing">← Unit 13: Text Indexing — Searching whole genomes</a><a class="wi-way-all" href="/teaching/">Teaching</a>
+  </span>
+  <span class="wi-size" title="Size of this page; it is remembered for this page only (unlike the zoom of the browser)">
+    <button type="button" data-wik-size="-" aria-label="Smaller">A−</button><button type="button" data-wik-size="0" data-wik-size-now aria-label="Default size">100 %</button><button type="button" data-wik-size="+" aria-label="Larger">A+</button>
+  </span>
+</div>
+<main class="wi-anim" id="content">
+
 <div class="container">
 
 <h1>Suffix Array Search with LCP</h1>
@@ -218,7 +380,7 @@ body { font-family: var(--wi-font-body); }
     <div class="box">
       <div class="box-title">Sorted suffixes <span class="aside">point at a row or an LCP value for details</span></div>
       <div class="boxctl">
-        <span class="lbl">Squeeze each suffix after the first |P|+1 characters</span>
+        <span class="lbl">Squeeze each suffix after the first \(|P|+1\) characters</span>
         <input type="range" id="squeeze" min="1" max="12" value="12" style="width:140px" oninput="setSqueeze(+this.value)">
         <span class="steplabel" id="squeezeLab" style="min-width:70px"></span>
       </div>
@@ -231,7 +393,7 @@ body { font-family: var(--wi-font-body); }
   <div class="side">
     <div class="box">
       <div class="box-title">Pseudocode — lcpBinarySearch</div>
-      <pre class="pcode" id="codeView"></pre>
+      <div class="pcode" id="codeView"></div>
       <div class="watch" id="watch"></div>
     </div>
     <div class="box">
@@ -254,13 +416,13 @@ anarchy                  patterns, one per line — the first one is loaded
 anna</pre>
     <p>Type <code>_</code> for a space (drawn as <code>␣</code>). The end-of-word character <code>$</code> is the smallest
       character and may not occur in a pattern; all others are ordered by their character code.</p>
-    <p><b>Notation</b>, as in the pseudocode: T = T[0..n] with T[n] = <code>$</code>, and T<sub>i</sub> = T[i..n] is the suffix
-      <b>starting</b> at i. The rows are ranks: row r shows T<sub>L[r]</sub>, the suffix of rank r. a, b and m are always
-      ranks. Row n+1 is virtual and larger than every suffix. LCP[r] = LCP(T<sub>L[r−1]</sub>, T<sub>L[r]</sub>), so
-      LCP(T<sub>L[a]</sub>, T<sub>L[m]</sub>) = min LCP[a+1..m] = LCP[RMQ<sub>LCP</sub>(a+1, m)], where RMQ<sub>LCP</sub>(x, y)
+    <p><b>Notation</b>, as in the pseudocode: \(T = T[0..n]\) with \(T[n] =\) <code>$</code>, and \(T_{i} = T[i..n]\) is the suffix
+      <b>starting</b> at i. The rows are ranks: row r shows \(T_{L[r]}\), the suffix of rank r. a, b and m are always
+      ranks. Row \(n+1\) is virtual and larger than every suffix. LCP\([r] = \mathrm{LCP}(T_{L[r-1]}, T_{L[r]})\), so
+      \(\mathrm{LCP}(T_{L[a]}, T_{L[m]}) =\) min LCP\([a+1..m] =\) LCP\([\mathrm{RMQ}_{\mathrm{LCP}}(a+1, m)]\), where \(\mathrm{RMQ}_{\mathrm{LCP}}(x, y)\)
       is the index of the (leftmost) minimum in LCP[x..y]: one range-minimum query, treated as a black box here.</p>
-    <p><b>Counting.</b> Every evaluation of <i>P[ℓ] = T[L[m]+ℓ]</i> is one character comparison; the decision after the
-      loop reuses the result of the last one. "Plain binary search" is the same search comparing P with T<sub>L[m]</sub>
+    <p><b>Counting.</b> Every evaluation of \(P[\ell] = T[L[m]+\ell]\) is one character comparison; the decision after the
+      loop reuses the result of the last one. "Plain binary search" is the same search comparing P with \(T_{L[m]}\)
       from position 0 every time — it visits the same midpoints, since it takes the same decisions.</p>
     <p><b>Mouse only.</b> The pattern buttons switch patterns; dragging across T searches for the selected substring;
       clicking a phase below the progress bar jumps to its start. The slider above the suffixes squeezes long suffixes;
@@ -293,8 +455,8 @@ function code(s){ return '<code>'+esc(dstr(s))+'</code>'; }
 function plural(k,w){ return k+' '+w+(k!==1?'s':''); }
 /* $ is the smallest character; in ASCII the space would otherwise come first */
 function chRank(c){ return c==='$' ? -1 : c.charCodeAt(0); }
-const TL=r=>'T<sub>L['+r+']</sub>';
-const LA='ℓ<sub>a</sub>', LB='ℓ<sub>b</sub>';
+const TL=r=>"\\(T_{L[" + WIKit.tex(r, 1) + "]}\\)";
+const LA="\\(\\ell_{a}\\)", LB="\\(\\ell_{b}\\)";
 
 /* ══════════════════════════════════════════════════════════════════════════
    1.  Suffix array, LCP array
@@ -350,30 +512,30 @@ function lcpBinarySearch(M,P,stats){
    3.  Pseudocode (as on the slide)
    ══════════════════════════════════════════════════════════════════════════ */
 const K_=w=>'<span class="kw">'+w+'</span>', C_=w=>'<span class="cm">'+w+'</span>';
-const LCPTXT=(x,y)=>'LCP(T<sub>L['+x+']</sub>, T<sub>L['+y+']</sub>)';
+const LCPTXT=(x,y)=>"\\(\\mathrm{LCP}(T_{L[" + WIKit.tex(x, 1) + "]}, T_{L[" + WIKit.tex(y, 1) + "]})\\)";
 const CODE=[
- ['proc', K_('procedure')+' lcpBinarySearch(P)'],
- ['c1',   '    '+C_('// returns smallest rank b with P ≤<sub>lex</sub> T<sub>L[b]</sub>')],
- ['initA','    a := 0;  ℓ<sub>a</sub> := 0          '+C_('// T<sub>L[0]</sub> = $ &lt;<sub>lex</sub> P')],
- ['initB','    b := n+1;  ℓ<sub>b</sub> := 0        '+C_('// virtual row, larger than all suffixes')],
- ['while','    '+K_('while')+' b − a &gt; 1'],
- ['mid',  '        m := ⌊(a+b)/2⌋'],
- ['case1','        '+K_('if')+' ℓ<sub>a</sub> = ℓ<sub>b</sub> '+K_('then')+' ℓ := ℓ<sub>a</sub>  '+C_('// Case 1')],
- ['elif', '        '+K_('else if')+' ℓ<sub>a</sub> &gt; ℓ<sub>b</sub> '+K_('then')],
- ['hA',   '            h := LCP[RMQ<sub>LCP</sub>(a+1, m)]  '+C_('// = '+LCPTXT('a','m'))],
- ['c2a',  '            '+K_('if')+' h &gt; ℓ<sub>a</sub> '+K_('then')+' a := m; '+K_('continue')+'  '+C_('// Case 2a')],
- ['c2b',  '            '+K_('if')+' h &lt; ℓ<sub>a</sub> '+K_('then')+' b := m; ℓ<sub>b</sub> := h; '+K_('continue')+'  '+C_('// Case 2b')],
- ['c2c',  '            ℓ := ℓ<sub>a</sub>  '+C_('// Case 2c')],
- ['else', '        '+K_('else')],
- ['hB',   '            h := LCP[RMQ<sub>LCP</sub>(m+1, b)]  '+C_('// = '+LCPTXT('m','b'))],
- ['c2a_', '            '+K_('if')+' h &gt; ℓ<sub>b</sub> '+K_('then')+' b := m; '+K_('continue')+'  '+C_('// Case 2a′')],
- ['c2b_', '            '+K_('if')+' h &lt; ℓ<sub>b</sub> '+K_('then')+' a := m; ℓ<sub>a</sub> := h; '+K_('continue')+'  '+C_('// Case 2b′')],
- ['c2c_', '            ℓ := ℓ<sub>b</sub>  '+C_('// Case 2c′')],
- ['cmpw', '        '+K_('while')+' ℓ &lt; |P| '+K_('and')+' P[ℓ] = T[L[m]+ℓ]'],
- ['inc',  '            ℓ := ℓ + 1'],
- ['dec',  '        '+K_('if')+' ℓ = |P| '+K_('or')+' P[ℓ] &lt; T[L[m]+ℓ] '+K_('then')+' b := m; ℓ<sub>b</sub> := ℓ'],
- ['dec2', '        '+K_('else')+' a := m; ℓ<sub>a</sub> := ℓ'],
- ['ret',  '    '+K_('return')+' b']
+ ['proc', '**procedure** lcpBinarySearch($P$)'],
+ ['c1',   '    // returns smallest rank $b$ with $P \\le_{\\text{lex}} T_{L[b]}$'],
+ ['initA','    $a \\mathrel{:=} 0$;  $\\ell_a \\mathrel{:=} 0$          // $T_{L[0]} = \\$ <_{\\text{lex}} P$'],
+ ['initB','    $b \\mathrel{:=} n+1$;  $\\ell_{b} \\mathrel{:=} 0$        // virtual row, larger than all suffixes'],
+ ['while','    **while** $b - a > 1$'],
+ ['mid',  '        $m \\mathrel{:=} \\lfloor(a+b)/2\\rfloor$'],
+ ['case1','        **if** $\\ell_{a} = \\ell_{b}$ **then** $\\ell \\mathrel{:=} \\ell_{a}$  // Case 1'],
+ ['elif', '        **else if** $\\ell_{a} > \\ell_{b}$ **then**'],
+ ['hA',   '            $h \\mathrel{:=} \\mathit{LCP}[\\mathit{RMQ}_{\\mathit{LCP}}(a+1, m)]$  // $= \\mathit{LCP}(T_{L[a]}, T_{L[m]})$'],
+ ['c2a',  '            **if** $h > \\ell_{a}$ **then** $a \\mathrel{:=} m$; **continue**  // Case 2a'],
+ ['c2b',  '            **if** $h < \\ell_{a}$ **then** $b \\mathrel{:=} m$; $\\ell_{b} \\mathrel{:=} h$; **continue**  // Case 2b'],
+ ['c2c',  '            $\\ell \\mathrel{:=} \\ell_{a}$  // Case 2c'],
+ ['else', '        **else**'],
+ ['hB',   '            $h \\mathrel{:=} \\mathit{LCP}[\\mathit{RMQ}_{\\mathit{LCP}}(m+1, b)]$  // $= \\mathit{LCP}(T_{L[m]}, T_{L[b]})$'],
+ ['c2a_', '            **if** $h > \\ell_{b}$ **then** $b \\mathrel{:=} m$; **continue**  // Case 2a′'],
+ ['c2b_', '            **if** $h < \\ell_{b}$ **then** $a \\mathrel{:=} m$; $\\ell_{a} \\mathrel{:=} h$; **continue**  // Case 2b′'],
+ ['c2c_', '            $\\ell \\mathrel{:=} \\ell_{b}$  // Case 2c′'],
+ ['cmpw', '        **while** $\\ell< |P|$ **and** $P[\\ell] = T[L[m]+\\ell]$'],
+ ['inc',  '            $\\ell \\mathrel{:=} \\ell+ 1$'],
+ ['dec',  '        **if** $\\ell= |P|$ **or** $P[\\ell] < T[L[m]+\\ell]$ **then** $b \\mathrel{:=} m$; $\\ell_{b} \\mathrel{:=} \\ell$'],
+ ['dec2', '        **else** $a \\mathrel{:=} m$; $\\ell_{a} \\mathrel{:=} \\ell$'],
+ ['ret',  '    **return** $b$']
 ];
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -393,97 +555,81 @@ function buildSteps(P){
   };
   const plainAt=m=>{ const k=lcpStr(P,M.suf(m)); return k>=np?np:k+1; };
   push({line:['proc'],ph:'init',plab:'start',vars:{},
-    msg:'Binary search for P = '+code(P)+' (|P| = '+np+') among the '+(n+1)+' sorted suffixes. Besides the boundaries a '+
-        'and b, the search keeps '+LA+' and '+LB+': how many characters of P the suffixes of rank a and b already match.'});
+    msg:"Binary search for \\(P =\\) " + code(P) + " \\((|P| = " + WIKit.tex(np, 1) + ")\\) among the " + ((n+1)) + " sorted suffixes. Besides the boundaries a and b, the search keeps " + LA + " and " + LB + ": how many characters of P the suffixes of rank a and b already match."});
   push({line:['initA'],ph:'init',vars:{a,[LA]:la},chg:['a',LA],
     msg:'a := 0: row 0 is the suffix '+code('$')+', which is smaller than every pattern. It shares no character with P: '+LA+' := 0.'});
   push({line:['initB'],ph:'init',vars:{a,[LA]:la,b,[LB]:lb},chg:['b',LB],
-    msg:'b := n+1 = '+(n+1)+': a virtual row below the last one, larger than every suffix; '+LB+' := 0. '+
-        'Invariant: '+TL('a')+' &lt;<sub>lex</sub> P ≤<sub>lex</sub> '+TL('b')+', so the answer is one of the rows a+1, …, b.'});
+    msg:"\\(b := n+1 = " + WIKit.tex(n+1, 1) + "\\): a virtual row below the last one, larger than every suffix; " + LB + " := 0. Invariant: " + TL('a') + " \\(\\lt_{\\mathrm{lex}} P \\le_{\\mathrm{lex}}\\) " + TL('b') + ", so the answer is one of the rows \\(a+1, \\ldots, b\\)."});
   let it=0;
   for(;;){
     const go=b-a>1;
     const ph=go?'it'+it:'ret';
     const first=S.length;
     push({line:['while'],ph,plab:go?'…':'result',vars:{a,[LA]:la,b,[LB]:lb},m:null,l:null,h:null,
-      msg: go ? 'b − a = '+(b-a)+' &gt; 1: the rows '+(a+1)+(b-1>a+1?'..'+(b-1):'')+' are still open.'
-              : 'b − a = 1: no row is left between a and b.'});
+      msg: go ? "\\(b - a = " + WIKit.tex(b-a, 1) + " \\gt 1\\): the rows " + ((a+1)) + ((b-1>a+1?'..'+(b-1):'')) + " are still open."
+              : "\\(b - a = 1\\): no row is left between a and b."});
     if(!go) break;
     m=Math.floor((a+b)/2); l=null; h=null;
     curIt={a,la,b,lb,m,cs:'',h:'',cmp:0,plain:plainAt(m),res:''};
     tot.plain+=curIt.plain;
     pRow=m;
     push({line:['mid'],ph,vars:{a,[LA]:la,b,[LB]:lb,m},chg:['m'],
-      msg:'m := ⌊('+a+'+'+b+')/2⌋ = '+m+'. P is placed right below row '+m+', to be compared with '+TL(m)+' = '+
-          code(clip(M.suf(m)))+'.'});
+      msg:"\\(m := \\lfloor(" + WIKit.tex(a, 1) + "+" + WIKit.tex(b, 1) + ")/2\\rfloor= " + WIKit.tex(m, 1) + "\\). P is placed right below row " + m + ", to be compared with " + TL(m) + " = " + (code(clip(M.suf(m)))) + "."});
     let lstart;
     const done=(cs,msg,upd)=>{ curIt.cs=cs; S[first].plab=csLabel(cs); push(Object.assign({ph,msg},upd)); hist.push(curIt); curIt=null; it++; };
     if(la===lb){
       lstart=la; l=la; curIt.cs='1'; S[first].plab=csLabel('1');
       push({line:['case1'],ph,vars:{a,[LA]:la,b,[LB]:lb,m,'ℓ':l},chg:['ℓ'],cmp:{k0:l,k1:l},
-        msg:'Case 1: '+LA+' = '+LB+' = '+la+'. Both boundary suffixes agree with P on the first '+plural(la,'character')+
-            ', and '+TL('m')+' lies between them — so it does too. Compare from position ℓ := '+la+'.'});
+        msg:"Case 1: " + LA + " = " + LB + " = " + la + ". Both boundary suffixes agree with P on the first " + plural(la,'character') + ", and " + TL('m') + " lies between them — so it does too. Compare from position \\(\\ell:= " + WIKit.tex(la, 1) + "\\)."});
     } else if(la>lb){
       const r=M.rmq(a+1,m); h=M.LCP[r]; tot.rmq++; curIt.h=h;
       push({line:['elif','hA'],ph,vars:{a,[LA]:la,b,[LB]:lb,m,h},chg:['h'],rmq:{lo:a+1,hi:m,r},
-        msg:LA+' = '+la+' &gt; '+LB+' = '+lb+': use the upper boundary. RMQ<sub>LCP</sub>('+(a+1)+', '+m+') = '+r+' is the position of the smallest value in LCP['+(a+1)+'..'+m+'], so h := LCP['+r+'] = '+h+
-            ' — one range-minimum query, no character comparison. Why this is '+LCPTXT('a','m')+': rows a..m are sorted, '+
-            'so two suffixes in them share exactly as much as the least-sharing pair of neighbors in between.'});
+        msg:"" + LA + " = " + la + " &gt; " + LB + " = " + lb + ": use the upper boundary. \\(\\mathrm{RMQ}_{\\mathrm{LCP}}(" + WIKit.tex(a+1, 1) + ", " + WIKit.tex(m, 1) + ") = " + WIKit.tex(r, 1) + "\\) is the position of the smallest value in LCP[" + ((a+1)) + ".." + m + "], so \\(h :=\\) LCP[" + r + "] = " + h + " — one range-minimum query, no character comparison. Why this is " + LCPTXT('a','m') + ": rows a..m are sorted, so two suffixes in them share exactly as much as the least-sharing pair of neighbors in between."});
       if(h>la){
         a=m;
         done('2a',
-          'Case 2a: h = '+h+' &gt; '+LA+' = '+la+'. '+TL('m')+' agrees with '+TL('a')+' beyond position '+la+', where '+TL('a')+
-          ' is smaller than P. So P &gt;<sub>lex</sub> '+TL('m')+' <b>without any comparison</b>: a := m. '+LA+' stays '+la+'.',
+          "Case 2a: \\(h = " + WIKit.tex(h, 1) + " \\gt " + WIKit.tex(LA, 1) + " = " + WIKit.tex(la, 1) + "\\). " + TL('m') + " agrees with " + TL('a') + " beyond position " + la + ", where " + TL('a') + " is smaller than P. So \\(P \\gt_{\\mathrm{lex}}\\) " + TL('m') + " <b>without any comparison</b>: a \\(:= m\\). " + LA + " stays " + la + ".",
           {line:['c2a'],vars:{a,[LA]:la,b,[LB]:lb,m,h},chg:['a'],rmq:{lo:curIt.a+1,hi:m,r}});
         continue;
       }
       if(h<la){
         b=m; lb=h;
         done('2b',
-          'Case 2b: h = '+h+' &lt; '+LA+' = '+la+'. At position '+h+', '+TL('m')+' is larger than '+TL('a')+' — and there '+
-          TL('a')+' still agrees with P. So P &lt;<sub>lex</sub> '+TL('m')+' <b>without any comparison</b>, and they share '+
-          'exactly h characters: b := m, '+LB+' := '+h+'.',
+          "Case 2b: \\(h = " + WIKit.tex(h, 1) + " \\lt " + WIKit.tex(LA, 1) + " = " + WIKit.tex(la, 1) + "\\). At position " + h + ", " + TL('m') + " is larger than " + TL('a') + " — and there " + TL('a') + " still agrees with P. So \\(P \\lt_{\\mathrm{lex}}\\) " + TL('m') + " <b>without any comparison</b>, and they share exactly h characters: \\(b := m, " + WIKit.tex(LB, 1) + " := " + WIKit.tex(h, 1) + "\\).",
           {line:['c2b'],vars:{a,[LA]:la,b,[LB]:lb,m,h},chg:['b',LB],rmq:{lo:curIt.a+1,hi:m,r}});
         continue;
       }
       lstart=la; l=la; curIt.cs='2c'; S[first].plab=csLabel('2c');
       push({line:['c2c'],ph,vars:{a,[LA]:la,b,[LB]:lb,m,h,'ℓ':l},chg:['ℓ'],cmp:{k0:l,k1:l},rmq:{lo:a+1,hi:m,r},
-        msg:'Case 2c: h = '+LA+' = '+la+'. '+TL('m')+' and P both agree with '+TL('a')+' on the first '+
-            plural(la,'character')+'; the next one is unknown. Compare from ℓ := '+la+'.'});
+        msg:"Case 2c: \\(h = " + WIKit.tex(LA, 1) + " = " + WIKit.tex(la, 1) + "\\). " + TL('m') + " and P both agree with " + TL('a') + " on the first " + plural(la,'character') + "; the next one is unknown. Compare from \\(\\ell:= " + WIKit.tex(la, 1) + "\\)."});
     } else {
       const r=M.rmq(m+1,b); h=M.LCP[r]; tot.rmq++; curIt.h=h;
       push({line:['else','hB'],ph,vars:{a,[LA]:la,b,[LB]:lb,m,h},chg:['h'],rmq:{lo:m+1,hi:b,r},
-        msg:LB+' = '+lb+' &gt; '+LA+' = '+la+': use the lower boundary. RMQ<sub>LCP</sub>('+(m+1)+', '+b+') = '+r+' is the position of the smallest value in LCP['+(m+1)+'..'+b+'], so h := LCP['+r+'] = '+h+
-            ' — one range-minimum query, no character comparison. Why this is '+LCPTXT('m','b')+': rows m..b are sorted, '+
-            'so two suffixes in them share exactly as much as the least-sharing pair of neighbors in between.'});
+        msg:"" + LB + " = " + lb + " &gt; " + LA + " = " + la + ": use the lower boundary. \\(\\mathrm{RMQ}_{\\mathrm{LCP}}(" + WIKit.tex(m+1, 1) + ", " + WIKit.tex(b, 1) + ") = " + WIKit.tex(r, 1) + "\\) is the position of the smallest value in LCP[" + ((m+1)) + ".." + b + "], so \\(h :=\\) LCP[" + r + "] = " + h + " — one range-minimum query, no character comparison. Why this is " + LCPTXT('m','b') + ": rows m..b are sorted, so two suffixes in them share exactly as much as the least-sharing pair of neighbors in between."});
       if(h>lb){
         b=m;
         done("2a'",
-          'Case 2a′: h = '+h+' &gt; '+LB+' = '+lb+'. '+TL('m')+' agrees with '+TL('b')+' beyond position '+lb+', where '+TL('b')+
-          ' is larger than P (or P has ended). So P ≤<sub>lex</sub> '+TL('m')+' <b>without any comparison</b>: b := m. '+LB+' stays '+lb+'.',
+          "Case 2a′: \\(h = " + WIKit.tex(h, 1) + " \\gt " + WIKit.tex(LB, 1) + " = " + WIKit.tex(lb, 1) + "\\). " + TL('m') + " agrees with " + TL('b') + " beyond position " + lb + ", where " + TL('b') + " is larger than P (or P has ended). So \\(P \\le_{\\mathrm{lex}}\\) " + TL('m') + " <b>without any comparison</b>: \\(b := m\\). " + LB + " stays " + lb + ".",
           {line:['c2a_'],vars:{a,[LA]:la,b,[LB]:lb,m,h},chg:['b'],rmq:{lo:m+1,hi:curIt.b,r}});
         continue;
       }
       if(h<lb){
         a=m; la=h;
         done("2b'",
-          'Case 2b′: h = '+h+' &lt; '+LB+' = '+lb+'. At position '+h+', '+TL('m')+' is smaller than '+TL('b')+' — and there '+
-          TL('b')+' still agrees with P. So P &gt;<sub>lex</sub> '+TL('m')+' <b>without any comparison</b>, and they share '+
-          'exactly h characters: a := m, '+LA+' := '+h+'.',
+          "Case 2\\(b'\\): \\(h = " + WIKit.tex(h, 1) + " \\lt " + WIKit.tex(LB, 1) + " = " + WIKit.tex(lb, 1) + "\\). At position " + h + ", " + TL('m') + " is smaller than " + TL('b') + " — and there " + TL('b') + " still agrees with P. So \\(P \\gt_{\\mathrm{lex}}\\) " + TL('m') + " <b>without any comparison</b>, and they share exactly h characters: a \\(:= m, " + WIKit.tex(LA, 1) + " := " + WIKit.tex(h, 1) + "\\).",
           {line:['c2b_'],vars:{a,[LA]:la,b,[LB]:lb,m,h},chg:['a',LA],rmq:{lo:m+1,hi:curIt.b,r}});
         continue;
       }
       lstart=lb; l=lb; curIt.cs="2c'"; S[first].plab=csLabel("2c'");
       push({line:['c2c_'],ph,vars:{a,[LA]:la,b,[LB]:lb,m,h,'ℓ':l},chg:['ℓ'],cmp:{k0:l,k1:l},rmq:{lo:m+1,hi:b,r},
-        msg:'Case 2c′: h = '+LB+' = '+lb+'. '+TL('m')+' and P both agree with '+TL('b')+' on the first '+
-            plural(lb,'character')+'; the next one is unknown. Compare from ℓ := '+lb+'.'});
+        msg:"Case 2\\(c'\\): \\(h = " + WIKit.tex(LB, 1) + " = " + WIKit.tex(lb, 1) + "\\). " + TL('m') + " and P both agree with " + TL('b') + " on the first " + plural(lb,'character') + "; the next one is unknown. Compare from \\(\\ell:= " + WIKit.tex(lb, 1) + "\\)."});
     }
     /* character comparisons */
     let mis=null;
     for(;;){
       if(l>=np){
         push({line:['cmpw'],ph,vars:{a,[LA]:la,b,[LB]:lb,m,'ℓ':l},cmp:{k0:lstart,k1:l,end:true},
-          msg:'ℓ = |P| = '+np+': P has ended — all of it matches, so P is a prefix of '+TL('m')+'. (No comparison needed for this test.)'});
+          msg:"\\(\\ell= |P| = " + WIKit.tex(np, 1) + "\\): P has ended — all of it matches, so P is a prefix of " + TL('m') + ". (No comparison needed for this test.)"});
         break;
       }
       const tc=T[L[m]+l];
@@ -491,11 +637,11 @@ function buildSteps(P){
       if(P[l]===tc){
         l++;
         push({line:['cmpw','inc'],ph,vars:{a,[LA]:la,b,[LB]:lb,m,'ℓ':l},chg:['ℓ'],cmp:{k0:lstart,k1:l,at:l-1},
-          msg:'P['+(l-1)+'] = '+code(tc)+' = T['+L[m]+'+'+(l-1)+']: equal, so ℓ := '+l+'.'});
+          msg:"\\(P[" + WIKit.tex(l-1, 1) + "] =\\) " + code(tc) + " \\(= T[" + WIKit.tex(L[m], 1) + "+" + WIKit.tex(l-1, 1) + "]\\): equal, so \\(\\ell:= " + WIKit.tex(l, 1) + "\\)."});
       } else {
         mis=l;
         push({line:['cmpw'],ph,vars:{a,[LA]:la,b,[LB]:lb,m,'ℓ':l},cmp:{k0:lstart,k1:l,at:l,mis:true},
-          msg:'P['+l+'] = '+code(P[l])+' ≠ '+code(tc)+' = T['+L[m]+'+'+l+']: the first difference. Stop.'});
+          msg:"\\(P[" + WIKit.tex(l, 1) + "] =\\) " + code(P[l]) + " ≠ " + code(tc) + " \\(= T[" + WIKit.tex(L[m], 1) + "+" + WIKit.tex(l, 1) + "]\\): the first difference. Stop."});
         break;
       }
     }
@@ -504,14 +650,12 @@ function buildSteps(P){
     if(less){
       b=m; lb=l; curIt.res='<';
       push({line:['dec'],ph,vars:{a,[LA]:la,b,[LB]:lb,m,'ℓ':l},chg:['b',LB],cmp:cmpInfo,
-        msg:(l===np ? 'ℓ = |P|: P is a prefix of '+TL('m')+', so P ≤<sub>lex</sub> '+TL('m')
-                    : 'P['+l+'] = '+code(P[l])+' &lt; '+code(T[L[m]+l])+', so P &lt;<sub>lex</sub> '+TL('m'))+
-            '. b := m = '+m+', and '+LB+' := ℓ = '+l+'.'});
+        msg:"" + ((l===np ? "\\(\\ell= |P|\\): P is a prefix of " + TL('m') + ", so \\(P \\le_{\\mathrm{lex}}\\) " + TL('m')
+                    : "\\(P[" + WIKit.tex(l, 1) + "] =\\) " + code(P[l]) + " &lt; " + code(T[L[m]+l]) + ", so \\(P \\lt_{\\mathrm{lex}}\\) " + TL('m'))) + ". \\(b := m = " + WIKit.tex(m, 1) + "\\), and \\(" + WIKit.tex(LB, 1) + " := \\ell= " + WIKit.tex(l, 1) + "\\)."});
     } else {
       a=m; la=l; curIt.res='>';
       push({line:['dec2'],ph,vars:{a,[LA]:la,b,[LB]:lb,m,'ℓ':l},chg:['a',LA],cmp:cmpInfo,
-        msg:'P['+l+'] = '+code(P[l])+' &gt; '+code(T[L[m]+l])+', so P &gt;<sub>lex</sub> '+TL('m')+'. a := m = '+m+
-            ', and '+LA+' := ℓ = '+l+'.'});
+        msg:"\\(P[" + WIKit.tex(l, 1) + "] =\\) " + code(P[l]) + " &gt; " + code(T[L[m]+l]) + ", so \\(P \\gt_{\\mathrm{lex}}\\) " + TL('m') + ". a \\(:= m = " + WIKit.tex(m, 1) + "\\), and \\(" + WIKit.tex(LA, 1) + " := \\ell= " + WIKit.tex(l, 1) + "\\)."});
     }
     hist.push(curIt); curIt=null; it++;
   }
@@ -519,10 +663,8 @@ function buildSteps(P){
   const found=lb===np && b<=n;
   S.push(Object.assign({},S[S.length-1],{line:['ret'],ph:'ret',pRow:b-1,m:null,final:true,found,
     vars:{b,[LB]:lb},chg:['b'],
-    msg:'return b = '+b+'. '+(b<=n?TL(b)+' = '+code(clip(M.suf(b)))+' is the first suffix ≥ P, ':'P is larger than every suffix, ')+
-        (found ? 'and '+LB+' = |P|: <b>P occurs</b>, at position L['+b+'] = '+L[b]+' (and in every following row that also starts with P).'
-               : 'and '+LB+' = '+lb+' &lt; |P|: P does <b>not</b> occur — it would sit between rows '+a+' and '+b+'.')+
-        ' Character comparisons: <b>'+tot.cmp+'</b>; plain binary search with the same midpoints: '+tot.plain+'.'}));
+    msg:"return \\(b = " + WIKit.tex(b, 1) + "\\). " + ((b<=n?"" + TL(b) + " = " + (code(clip(M.suf(b)))) + " is the first suffix \\(\\ge P\\), ":'P is larger than every suffix, ')) + ((found ? "and \\(" + WIKit.tex(LB, 1) + " = |P|\\): <b>P occurs</b>, at position \\(L[" + WIKit.tex(b, 1) + "] = " + WIKit.tex(L[b], 1) + "\\) (and in every following row that also starts with P)."
+               : "and \\(" + WIKit.tex(LB, 1) + " = " + WIKit.tex(lb, 1) + " \\lt|P|\\): P does <b>not</b> occur — it would sit between rows " + a + " and " + b + ".")) + " Character comparisons: <b>" + tot.cmp + "</b>; plain binary search with the same midpoints: " + tot.plain + "."}));
   return S;
 }
 function csLabel(c){ return c==='1'?'Case 1':'Case '+c.replace("'",'′'); }
@@ -565,7 +707,7 @@ function autoSqueeze(){
    ══════════════════════════════════════════════════════════════════════════ */
 let layers=null, rowG=[];
 function setupMatrix(){
-  const svg=document.getElementById('mSvg'); svg.innerHTML='';
+  const svg=document.getElementById('mSvg'); WIKit.html(svg, '');
   GM=geom();
   svg.setAttribute('viewBox','0 0 '+GM.W+' '+GM.H); svg.setAttribute('width',GM.W); svg.setAttribute('height',GM.H);
   layers={back:el('g',{'pointer-events':'none'}),stat:el('g',{}),front:el('g',{'pointer-events':'none'}),hov:el('g',{'pointer-events':'none'})};
@@ -587,7 +729,7 @@ function charRuns(G,xs,y,str,styleOf,fs){
   flush(); G.appendChild(t);
 }
 function paintStatic(st){
-  const g=GM, N=g.N, G=layers.stat; G.innerHTML=''; rowG=[];
+  const g=GM, N=g.N, G=layers.stat; WIKit.html(G, ''); rowG=[];
   const P=st.P, np=P.length;
   /* headers */
   G.appendChild(txt(g.xR,HDR-12,'r',{'font-size':11,fill:'var(--muted)'}));
@@ -665,7 +807,7 @@ function targetOf(st){
   return {pA:st.a,pB:st.b,pM:st.m!==null?st.m:(live?live.pM:0),mA:st.m!==null?1:0,pP:st.pRow};
 }
 function paintDynamic(st,v){
-  const g=GM, B=layers.back, F=layers.front; B.innerHTML=''; F.innerHTML='';
+  const g=GM, B=layers.back, F=layers.front; WIKit.html(B, ''); WIKit.html(F, '');
   const p=v.pP;
   rowG.forEach((R,r)=>R.setAttribute('transform','translate(0,'+rowTop(r,p).toFixed(2)+')'));
   const yOf=r=>rowTop(r,p);
@@ -728,7 +870,7 @@ function paintDynamic(st,v){
    ══════════════════════════════════════════════════════════════════════════ */
 let TG=null, dragSel=null;
 function paintText(st){
-  const svg=document.getElementById('tSvg'); svg.innerHTML='';
+  const svg=document.getElementById('tSvg'); WIKit.html(svg, '');
   const N=M.N, x0=22, W=x0+N*TW+16, H=58;
   const X=i=>x0+i*TW;
   svg.setAttribute('viewBox','0 0 '+W+' '+H); svg.setAttribute('width',W); svg.setAttribute('height',H);
@@ -761,17 +903,18 @@ function paintText(st){
 }
 function paintCode(st){
   const hot=new Set(st.line||[]);
-  document.getElementById('codeView').innerHTML=CODE.map((l,i)=>'<span class="ln'+(hot.has(l[0])?' hot':'')+
-    '"><span class="no">'+(i+1)+'</span>'+l[1]+'</span>').join('');
+  /* the kit sets the code once (README, "Code panels"); a step only moves the highlight */
+  const cv=document.getElementById('codeView');
+  if(!cv.firstChild) WIKit.code(cv,CODE.map(l=>l[1]),{kw:[]});
+  [...cv.children].forEach((e,i)=>e.classList.toggle('cur',hot.has(CODE[i][0])));
   const v=st.vars||{};
-  document.getElementById('watch').innerHTML=Object.keys(v).map(k=>'<span><span class="wk">'+k+' =</span> <span class="'+
-    ((st.chg||[]).includes(k)?'chg':'')+'">'+esc(v[k])+'</span></span>').join('');
+  WIKit.html(document.getElementById('watch'), Object.keys(v).map(k=>'<span><span class="wk">'+k+' =</span> <span class="'+
+    ((st.chg||[]).includes(k)?'chg':'')+'">'+esc(v[k])+'</span></span>').join(''));
 }
 function paintIter(st){
   const H=st.hist||[];
-  if(!H.length){ document.getElementById('iterView').innerHTML='<div class="note stats">No iteration yet.</div>'; return; }
-  let h='<table class="itab"><tr><th>m</th><th>a</th><th>ℓ<sub>a</sub></th><th>b</th><th>ℓ<sub>b</sub></th><th>case</th><th>h</th>'+
-        '<th title="character comparisons">cmp</th><th title="plain binary search, same midpoint">plain</th><th>P vs T<sub>L[m]</sub></th></tr>';
+  if(!H.length){ WIKit.html(document.getElementById('iterView'), '<div class="note stats">No iteration yet.</div>'); return; }
+  let h="<table class=\"itab\"><tr><th>m</th><th>a</th><th>\\(\\ell_{a}\\)</th><th>b</th><th>\\(\\ell_{b}\\)</th><th>case</th><th>h</th><th title=\"character comparisons\">cmp</th><th title=\"plain binary search, same midpoint\">plain</th><th>P vs \\(T_{L[m]}\\)</th></tr>";
   H.forEach((r,i)=>{
     const cur=i===H.length-1 && st.act;
     const res=r.res==='<'?'&lt;':r.res==='>'?'&gt;':'';
@@ -781,31 +924,25 @@ function paintIter(st){
        '</td><td>'+r.h+'</td><td>'+(cs===''?'':r.cmp)+'</td><td class="dim">'+r.plain+'</td><td>'+
        (quick?((r.cs==='2a'||r.cs==="2b'")?'&gt;':'&lt;')+' <span class="dim">free</span>':res)+'</td></tr>';
   });
-  h+='</table><div class="note stats">a, ℓ<sub>a</sub>, b, ℓ<sub>b</sub>: values at the start of the iteration.</div>';
-  document.getElementById('iterView').innerHTML=h;
+  h+="</table><div class=\"note stats\">a, \\(\\ell_{a}, b, \\ell_{b}\\): values at the start of the iteration.</div>";
+  WIKit.html(document.getElementById('iterView'), h);
 }
 function paintNumbers(st){
   const P=st.P, t=st.tot;
-  let h='<div><span class="k">P =</span> <span class="pview">'+[...P].map((c,k)=>{
+  let h="<div><span class=\"k\">\\(P =\\)</span> <span class=\"pview\">" + ([...P].map((c,k)=>{
     const cmp=st.cmp; let cl='';
     if(cmp && st.m!==null){ if(k<cmp.k0) cl='pk'; else if(k<cmp.k1) cl='pe'; else if(cmp.mis&&k===cmp.k1) cl='px'; }
-    return '<span class="'+cl+'">'+esc(disp(c))+'</span>'; }).join('')+'</span> <span class="k">|P| = '+P.length+'</span></div>';
+    return '<span class="'+cl+'">'+esc(disp(c))+'</span>'; }).join('')) + "</span> <span class=\"k\">\\(|P| = " + WIKit.tex(P.length, 1) + "\\)</span></div>";
   h+='<hr><span class="k">character comparisons:</span> <span class="v">'+t.cmp+'</span>'+
      '<br><span class="k">plain binary search, same midpoints:</span> <span class="v">'+t.plain+'</span>'+
      '<br><span class="k">range-minimum queries:</span> <span class="v">'+t.rmq+'</span>';
-  h+='<hr><span class="k">n =</span> <span class="v">'+M.n+'</span> <span class="note">(rows 0..n, plus the virtual row n+1)</span>';
-  h+='<br><span class="note">Every comparison that finds two equal characters increases max{ℓ<sub>a</sub>, ℓ<sub>b</sub>} — '+
-     'so there are at most |P| of them in total, plus at most one unequal comparison per iteration.</span>';
-  document.getElementById('numbers').innerHTML=h;
+  h+="<hr><span class=\"k\">\\(n =\\)</span> <span class=\"v\">" + M.n + "</span> <span class=\"note\">(rows 0..n, plus the virtual row \\(n+1\\))</span>";
+  h+="<br><span class=\"note\">Every comparison that finds two equal characters increases \\(\\max\\{\\ell_{a}, \\ell_{b}\\}\\) — so there are at most |P| of them in total, plus at most one unequal comparison per iteration.</span>";
+  WIKit.html(document.getElementById('numbers'), h);
 }
 function paintLegend(){
   const sw=inner=>'<svg width="30" height="16">'+inner+'</svg>';
-  document.getElementById('legend').innerHTML=
-    '<span>'+sw('<rect x="3" y="2" width="24" height="12" rx="3" fill="#f3d9d0"/>')+' rows a..b: the answer is one of a+1, …, b</span>'+
-    '<span>'+sw('<rect x="3" y="11" width="24" height="2.5" fill="#cc2f22"/>')+' the ℓ<sub>a</sub> / ℓ<sub>b</sub> characters that match P</span>'+
-    '<span>'+sw('<rect x="3" y="2" width="11" height="12" fill="'+COL.known+'"/><rect x="15" y="2" width="11" height="12" fill="'+COL.eq+'"/>')+
-      ' known equal, skipped · compared equal</span>'+
-    '<span>'+sw('<rect x="9" y="2" width="12" height="12" fill="'+COL.mis+'"/>')+' first difference</span>';
+  WIKit.html(document.getElementById('legend'), "<span>" + sw('<rect x="3" y="2" width="24" height="12" rx="3" fill="#f3d9d0"/>') + " rows a..b: the answer is one of \\(a+1, \\ldots, b\\)</span><span>" + sw('<rect x="3" y="11" width="24" height="2.5" fill="#cc2f22"/>') + " the \\(\\ell_{a} / \\ell_{b}\\) characters that match P</span><span>" + sw('<rect x="3" y="2" width="11" height="12" fill="'+COL.known+'"/><rect x="15" y="2" width="11" height="12" fill="'+COL.eq+'"/>') + " known equal, skipped · compared equal</span><span>" + sw('<rect x="9" y="2" width="12" height="12" fill="'+COL.mis+'"/>') + " first difference</span>");
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -813,7 +950,7 @@ function paintLegend(){
    ══════════════════════════════════════════════════════════════════════════ */
 let hover=null;
 function tipShow(html,ev){
-  const t=document.getElementById('tip'); t.innerHTML=html; t.style.display='block';
+  const t=document.getElementById('tip'); WIKit.html(t, html); t.style.display='block';
   const x=Math.min(window.innerWidth-360,ev.clientX+14), y=ev.clientY+16;
   t.style.left=x+'px'; t.style.top=(y+t.offsetHeight>window.innerHeight?ev.clientY-t.offsetHeight-10:y)+'px';
 }
@@ -821,20 +958,19 @@ function tipHide(){ document.getElementById('tip').style.display='none'; }
 function hoverInfo(h){
   const [k,vs]=h.split(':'), v=+vs;
   if(k==='row'){
-    if(v===M.N) return 'Row n+1 = '+M.N+' does not exist; it stands for a suffix larger than every other.';
-    return 'Row '+v+': '+TL(v)+' = T<sub>'+M.L[v]+'</sub> = T['+M.L[v]+'..n] = '+code(clip(M.suf(v)))+
-      '<br>LCP with P: '+lcpStr(steps[cur].P,M.suf(v));
+    if(v===M.N) return "Row \\(n+1 = " + WIKit.tex(M.N, 1) + "\\) does not exist; it stands for a suffix larger than every other.";
+    return "Row " + v + ": " + TL(v) + " \\(= T_{" + WIKit.tex(M.L[v], 1) + "} = T[" + WIKit.tex(M.L[v], 1) + "..n] =\\) " + (code(clip(M.suf(v)))) + "<br>LCP with P: " + (lcpStr(steps[cur].P,M.suf(v)));
   }
   if(k==='lcp'){
     if(v===0) return 'LCP[0] is undefined: row 0 has no predecessor.';
     return 'LCP['+v+'] = '+LCPTXT(v-1,v)+' = '+M.LCP[v]+'<br>'+code(clip(M.suf(v-1)))+'<br>'+code(clip(M.suf(v)));
   }
-  if(k==='t') return 'T['+v+'] = '+code(M.T[v])+'. The suffix T<sub>'+v+'</sub> has rank R['+v+'] = <b>'+M.R[v]+'</b>.';
+  if(k==='t') return "\\(T[" + WIKit.tex(v, 1) + "] =\\) " + code(M.T[v]) + ". The suffix \\(T_{" + WIKit.tex(v, 1) + "}\\) has \\(\\operatorname{rank} R[" + WIKit.tex(v, 1) + "] =\\) <b>" + (M.R[v]) + "</b>.";
   return '';
 }
 function paintHover(){
-  const H=layers.hov; H.innerHTML='';
-  const th=document.getElementById('tHover'); if(th) th.innerHTML='';
+  const H=layers.hov; WIKit.html(H, '');
+  const th=document.getElementById('tHover'); if(th) WIKit.html(th, '');
   if(!hover||!M) return;
   const [k,vs]=hover.split(':'), v=+vs, g=GM, p=live?live.pP:steps[cur].pRow;
   const box=r=>H.appendChild(el('rect',{x:g.x0-8,y:rowTop(r,p),width:g.xLCP+16-(g.x0-8),height:RH,rx:4,fill:'rgba(47,95,138,.10)',stroke:'var(--ccol)'}));
@@ -881,7 +1017,7 @@ let M=null, steps=[], cur=0, patterns=[], P='';
 let animHandle=null, speedFactor=1;
 function render(animate){
   const st=steps[cur];
-  document.getElementById('statusText').innerHTML=st.msg;
+  WIKit.html(document.getElementById('statusText'), st.msg);
   document.getElementById('stepLabel').textContent='step '+(cur+1)+' / '+steps.length;
   document.getElementById('stepSlider').value=cur;
   document.getElementById('btnPrev').disabled=document.getElementById('btnFirst').disabled=(cur===0);
@@ -904,7 +1040,7 @@ function render(animate){
 }
 function phaseList(){ const out=[]; steps.forEach((s,i)=>{ if(!out.length||out[out.length-1].ph!==s.ph) out.push({ph:s.ph,lab:s.plab||s.ph,i}); }); return out; }
 function buildPhases(){
-  const ps=phaseList(), bar=document.getElementById('phaseBar'); bar.innerHTML='';
+  const ps=phaseList(), bar=document.getElementById('phaseBar'); WIKit.html(bar, '');
   ps.forEach((p,k)=>{ const end=k+1<ps.length?ps[k+1].i:steps.length;
     const seg=document.createElement('span'); seg.className='pseg'; seg.style.flexGrow=String(end-p.i);
     seg.textContent=p.lab; seg.title=p.lab+' (step '+(p.i+1)+')'; seg.onclick=()=>{ stopPlay(); goto(p.i,false); }; bar.appendChild(seg); });
@@ -922,7 +1058,7 @@ function startPlay(){ if(cur>=steps.length-1) goto(0,false); document.getElement
 function stopPlay(){ if(playTimer){ clearTimeout(playTimer); playTimer=null; } document.getElementById('btnPlay').textContent='▶ Play'; }
 function setSpeed(v){ speedFactor=Math.pow(1.35,v-6); document.getElementById('speedLabel').textContent=(Math.round(speedFactor*10)/10).toFixed(1)+'×'; }
 function paintChips(){
-  const box=document.getElementById('patChips'); box.innerHTML='';
+  const box=document.getElementById('patChips'); WIKit.html(box, '');
   for(const p of patterns){ const b=document.createElement('button'); b.className='chip'+(p===P?' on':''); b.textContent=dstr(p);
     b.onclick=()=>setPattern(p); box.appendChild(b); }
 }
@@ -952,7 +1088,7 @@ function loadFromInput(){
     const sp=parseSpec(document.getElementById('specInput').value);
     M=buildModel(sp.T);
     patterns=sp.pats.length?sp.pats.slice():[M.T.slice(0,Math.min(2,M.n))];
-    document.getElementById('sizeInfo').textContent='n+1 = '+M.N+' suffixes';
+    WIKit.html(document.getElementById('sizeInfo'), "\\(n+1 = " + WIKit.tex(M.N, 1) + "\\) suffixes");
     autoSqueeze();
     setPattern(patterns[0]);
   }catch(e){ err.textContent=e.message; console.error(e); }
@@ -980,12 +1116,12 @@ function runTests(){
       /* P ≤lex s, where a proper prefix is smaller */
       let k=0; while(k<P.length&&k<s.length&&P[k]===s[k]) k++;
       if(k===P.length || chRank(P[k])<chRank(s[k])) return r; } return X.N; };
-  head('1 — The lecture example T = hannahbansbananasman$');
+  head("1 — The lecture example \\(T =\\) hannahbansbananasman$");
   { const X=buildModel('hannahbansbananasman$');
     ok('suffix array as on the slide',X.L.join(' ')==='20 4 18 11 13 1 7 15 10 6 0 5 17 19 3 12 14 2 8 9 16',X.L.join(' '));
     const st={cmp:0,eq:0,iters:0,cases:[]}; const b=lcpBinarySearch(X,'anarchy',st);
-    ok('anarchy → b = 4',b===4,b);
-    ok("cases 1, 1, 2c′, 1, 2c",st.cases.join()==="1,1,2c',1,2c",st.cases.join());
+    ok("anarchy \\(\\to b = 4\\)",b===4,b);
+    ok("cases \\(1, 1, 2c', 1, 2c\\)",st.cases.join()==="1,1,2c',1,2c",st.cases.join());
     ok('8 character comparisons',st.cmp===8,st.cmp);
     const keep=M; M=X; const S=buildSteps('anarchy'); M=keep;
     ok('plain binary search with the same midpoints: 15',S[S.length-1].tot.plain===15,S[S.length-1].tot.plain);
@@ -1005,7 +1141,7 @@ function runTests(){
       if(got!==want) bad=JSON.stringify([T,Pp,got,want]);
       if(st.eq>Pp.length || st.cmp>Pp.length+st.iters) eqBad=JSON.stringify([T,Pp,st]);
     }
-    ok('smallest b with P ≤lex T_{L[b]}, 1500 random cases',bad==='',bad);
+    ok("smallest b with \\(P \\le\\)lex \\(T_{L[b]}, 1500\\) random cases",bad==='',bad);
     ok('at most |P| equal comparisons, at most one unequal per iteration',eqBad==='',eqBad);
   }
   head('3 — The step sequence replays the procedure and keeps the invariant');
@@ -1018,17 +1154,17 @@ function runTests(){
         const last=S[S.length-1];
         if(last.b!==lcpBinarySearch(M,Pp)) bad='result '+Pp;
         for(const s of S){
-          if(s.a<M.N && lcpStr(Pp,M.suf(s.a))!==s.la) bad='ℓa '+Pp+' step '+s.line;
-          if(s.b<M.N && lcpStr(Pp,M.suf(s.b))!==s.lb) bad='ℓb '+Pp+' step '+s.line;
-          if(s.b===M.N && s.lb!==0) bad='virtual ℓb';
+          if(s.a<M.N && lcpStr(Pp,M.suf(s.a))!==s.la) bad="\\(\\ell\\)a " + Pp + " step " + s.line;
+          if(s.b<M.N && lcpStr(Pp,M.suf(s.b))!==s.lb) bad="\\(\\ell b " + WIKit.tex(Pp, 1) + "\\) step " + s.line;
+          if(s.b===M.N && s.lb!==0) bad="virtual \\(\\ell b\\)";
         }
       }
     }
     [M,P]=keep;
-    ok('all presets, all patterns: ℓa = LCP(T_{L[a]}, P), ℓb = LCP(T_{L[b]}, P) in every step',bad==='',bad);
+    ok("all presets, all patterns: \\(\\ell a = \\mathrm{LCP}\\)(\\(T\\_\\){L[a]}, P), \\(\\ell b = \\mathrm{LCP}(T_{L[b]}, P)\\) in every step",bad==='',bad);
   }
   out.push('\n'+pass+' passed, '+fail+' failed');
-  document.getElementById('test-out').innerHTML=out.join('\n');
+  WIKit.html(document.getElementById('test-out'), out.join('\n'));
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -1048,6 +1184,42 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='ArrowLeft'){ e.preventDefault(); stepBy(-1); }
   else if(e.key===' '){ e.preventDefault(); togglePlay(); }
 });
+</script>
+
+<!-- animation kit, settings of this page (_tools/README-animation-kit.md) -->
+<script>
+window.WI_KIT_CONFIG = {
+  "hide": [".card:has(#inputErr)", "details.panel"],
+  "bar": {"scrub": "#stepSlider", "bar": "#phaseBar"},
+  "url": {"fields": [{"k": "preset", "sel": "#presetSel"}, {"k": "squeeze", "sel": "#squeeze", "apply": false}]},
+  "steady": {"prerun": true}
+};
+</script>
+
+
+</main>
+</div>
+<script>
+/* the frame: shadow tree where the browser did not build it; the site's mobile menu; the way back */
+(function () {
+  var h = document.getElementById('wi-frame'), t = h && h.querySelector('template[shadowrootmode]');
+  if (t && !h.shadowRoot) { try { h.attachShadow({ mode: 'open' }).appendChild(t.content); t.remove(); } catch (e) {} }
+  var r = h && h.shadowRoot, btn = r && r.getElementById('menu-toggle');
+  if (btn) {
+    var nav = btn.parentNode, setOpen = function (open) { nav.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+    btn.addEventListener('click', function (e) { e.stopPropagation(); setOpen(!nav.classList.contains('is-open')); });
+    document.addEventListener('click', function () { if (nav.classList.contains('is-open')) setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+  }
+  /* several units use this page: show the one the visitor came from */
+  var us = document.querySelectorAll('.wi-way-unit'), from = '';
+  try { from = new URL(document.referrer).pathname.replace(/(index)?(\.html)?$/, ''); } catch (e) {}
+  if (us.length > 1) {
+    var hit = null; us.forEach(function (a) { if (from && a.getAttribute('data-unit').replace(/(\.html)?$/, '') === from) hit = a; });
+    us.forEach(function (a) { if (hit ? a !== hit : true) a.classList.add('wi-way-more'); });
+    if (!hit) document.querySelector('.wi-way').classList.add('wi-way-list');
+  }
+})();
 </script>
 </body>
 </html>

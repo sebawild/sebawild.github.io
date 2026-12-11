@@ -1,15 +1,23 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en" data-wi-frame="site">
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop Invariant — arrayMax</title>
+<link rel="canonical" href="https://www.wild-inter.net/teaching/animations/loop-invariant-proof">
 <link rel="stylesheet" href="/fonts/pagella/stylesheet.css">
 <link rel="stylesheet" href="/fonts/epigrafica/stylesheet.css">
 <link rel="stylesheet" href="/css/animations.css">
+<link rel="stylesheet" href="/assets/animations/frame.css">
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Loop Invariant — arrayMax</title>
+<script>
+  /* MathJax (see /assets/mathjax/wi-mathjax.js); no speech/braille enrichment: it makes typesetting much slower */
+  window.MathJax = {
+    options: { enableEnrichment: false, enableSpeech: false, enableBraille: false, enableExplorer: false,
+               menuOptions: { settings: { enrich: false, speech: false, braille: false } } }
+  };
+</script>
 <style>
-body{background-color:#f5ebd9;color:#6b675c;font-family:var(--wi-font-body)"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;margin:0;padding:20px}
+main.wi-anim{background-color:#f5ebd9;color:#6b675c;font-family:var(--wi-font-body);display:flex;flex-direction:column;align-items:center;min-height:calc(100 * var(--wi-vh, 1vh));margin:0;padding:20px}
 h1{font-size:1.5rem;font-weight:500;margin-bottom:18px;letter-spacing:.5px;color:#46433a;text-transform:uppercase;text-align:center}
 .container{width:100%;max-width:1400px;display:flex;flex-direction:column;align-items:center}
 .card{background-color:#faf6ed;border:1px solid #d4c5b4;border-radius:8px;padding:14px 18px;margin-bottom:14px;width:100%;box-shadow:0 2px 8px rgba(0,0,0,.04);box-sizing:border-box}
@@ -29,20 +37,17 @@ button:focus-visible,input:focus-visible{outline:2px solid #cc2f22;outline-offse
 .split>.right{flex:1;min-width:340px}
 .code-section{border:1px solid #d4c5b4;border-radius:6px;overflow:hidden;background:#fbf8f0}
 .code-head{font-size:.75rem;font-weight:600;color:#8b8779;padding:5px 10px;background:#f0e7d0;border-bottom:1px solid #d4c5b4;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-pre.code{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.7;color:#46433a;overflow-x:auto}
-pre.code .ln{display:block;padding:0 10px;white-space:pre;border-left:3px solid transparent}
-pre.code .ln.hot{background:#f6dfd8;border-left-color:#cc2f22}
-pre.code .no{display:inline-block;width:1.4em;color:#b9a793}
 .k{color:#9b2c6f;font-weight:600}
 .f{color:#895a1c}
 .c{color:#a89880;font-style:italic}
 .pt{color:#1f6a70;font-weight:700}
+.wi-code > .l.pt .cm{color:#1f6a70;font-weight:700;font-style:normal}
 .canvas-wrap{background-color:#faf6ed;border:1px solid #d4c5b4;border-radius:8px;overflow:hidden;width:100%;box-shadow:0 2px 8px rgba(0,0,0,.04)}
 svg.stage{display:block;width:100%}
 .log{background-color:#faf6ed;border:1px solid #d4c5b4;border-radius:8px;padding:11px 18px;font-size:.85rem;color:#46433a;width:100%;margin-top:12px;box-sizing:border-box}
 .log b{color:#46433a}
 .inv{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.85rem;line-height:1.9;color:#46433a}
-.inv .head{font-family:var(--wi-font-body)"Segoe UI",sans-serif;font-size:.75rem;font-weight:600;color:#8b8779;text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px}
+.inv .head{font-family:var(--wi-font-body);font-size:.75rem;font-weight:600;color:#8b8779;text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px}
 .ok{color:#2f6b3a;font-weight:700}
 .no2{color:#cc2f22;font-weight:700}
 .dim{color:#a89880}
@@ -55,23 +60,185 @@ ol.obl li.on{color:#cc2f22;font-weight:600}
 .hint{font-size:.75rem;color:#9c866d;margin-top:6px;text-align:center}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<style>
-/* wild-inter.net: re-assert the site type stack over the page's own styles */
-h1, h2, h3, h4, h5, h6, .sim-title, .wi-caption {
-  font-family: var(--wi-font-head);
-  letter-spacing: .05em;
-}
-h1, h2, h3 { color: var(--wi-accent); }
-body { font-family: var(--wi-font-body); }
-</style>
+
+<script src="/assets/mathjax/wi-mathjax.js" data-output="chtml"></script>
+<script defer src="/assets/mathjax/v4/tex-chtml.js"></script>
 <script data-goatcounter="https://wild-inter-net.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<!-- the shared layer of the animation pages: last in <head>, after the page's own styles -->
+<link rel="stylesheet" href="/assets/animations/kit.css">
+<script src="/assets/animations/kit.js"></script>
 </head>
 <body>
+<div id="wi-frame">
+<template shadowrootmode="open">
+<link rel="stylesheet" href="/fonts/fontawesome/fontawesome-all.min.css">
+<link rel="stylesheet" href="/css/main.css">
+<style>
+  :host { display:block; }
+  :host([data-bare]) .wi-site { display:none; }
+  /* the site's header and footer exactly as on every other page of the site (the 800 px column, centered):
+     the logo and the menu stay where they are when a visitor comes from a unit page; only the stage is wide */
+  .wi-site-bottom { margin-top:36px; }
+</style>
+<div class="wi-site wi-site-top js"><header class="site-header">
+
+  <div class="wrapper"><a class="site-title" href="/">
+      <img class="site-mark" src="/assets/two-pivots.svg"
+           alt="" width="100" height="100" aria-hidden="true">
+      <span class="site-wordmark">
+        <span class="site-name">Sebastian Wild</span>
+        <span class="site-tagline">Algorithms Group &middot; Universität Marburg</span>
+      </span>
+    </a>
+
+    <nav class="site-nav" aria-label="Main">
+
+      <button type="button" class="menu-icon" id="menu-toggle"
+              aria-expanded="false" aria-controls="site-nav-menu">
+        <svg viewBox="0 0 18 15" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.031C17.335,0,18,0.665,18,1.484L18,1.484z"/>
+          <path fill="currentColor" d="M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0c0-0.82,0.665-1.484,1.484-1.484 h15.031C17.335,6.031,18,6.696,18,7.516L18,7.516z"/>
+          <path fill="currentColor" d="M18,13.516C18,14.335,17.335,15,16.516,15H1.484C0.665,15,0,14.335,0,13.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.031C17.335,12.031,18,12.696,18,13.516L18,13.516z"/>
+        </svg>
+        <span class="visually-hidden">Menu</span>
+      </button>
+
+      <div class="trigger" id="site-nav-menu">
+          <a class="page-link" href="/research/"
+             >Research</a>
+          <a class="page-link" href="/teaching/"
+             >Teaching</a>
+          <a class="page-link" href="/posts/"
+             >Blog</a>
+          <a class="page-link" href="/about/"
+             >About</a>
+      </div>
+
+    </nav>
+
+  </div>
+
+</header>
+
+<script>
+  /* Mobile menu. Without JS the CSS leaves the menu permanently expanded,
+     so navigation still works — see the `.js` guard in _sass/_layout.scss. */
+  (function () {
+    var btn = document.getElementById('menu-toggle');
+    if (!btn) return;
+    var nav = btn.parentNode;
+
+    function setOpen(open) {
+      nav.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    btn.addEventListener('click', function () {
+      setOpen(!nav.classList.contains('is-open'));
+    });
+
+    document.addEventListener('click', function (e) {
+      if (nav.classList.contains('is-open') && !nav.contains(e.target)) setOpen(false);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && nav.classList.contains('is-open')) {
+        setOpen(false);
+        btn.focus();
+      }
+    });
+  })();
+</script>
+</div>
+<slot></slot>
+<div class="wi-site wi-site-bottom"><footer class="site-footer">
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Sebastian Wild</h2>
+
+    <div class="footer-col-wrapper">
+
+      <div class="footer-col footer-col-1">
+        <p>Contact:</p>
+
+        <ul class="link-group">
+          <li><a href="mailto:%77%69%6C%64@%69%6E%66%6F%72%6D%61%74%69%6B.%75%6E%69-%6D%61%72%62%75%72%67.%64%65" title="Contact me">wild at informatik.uni-marburg.de</a></li>
+          <li><a href="mailto:%77%69%6C%64@%6C%69%76%65%72%70%6F%6F%6C.%61%63.%75%6B" title="Contact me">wild at liverpool.ac.uk</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x34EE39A78B149255">PGP</a></li>
+          <li><a href="mailto:%73%65%62%61%77%69%6C%64@%67%6D%61%69%6C.%63%6F%6D" title="Contact me">sebawild at gmail</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x38600ABC14973198">PGP</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://www.uni-marburg.de/de/fb12/arbeitsgruppen/algorith/team/sebastian-wild">Website at UMR</a></li>
+          <li><a href="https://www.liverpool.ac.uk/computer-science/staff/sebastian-wild">Website at UoL</a></li>
+          <li><a href="https://tcs.csc.liv.ac.uk">TCS @ Liverpool</a></li>
+        </ul>
+
+        <p class="footer-note">
+          Retired addresses (no longer read):
+          <span class="retired">wild at uwaterloo.ca</span>,
+          <span class="retired">wild at cs.uni-kl.de</span>.
+        </p>
+      </div>
+
+      <div class="footer-col footer-col-2">
+        <p>Elsewhere:</p>
+
+        <ul class="link-group">
+          <li><a href="https://github.com/sebawild" title="GitHub sebawild"><i class="fab fa-github" aria-hidden="true"></i> GitHub sebawild</a></li>
+          <li><a rel="me" href="https://mathstodon.xyz/@wild" title="Mastodon @wild@mathstodon.xyz"><i class="fab fa-mastodon" aria-hidden="true"></i> @wild@mathstodon.xyz</a></li>
+          <li><a href="https://bsky.app/profile/sebastianwild.bsky.social" title="Bluesky @sebastianwild.bsky.social"><span aria-hidden="true">🦋</span> @sebastianwild</a></li>
+          <li><a href="https://www.linkedin.com/in/sebastian-wild-liverpool/"><i class="fab fa-linkedin" aria-hidden="true"></i> LinkedIn profile</a></li>
+          <li><a href="https://www.youtube.com/c/SebastianWildLectures"><i class="fab fa-youtube" aria-hidden="true"></i> YouTube channel</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://orcid.org/0000-0002-6061-9177" title="ORCID: 0000-0002-6061-9177"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-orcid"/></svg>
+ 0000-0002-6061-9177</a></li>
+          <li><a href="https://scholar.google.de/citations?user=aMyZiK0AAAAJ"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-google-scholar"/></svg>
+ Google Scholar</a></li>
+          <li><a href="https://dblp.uni-trier.de/pers/hd/w/Wild:Sebastian"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-dblp"/></svg>
+ dblp</a></li>
+          <li><a href="https://www.semanticscholar.org/author/3124206"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-semantic-scholar"/></svg>
+ Semantic Scholar</a></li>
+          <li><a href="https://arxiv.org/a/wild_s_2"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-arxiv"/></svg>
+ arXiv</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col footer-col-3">
+        <p>Quick links:</p>
+        <ul class="link-group">
+          <li><a href="/publications/">my publications</a></li>
+          <li><a href="/cv.html">my CV</a></li>
+          <li><a href="/feed.xml">RSS feed</a></li>
+          <li><a href="https://disk.wild-inter.net/sharing/WwXHITc2j">my library</a></li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</footer>
+</div>
+</template>
+<div class="wi-frame-way hide-p">
+  <span class="wi-way"><a class="wi-way-unit" href="/teaching/ea/winter26-27/01-proof-techniques" data-unit="/teaching/ea/winter26-27/01-proof-techniques">← Unit 1: Proof Techniques</a><a class="wi-way-all" href="/teaching/">Teaching</a>
+  </span>
+  <span class="wi-size" title="Size of this page; it is remembered for this page only (unlike the zoom of the browser)">
+    <button type="button" data-wik-size="-" aria-label="Smaller">A−</button><button type="button" data-wik-size="0" data-wik-size-now aria-label="Default size">100 %</button><button type="button" data-wik-size="+" aria-label="Larger">A+</button>
+  </span>
+</div>
+<main class="wi-anim" id="content">
+
 <div class="container">
     <h1>Loop Invariants — arrayMax</h1>
 
     <div class="card row">
-        <span class="lbl">Array <i>A</i>:</span>
+        <span class="lbl">Array \(A\):</span>
         <input id="arr-input" type="text" value="5 2 9 3 9 7">
         <button onclick="applyInput()">Apply</button>
         <div class="sep"></div>
@@ -102,15 +269,15 @@ body { font-family: var(--wi-font-body); }
             <div class="card" style="padding:12px 14px">
                 <div class="code-section">
                     <div class="code-head">arrayMax</div>
-                    <pre class="code" id="code"></pre>
+                    <div class="codep" id="code"></div>
                 </div>
             </div>
             <div class="card">
                 <div class="head" style="font-size:.75rem;font-weight:600;color:#8b8779;text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px">We have to prove</div>
                 <ol class="obl" id="obligations">
-                    <li data-o="i">𝐼 holds at (A)</li>
-                    <li data-o="ii">𝐼 ∧ cond at (B) ⇒ 𝐼 at (C)</li>
-                    <li data-o="iii">𝐼 ∧ ¬cond ⇒ post condition</li>
+                    <li data-o="i">\(I\) holds at (A)</li>
+                    <li data-o="ii">\(I \wedge \mathit{cond}\) at (B) \(\Rightarrow I\) at (C)</li>
+                    <li data-o="iii">\(I \wedge \neg\mathit{cond} \Rightarrow\) post condition</li>
                 </ol>
             </div>
         </div>
@@ -119,15 +286,15 @@ body { font-family: var(--wi-font-body); }
             <div class="card" style="margin-top:14px">
                 <div class="inv">
                     <div class="head">Loop invariant</div>
-                    <div style="margin-bottom:8px">𝐼 ≡ curMax = max<sub>k∈[0..<i>j</i>−1]</sub> <i>A</i>[k] &nbsp;∧&nbsp; <i>j</i> ≤ <i>n</i></div>
+                    <div style="margin-bottom:8px">\(I \equiv\) <i>curMax</i> \(= \max_{k\in[0..j-1]} A[k] \wedge j \le n\)</div>
                     <div id="inv-body"></div>
                 </div>
             </div>
             <div class="log" id="log"></div>
             <div class="card cost" style="margin-top:14px">
-                <span>comparisons <i>A</i>[<i>j</i>] &gt; curMax: <b id="c-cmp">0</b> of <b id="c-cmpmax">0</b></span>
+                <span>comparisons \(A[j] \gt\mathit{curMax}\): <b id="c-cmp">0</b> of <b id="c-cmpmax">0</b></span>
                 <span>updates of curMax: <b id="c-upd">0</b></span>
-                <span>total work: <b id="c-tot">Θ(n)</b></span>
+                <span>total work: <b id="c-tot">\(\Theta(n)\)</b></span>
             </div>
         </div>
     </div>
@@ -153,20 +320,20 @@ body { font-family: var(--wi-font-body); }
    14    return curMax
    ════════════════════════════════════════════════════════════════ */
 const CODE = [
- '<span class="k">procedure</span> <span class="f">arrayMax</span>(<i>A</i>, <i>n</i>)',
- '    <span class="c">// input: array of n elements, n ≥ 1</span>',
- '    <span class="c">// output: the maximum element in A[0..n − 1]</span>',
- '    curMax := <i>A</i>[0];  <i>j</i> := 1',
- '    <span class="pt">// (A)</span>',
- '    <span class="k">while</span> <i>j</i> &lt; <i>n</i> <span class="k">do</span>',
- '        <span class="pt">// (B)</span>',
- '        <span class="k">if</span> <i>A</i>[<i>j</i>] &gt; curMax',
- '            curMax := <i>A</i>[<i>j</i>]',
- '        <i>j</i> := <i>j</i> + 1',
- '        <span class="pt">// (C)</span>',
- '    <span class="k">end while</span>',
- '    <span class="pt">// (D)</span>',
- '    <span class="k">return</span> curMax'
+ '**procedure** arrayMax($A$, $n$)',
+ '    // input: array of $n$ elements, $n \\ge 1$',
+ '    // output: the maximum element in $A[0..n-1]$',
+ '    $\\mathit{curMax} \\mathrel{:=} A[0]$;  $j \\mathrel{:=} 1$',
+ '    // (A)',
+ '    **while** $j < n$ **do**',
+ '        // (B)',
+ '        **if** $A[j] > \\mathit{curMax}$',
+ '            $\\mathit{curMax} \\mathrel{:=} A[j]$',
+ '        $j \\mathrel{:=} j + 1$',
+ '        // (C)',
+ '    **end while**',
+ '    // (D)',
+ '    **return** $\\mathit{curMax}$'
 ];
 
 let A = [5, 2, 9, 3, 9, 7], steps = [], step = 0, playing = false;
@@ -176,22 +343,22 @@ function trace(A) {
     const n = A.length, S = [];
     let curMax = A[0], j = 1, cmp = 0, upd = 0;
     const push = o => S.push(Object.assign({ curMax, j, cmp, upd }, o));
-    push({ line: 4, pt: null, txt: 'curMax := A[0] = ' + A[0] + ',  j := 1' });
+    push({ line: 4, pt: null, txt: "\\(\\mathit{curMax} := A[0] = " + WIKit.tex(A[0], 1) + ", j := 1\\)" });
     push({ line: 5, pt: 'A', txt: 'Program point (A): just before the loop.' });
     for (;;) {
         const cond = j < n;
-        push({ line: 6, pt: null, cond, txt: 'Loop condition: j &lt; n  ⇔  ' + j + ' &lt; ' + n + '  is <b>' + cond + '</b>.' });
+        push({ line: 6, pt: null, cond, txt: "Loop condition: \\(j \\lt n \\Leftrightarrow " + WIKit.tex(j, 1) + " \\lt " + WIKit.tex(n, 1) + "\\)  is <b>" + cond + "</b>." });
         if (!cond) break;
         push({ line: 7, pt: 'B', txt: 'Program point (B): inside the loop, before the body.' });
         const take = A[j] > curMax; cmp++;
-        push({ line: 8, pt: null, look: j, txt: 'A[' + j + '] &gt; curMax  ⇔  ' + A[j] + ' &gt; ' + curMax + '  is <b>' + take + '</b>.' });
-        if (take) { curMax = A[j]; upd++; push({ line: 9, pt: null, look: j, txt: 'curMax := A[' + j + '] = ' + curMax }); }
+        push({ line: 8, pt: null, look: j, txt: "\\(A[" + WIKit.tex(j, 1) + "] \\gt\\mathit{curMax} \\Leftrightarrow " + WIKit.tex(A[j], 1) + " \\gt " + WIKit.tex(curMax, 1) + "\\)  is <b>" + take + "</b>." });
+        if (take) { curMax = A[j]; upd++; push({ line: 9, pt: null, look: j, txt: "\\(\\mathit{curMax} := A[" + WIKit.tex(j, 1) + "] = " + WIKit.tex(curMax, 1) + "\\)" }); }
         j++;
-        push({ line: 10, pt: null, txt: 'j := j + 1 = ' + j });
+        push({ line: 10, pt: null, txt: "\\(j := j + 1 = " + WIKit.tex(j, 1) + "\\)" });
         push({ line: 11, pt: 'C', txt: 'Program point (C): end of the body. Note that j has grown, so the invariant now speaks about one more element.' });
     }
-    push({ line: 13, pt: 'D', txt: 'Program point (D): the loop has ended, so ¬cond holds, i.e. j ≥ n.' });
-    push({ line: 14, pt: null, done: true, txt: 'return curMax = <b>' + curMax + '</b>' });
+    push({ line: 13, pt: 'D', txt: "Program point (D): the loop has ended, so ¬cond holds, i.e. \\(j \\ge n\\)." });
+    push({ line: 14, pt: null, done: true, txt: "return \\(\\mathit{curMax} =\\) <b>" + curMax + "</b>" });
     return S;
 }
 
@@ -210,11 +377,11 @@ function cx(i) { const tot = A.length * (CELL + GAP) - GAP; return (VW - tot) / 
 
 function draw() {
     const st = steps[step], inv = invariant(st), svg = document.getElementById('stage');
-    svg.innerHTML = '';
+    WIKit.html(svg, '');
     /* curMax box */
     const bx = VW / 2 - 90;
     el('rect', { x: bx, y: 26, width: 180, height: 40, rx: 7, fill: '#f7e6e0', stroke: '#cc2f22', 'stroke-width': 1.4 }, svg);
-    el('text', { x: VW / 2, y: 52, 'text-anchor': 'middle', fill: '#cc2f22', 'font-size': 18, 'font-family': 'var(--wi-font-mono)' }, svg).textContent = 'curMax = ' + st.curMax;
+    WIKit.html(el('text', { x: VW / 2, y: 52, 'text-anchor': 'middle', fill: '#cc2f22', 'font-size': 18, 'font-family': 'var(--wi-font-mono)' }, svg), "\\(\\mathit{curMax} = " + WIKit.tex(st.curMax, 1) + "\\)");
 
     /* cells */
     A.forEach((v, i) => {
@@ -230,25 +397,24 @@ function draw() {
         el('path', { d: 'M0,-8 L7,-22 L-7,-22 Z', fill: '#cc2f22' }, g);
         el('text', { x: 0, y: -28, 'text-anchor': 'middle', fill: '#cc2f22', 'font-size': 16, 'font-style': 'italic', 'font-family': 'var(--wi-font-mono)' }, g).textContent = 'j';
     } else {
-        el('text', { x: cx(A.length - 1) + CELL + 26, y: Y_CELL + CELL / 2 + 5, fill: '#cc2f22', 'font-size': 16, 'font-style': 'italic', 'font-family': 'var(--wi-font-mono)' }, svg).textContent = 'j = ' + st.j;
+        WIKit.html(el('text', { x: cx(A.length - 1) + CELL + 26, y: Y_CELL + CELL / 2 + 5, fill: '#cc2f22', 'font-size': 16, 'font-style': 'italic', 'font-family': 'var(--wi-font-mono)' }, svg), "\\(j = " + WIKit.tex(st.j, 1) + "\\)");
     }
     /* bracket over the prefix the invariant talks about */
     if (st.j > 0) {
         const x1 = cx(0), x2 = cx(st.j - 1) + CELL;
         el('path', { d: 'M' + x1 + ',' + (Y_BR - 7) + ' L' + x1 + ',' + Y_BR + ' L' + x2 + ',' + Y_BR + ' L' + x2 + ',' + (Y_BR - 7), fill: 'none', stroke: '#895a1c', 'stroke-width': 1.6 }, svg);
-        el('text', { x: (x1 + x2) / 2, y: Y_BR + 24, 'text-anchor': 'middle', fill: '#895a1c', 'font-size': 14, 'font-family': 'var(--wi-font-mono)' }, svg).textContent =
-            'max over A[0..' + (st.j - 1) + '] = ' + inv.mx;
+        WIKit.html(el('text', { x: (x1 + x2) / 2, y: Y_BR + 24, 'text-anchor': 'middle', fill: '#895a1c', 'font-size': 14, 'font-family': 'var(--wi-font-mono)' }, svg), "max over \\(A[0.." + WIKit.tex(st.j - 1, 1) + "] = " + WIKit.tex(inv.mx, 1) + "\\)");
     }
     /* code + panels */
-    document.querySelectorAll('#code .ln').forEach(e => e.classList.toggle('hot', +e.dataset.l === st.line));
+    [...document.getElementById('code').children].forEach((e, k) => e.classList.toggle('cur', k + 1 === st.line));
     document.querySelectorAll('#obligations li').forEach(li => li.classList.toggle('on', li.dataset.o === obligation(st)));
     document.getElementById('step-slider').value = step;
     document.getElementById('step-label').textContent = 'step ' + step + ' / ' + (steps.length - 1) + (st.pt ? '  ·  at (' + st.pt + ')' : '');
-    document.getElementById('log').innerHTML = st.txt;
+    WIKit.html(document.getElementById('log'), st.txt);
     document.getElementById('c-cmp').textContent = st.cmp;
     document.getElementById('c-cmpmax').textContent = Math.max(0, A.length - 1);
     document.getElementById('c-upd').textContent = st.upd;
-    document.getElementById('c-tot').textContent = 'n − 1 = ' + Math.max(0, A.length - 1) + ' comparisons = Θ(n)';
+    WIKit.html(document.getElementById('c-tot'), "\\(n - 1 = " + WIKit.tex(Math.max(0, A.length - 1), 1) + "\\) comparisons \\(= \\Theta(n)\\)");
     drawInvariant(st, inv);
 }
 function obligation(st) {
@@ -260,12 +426,11 @@ function obligation(st) {
 function drawInvariant(st, inv) {
     const yes = '<span class="ok">✓</span>', no = '<span class="no2">✗</span>';
     let h = '';
-    h += '<div>curMax = <b>' + inv.curMax + '</b> &nbsp;·&nbsp; max<sub>k∈[0..' + (inv.j - 1) + ']</sub> A[k] = max{' + inv.pre.join(', ') + '} = <b>' + inv.mx + '</b> &nbsp; ' + (inv.okMax ? yes : no) + '</div>';
-    h += '<div><i>j</i> = <b>' + inv.j + '</b> ≤ <i>n</i> = <b>' + inv.n + '</b> &nbsp; ' + (inv.okJ ? yes : no) + '</div>';
-    h += '<div style="margin-top:6px">𝐼 ' + (inv.holds ? '<span class="ok">holds</span>' : '<span class="no2">is violated</span>') +
-        (st.pt ? ' <span class="pill on">at (' + st.pt + ')</span>' : ' <span class="pill">between program points</span>') + '</div>';
-    if (st.pt === 'D') h += '<div style="margin-top:6px">¬cond gives <i>j</i> ≥ <i>n</i>, together with <i>j</i> ≤ <i>n</i> from 𝐼: <b>j = n</b>, so 𝐼 reads curMax = max<sub>k∈[0..n−1]</sub> A[k] — the post condition.</div>';
-    document.getElementById('inv-body').innerHTML = h;
+    h += "<div>\\(\\mathit{curMax} =\\) <b>" + inv.curMax + "</b> &nbsp;·&nbsp; \\(\\max_{k\\in[0.." + WIKit.tex(inv.j - 1, 1) + "]} A[k] =\\) max{" + inv.pre.join(', ') + "} = <b>" + inv.mx + "</b> &nbsp; " + ((inv.okMax ? yes : no)) + "</div>";
+    h += "<div>\\(j =\\) <b>" + inv.j + "</b> \\(\\le n =\\) <b>" + inv.n + "</b> &nbsp; " + ((inv.okJ ? yes : no)) + "</div>";
+    h += "<div style=\"margin-top:6px\">\\(I\\) " + ((inv.holds ? '<span class="ok">holds</span>' : '<span class="no2">is violated</span>')) + ((st.pt ? ' <span class="pill on">at (' + st.pt + ')</span>' : ' <span class="pill">between program points</span>')) + "</div>";
+    if (st.pt === 'D') h += "<div style=\"margin-top:6px\">¬cond gives \\(j \\ge n\\), together with \\(j \\le n\\) from \\(I\\): <b>\\(j = n\\)</b>, so \\(I\\) reads \\(\\mathit{curMax} = \\max_{k\\in[0..n-1]} A[k]\\) — the post condition.</div>";
+    WIKit.html(document.getElementById('inv-body'), h);
 }
 
 /* ── controls ────────────────────────────────────────────────── */
@@ -300,9 +465,46 @@ document.addEventListener('keydown', e => {
     else if (e.key === 'End') { stepTo(1e9); e.preventDefault(); }
     else if (e.key === ' ') { togglePlay(); e.preventDefault(); }
 });
-document.getElementById('code').innerHTML = CODE.map((l, k) =>
-    '<span class="ln" data-l="' + (k + 1) + '"><span class="no">' + (k + 1) + '</span>' + l + '</span>').join('');
+/* the kit sets the code (README, "Code panels"); the proof points (A)–(D) keep their color */
+WIKit.code(document.getElementById('code'), CODE, { kw: [] }).forEach((e, k) => e.classList.toggle('pt', [5, 7, 11, 13].includes(k + 1)));
 applyInput();
+</script>
+
+<!-- animation kit, settings of this page (_tools/README-animation-kit.md) -->
+<script>
+window.WI_KIT_CONFIG = {
+  "hide": [".card.row:has(#arr-input)", ".container > .hint"],
+  "bar": {"scrub": "#step-slider", "make": false},
+  "split": {"v": [{"box": ".split", "minWidth": 855}]},
+  "url": {"fields": [{"k": "arr", "sel": "#arr-input"}]},
+  "steady": {"prerun": true}
+};
+</script>
+
+
+</main>
+</div>
+<script>
+/* the frame: shadow tree where the browser did not build it; the site's mobile menu; the way back */
+(function () {
+  var h = document.getElementById('wi-frame'), t = h && h.querySelector('template[shadowrootmode]');
+  if (t && !h.shadowRoot) { try { h.attachShadow({ mode: 'open' }).appendChild(t.content); t.remove(); } catch (e) {} }
+  var r = h && h.shadowRoot, btn = r && r.getElementById('menu-toggle');
+  if (btn) {
+    var nav = btn.parentNode, setOpen = function (open) { nav.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+    btn.addEventListener('click', function (e) { e.stopPropagation(); setOpen(!nav.classList.contains('is-open')); });
+    document.addEventListener('click', function () { if (nav.classList.contains('is-open')) setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+  }
+  /* several units use this page: show the one the visitor came from */
+  var us = document.querySelectorAll('.wi-way-unit'), from = '';
+  try { from = new URL(document.referrer).pathname.replace(/(index)?(\.html)?$/, ''); } catch (e) {}
+  if (us.length > 1) {
+    var hit = null; us.forEach(function (a) { if (from && a.getAttribute('data-unit').replace(/(\.html)?$/, '') === from) hit = a; });
+    us.forEach(function (a) { if (hit ? a !== hit : true) a.classList.add('wi-way-more'); });
+    if (!hit) document.querySelector('.wi-way').classList.add('wi-way-list');
+  }
+})();
 </script>
 </body>
 </html>

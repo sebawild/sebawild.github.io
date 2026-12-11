@@ -1,28 +1,24 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en" data-wi-frame="site">
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arithmetic coding · renormalization and fixed precision, step by step</title>
+<link rel="canonical" href="https://www.wild-inter.net/teaching/animations/arithmetic-coding-renormalization">
 <link rel="stylesheet" href="/fonts/pagella/stylesheet.css">
 <link rel="stylesheet" href="/fonts/epigrafica/stylesheet.css">
 <link rel="stylesheet" href="/css/animations.css">
+<link rel="stylesheet" href="/assets/animations/frame.css">
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Arithmetic coding · renormalization and fixed precision, step by step</title>
+<script>
+  /* MathJax (see /assets/mathjax/wi-mathjax.js); no speech/braille enrichment: it makes typesetting much slower */
+  window.MathJax = {
+    options: { enableEnrichment: false, enableSpeech: false, enableBraille: false, enableExplorer: false,
+               menuOptions: { settings: { enrich: false, speech: false, braille: false } } }
+  };
+</script>
 <style>
-  :root {
-    --wi-bg:#f5ebd9; --wi-panel:#faf6ed; --wi-panel-2:#fcf9f3; --wi-controls:#ecddc5;
-    --wi-border:#b9a793; --wi-border-soft:#d4c5b4; --wi-border-strong:#8d897c;
-    --wi-ink:#46433a; --wi-ink-strong:#38362e; --wi-ink-soft:#6b675c; --wi-ink-faint:#8b8779;
-    --wi-accent:#902015; --wi-accent-dark:#6d180f; --wi-accent-soft:#c28577; --wi-link:#821d13;
-    --wi-active:#cc2f22; --wi-examine:#b07d18; --wi-queue:#2a6a63; --wi-relax:#4a7c3f;
-    --wi-inert:#b6b1a1;
-    --wi-font-body:texgyrepagella, Palatino, "Palatino Linotype", "Palatino LT STD", "URWPalladioL", "URW Palladio L", serif;
-    --wi-font-head:epigrafica, Optima, "URWClassicoT", "URW Classico", "URW Classico T", sans-serif;
-    --wi-font-mono:ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    --wi-radius:4px; --wi-radius-lg:5px;
-  }
   * { box-sizing:border-box; }
-  body { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
+  main.wi-anim { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
          font-size:19px; line-height:1.5; margin:0; padding:20px 26px 48px; }
   h1,h2,h3,.sim-title,.wi-caption { font-family:var(--wi-font-head); letter-spacing:.05em; }
   h1 { font-size:1.55rem; color:var(--wi-accent); margin:0; }
@@ -162,14 +158,6 @@
                            color:var(--wi-ink-faint); }
   details.code[open] > summary { border-bottom:1px solid var(--wi-border-soft); color:var(--wi-accent); }
   .codebody { padding:8px 6px 12px; overflow-x:auto; }
-  .cline { display:flex; gap:9px; padding:2px 9px; font-family:var(--wi-font-mono); font-size:.75rem;
-           line-height:1.55; color:var(--wi-ink-strong); border-left:3px solid transparent;
-           white-space:pre; }
-  .cline .ln { color:var(--wi-ink-faint); min-width:1.4em; text-align:right; user-select:none; }
-  .cline.on { background:#f6e6df; border-left-color:var(--wi-active); }
-  .cline.skip { opacity:.42; }
-  .cline .kw { color:var(--wi-accent); }
-  .cline .cm { color:var(--wi-ink-faint); font-style:italic; }
   .sublabel { font-family:var(--wi-font-head); font-size:.66rem; letter-spacing:.09em;
               text-transform:uppercase; color:var(--wi-ink-faint); padding:10px 12px 3px;
               border-top:1px solid var(--wi-border-soft); margin-top:6px; }
@@ -203,7 +191,7 @@
                  border-radius:var(--wi-radius-lg); padding:11px 15px; font-size:.82rem;
                  color:var(--wi-ink-strong); margin-bottom:14px; }
   @media (max-width:760px) {
-    body { padding:16px 12px 40px; font-size:17px; }
+    main.wi-anim { padding:16px 12px 40px; font-size:17px; }
     .titlebar { flex-direction:column; align-items:flex-start; gap:8px; }
     h1 { font-size:1.3rem; }
     .controls, .opbar { gap:8px 12px; padding:10px 12px; }
@@ -297,7 +285,7 @@
   /* the code panel in the side column */
   .codebox { background:var(--wi-panel); border:1px solid var(--wi-border-soft); border-radius:var(--wi-radius-lg); }
   .codebox > .sim-title { padding:10px 15px 0; }
-  .codescroll { position:relative; max-height:calc(100vh - 300px); min-height:200px; overflow:auto; padding:4px 6px 10px; }
+  .codescroll { position:relative; max-height:calc(calc(100 * var(--wi-vh, 1vh)) - 300px); min-height:200px; overflow:auto; padding:4px 6px 10px; }
   .codebox .codenote { padding:6px 15px 12px; border-top:1px solid var(--wi-border-soft); }
   /* presentation view: only panels are hidden, the window is never touched */
   .only-p { display:none !important; }
@@ -308,15 +296,6 @@
   .exitp:hover, .exitp:focus-visible { opacity:1; }
   .seg button.on:hover:not(:disabled), .tabbtn.on:hover { color:var(--wi-panel-2); }
   .tabbtn.on:hover { color:var(--wi-accent); }
-</style>
-<style>
-/* wild-inter.net: re-assert the site type stack over the page's own styles */
-h1, h2, h3, h4, h5, h6, .sim-title, .wi-caption {
-  font-family: var(--wi-font-head);
-  letter-spacing: .05em;
-}
-h1, h2, h3 { color: var(--wi-accent); }
-body { font-family: var(--wi-font-body); }
 </style>
 <style>
   /* --- this page only --- */
@@ -389,19 +368,183 @@ body { font-family: var(--wi-font-body); }
   .codeblk > .sublabel { margin:0; padding:6px 11px 5px; border:0;
                          border-bottom:1px solid var(--wi-border-soft);
                          background:var(--wi-controls); color:var(--wi-ink-strong); }
-  .codeblk > .cline:first-of-type { margin-top:5px; }
-  .codeblk > .cline:last-child { margin-bottom:5px; }
-  .codeblk .cline { padding-right:11px; }
+  .codeblk > .wi-code { border:0; margin:0; padding:5px 0; }
   .codeblk.act { border-color:var(--wi-accent-soft); }
-  .cline.on2 { background:#f8efe6; border-left-color:var(--wi-accent-soft); }
+  .wi-code > .l.on2 { background:#f8efe6; border-left-color:var(--wi-accent-soft); }
 </style>
+
+<script src="/assets/mathjax/wi-mathjax.js" data-output="chtml"></script>
+<script defer src="/assets/mathjax/v4/tex-chtml.js"></script>
 <script data-goatcounter="https://wild-inter-net.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<!-- the shared layer of the animation pages: last in <head>, after the page's own styles -->
+<link rel="stylesheet" href="/assets/animations/kit.css">
+<script src="/assets/animations/kit.js"></script>
 </head>
 <body>
+<div id="wi-frame">
+<template shadowrootmode="open">
+<link rel="stylesheet" href="/fonts/fontawesome/fontawesome-all.min.css">
+<link rel="stylesheet" href="/css/main.css">
+<style>
+  :host { display:block; }
+  :host([data-bare]) .wi-site { display:none; }
+  /* the site's header and footer exactly as on every other page of the site (the 800 px column, centered):
+     the logo and the menu stay where they are when a visitor comes from a unit page; only the stage is wide */
+  .wi-site-bottom { margin-top:36px; }
+</style>
+<div class="wi-site wi-site-top js"><header class="site-header">
 
-<div class="wi-topbar hide-p">
-  <a class="wi-home" href="https://www.wild-inter.net/">wild-inter.net</a>
+  <div class="wrapper"><a class="site-title" href="/">
+      <img class="site-mark" src="/assets/two-pivots.svg"
+           alt="" width="100" height="100" aria-hidden="true">
+      <span class="site-wordmark">
+        <span class="site-name">Sebastian Wild</span>
+        <span class="site-tagline">Algorithms Group &middot; Universität Marburg</span>
+      </span>
+    </a>
+
+    <nav class="site-nav" aria-label="Main">
+
+      <button type="button" class="menu-icon" id="menu-toggle"
+              aria-expanded="false" aria-controls="site-nav-menu">
+        <svg viewBox="0 0 18 15" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.031C17.335,0,18,0.665,18,1.484L18,1.484z"/>
+          <path fill="currentColor" d="M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0c0-0.82,0.665-1.484,1.484-1.484 h15.031C17.335,6.031,18,6.696,18,7.516L18,7.516z"/>
+          <path fill="currentColor" d="M18,13.516C18,14.335,17.335,15,16.516,15H1.484C0.665,15,0,14.335,0,13.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.031C17.335,12.031,18,12.696,18,13.516L18,13.516z"/>
+        </svg>
+        <span class="visually-hidden">Menu</span>
+      </button>
+
+      <div class="trigger" id="site-nav-menu">
+          <a class="page-link" href="/research/"
+             >Research</a>
+          <a class="page-link" href="/teaching/"
+             >Teaching</a>
+          <a class="page-link" href="/posts/"
+             >Blog</a>
+          <a class="page-link" href="/about/"
+             >About</a>
+      </div>
+
+    </nav>
+
+  </div>
+
+</header>
+
+<script>
+  /* Mobile menu. Without JS the CSS leaves the menu permanently expanded,
+     so navigation still works — see the `.js` guard in _sass/_layout.scss. */
+  (function () {
+    var btn = document.getElementById('menu-toggle');
+    if (!btn) return;
+    var nav = btn.parentNode;
+
+    function setOpen(open) {
+      nav.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    btn.addEventListener('click', function () {
+      setOpen(!nav.classList.contains('is-open'));
+    });
+
+    document.addEventListener('click', function (e) {
+      if (nav.classList.contains('is-open') && !nav.contains(e.target)) setOpen(false);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && nav.classList.contains('is-open')) {
+        setOpen(false);
+        btn.focus();
+      }
+    });
+  })();
+</script>
 </div>
+<slot></slot>
+<div class="wi-site wi-site-bottom"><footer class="site-footer">
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Sebastian Wild</h2>
+
+    <div class="footer-col-wrapper">
+
+      <div class="footer-col footer-col-1">
+        <p>Contact:</p>
+
+        <ul class="link-group">
+          <li><a href="mailto:%77%69%6C%64@%69%6E%66%6F%72%6D%61%74%69%6B.%75%6E%69-%6D%61%72%62%75%72%67.%64%65" title="Contact me">wild at informatik.uni-marburg.de</a></li>
+          <li><a href="mailto:%77%69%6C%64@%6C%69%76%65%72%70%6F%6F%6C.%61%63.%75%6B" title="Contact me">wild at liverpool.ac.uk</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x34EE39A78B149255">PGP</a></li>
+          <li><a href="mailto:%73%65%62%61%77%69%6C%64@%67%6D%61%69%6C.%63%6F%6D" title="Contact me">sebawild at gmail</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x38600ABC14973198">PGP</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://www.uni-marburg.de/de/fb12/arbeitsgruppen/algorith/team/sebastian-wild">Website at UMR</a></li>
+          <li><a href="https://www.liverpool.ac.uk/computer-science/staff/sebastian-wild">Website at UoL</a></li>
+          <li><a href="https://tcs.csc.liv.ac.uk">TCS @ Liverpool</a></li>
+        </ul>
+
+        <p class="footer-note">
+          Retired addresses (no longer read):
+          <span class="retired">wild at uwaterloo.ca</span>,
+          <span class="retired">wild at cs.uni-kl.de</span>.
+        </p>
+      </div>
+
+      <div class="footer-col footer-col-2">
+        <p>Elsewhere:</p>
+
+        <ul class="link-group">
+          <li><a href="https://github.com/sebawild" title="GitHub sebawild"><i class="fab fa-github" aria-hidden="true"></i> GitHub sebawild</a></li>
+          <li><a rel="me" href="https://mathstodon.xyz/@wild" title="Mastodon @wild@mathstodon.xyz"><i class="fab fa-mastodon" aria-hidden="true"></i> @wild@mathstodon.xyz</a></li>
+          <li><a href="https://bsky.app/profile/sebastianwild.bsky.social" title="Bluesky @sebastianwild.bsky.social"><span aria-hidden="true">🦋</span> @sebastianwild</a></li>
+          <li><a href="https://www.linkedin.com/in/sebastian-wild-liverpool/"><i class="fab fa-linkedin" aria-hidden="true"></i> LinkedIn profile</a></li>
+          <li><a href="https://www.youtube.com/c/SebastianWildLectures"><i class="fab fa-youtube" aria-hidden="true"></i> YouTube channel</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://orcid.org/0000-0002-6061-9177" title="ORCID: 0000-0002-6061-9177"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-orcid"/></svg>
+ 0000-0002-6061-9177</a></li>
+          <li><a href="https://scholar.google.de/citations?user=aMyZiK0AAAAJ"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-google-scholar"/></svg>
+ Google Scholar</a></li>
+          <li><a href="https://dblp.uni-trier.de/pers/hd/w/Wild:Sebastian"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-dblp"/></svg>
+ dblp</a></li>
+          <li><a href="https://www.semanticscholar.org/author/3124206"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-semantic-scholar"/></svg>
+ Semantic Scholar</a></li>
+          <li><a href="https://arxiv.org/a/wild_s_2"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-arxiv"/></svg>
+ arXiv</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col footer-col-3">
+        <p>Quick links:</p>
+        <ul class="link-group">
+          <li><a href="/publications/">my publications</a></li>
+          <li><a href="/cv.html">my CV</a></li>
+          <li><a href="/feed.xml">RSS feed</a></li>
+          <li><a href="https://disk.wild-inter.net/sharing/WwXHITc2j">my library</a></li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</footer>
+</div>
+</template>
+<div class="wi-frame-way hide-p">
+  <span class="wi-way"><a class="wi-way-unit" href="/teaching/ea/winter26-27/08-clever-codes" data-unit="/teaching/ea/winter26-27/08-clever-codes">← Unit 8: Clever Codes</a><a class="wi-way-all" href="/teaching/">Teaching</a>
+  </span>
+  <span class="wi-size" title="Size of this page; it is remembered for this page only (unlike the zoom of the browser)">
+    <button type="button" data-wik-size="-" aria-label="Smaller">A−</button><button type="button" data-wik-size="0" data-wik-size-now aria-label="Default size">100 %</button><button type="button" data-wik-size="+" aria-label="Larger">A+</button>
+  </span>
+</div>
+<main class="wi-anim" id="content">
 
 <div class="titlebar">
   <h1>Arithmetic coding &nbsp;·&nbsp; renormalization and fixed precision</h1>
@@ -410,12 +553,12 @@ body { font-family: var(--wi-font-body); }
 <button id="exitPres" class="only-p exitp" title="Leave the presentation view (Esc)">✕ leave presentation</button>
 
 <p class="subtitle hide-p">
-  Zooming into an interval needs <i>&Omega;</i>(<i>n</i>) bits of precision — unless the leading bits are
+  Zooming into an interval needs \(\Omega(n)\) bits of precision — unless the leading bits are
   written out as soon as they are decided, and the interval is <b>doubled</b> to make room again.
-  Once [ℓ,&nbsp;ℓ+<i>p</i>) lies in the lower half the code must start with <code>0</code>; in the upper half,
+  Once \([\ell, \ell+p)\) lies in the lower half the code must start with <code>0</code>; in the upper half,
   with <code>1</code>.  The awkward case is an interval straddling ½: it is inside [¼,&nbsp;¾), so the next two
   bits are <code>01</code> or <code>10</code> — one <b>outstanding opposite bit</b> is remembered and emitted
-  later.  With that, ℓ and <i>p</i> never leave a fixed range, and the whole coder runs in
+  later.  With that, \(\ell\) and \(p\) never leave a fixed range, and the whole coder runs in
   <b>fixed-precision integer arithmetic</b>.
 </p>
 
@@ -437,7 +580,7 @@ body { font-family: var(--wi-font-body); }
     </span>
   </div>
   <div class="ctl" id="bWrap" style="display:none">
-    <label for="bSel"><i>b</i></label>
+    <label for="bSel">\(b\)</label>
     <select id="bSel"></select>
     <span class="opnote" id="fNote"></span>
   </div>
@@ -449,12 +592,12 @@ body { font-family: var(--wi-font-body); }
     </span>
   </div>
   <div class="ctl" id="encIn">
-    <label for="inText">Text <i>S</i></label>
+    <label for="inText">Text \(S\)</label>
     <input type="text" id="inText" class="str" spellcheck="false">
     <button id="applyBtn" class="pri">Set</button>
   </div>
   <div class="ctl">
-    <label class="chk" title="the paper's finish_encode writes all b bits of L; the frugal variant writes only the shortest dyadic tail"><input type="checkbox" id="flushChk"> flush all <i>b</i> bits of <i>L</i></label>
+    <label class="chk" title="the paper's finish_encode writes all b bits of L; the frugal variant writes only the shortest dyadic tail"><input type="checkbox" id="flushChk"> flush all \(b\) bits of \(L\)</label>
   </div>
 </div>
 
@@ -502,7 +645,7 @@ body { font-family: var(--wi-font-body); }
       <div class="svgscroll" id="histWrap" style="max-height:340px;overflow-y:auto"><svg id="histSvg" class="stagesvg"></svg></div>
       <div class="hsplit" id="histSplit" role="separator" aria-orientation="horizontal" tabindex="0"></div>
       <div class="legend">
-        <span class="item">a character narrows the interval; a renormalization doubles it back — so <i>p</i> never falls to or below ¼</span>
+        <span class="item">a character narrows the interval; a renormalization doubles it back — so \(p\) never falls to or below ¼</span>
       </div>
     </div>
 
@@ -558,14 +701,14 @@ body { font-family: var(--wi-font-body); }
       <b>eof</b> <code>0.15</code> — probability of the end-of-text symbol&nbsp;$, which takes the topmost
       slice.  <code>eof 0</code> means the text length is known to the decoder instead.<br>
       <b>p</b> <code>a 0.425</code> — a symbol's weight, for <code>model fixed</code>; weights are normalized
-      to sum to 1&nbsp;&minus;&nbsp;P($).<br>
+      to sum to \(1 - P\)($).<br>
       <b>text</b> <code>21101</code> — the source text.<br>
       <b>n</b> <code>5</code> — how many symbols to decode when there is no&nbsp;$.
       <br><br>
       In the fixed-precision setting the model's probabilities are turned into the smallest integer
-      frequency counts that represent them exactly, and <i>t</i> is their sum; the coder needs
-      <i>t</i>&nbsp;&le;&nbsp;2<sup><i>f</i></sup> with <i>f</i>&nbsp;&le;&nbsp;<i>b</i>&minus;2, so a model
-      with awkward probabilities forces a larger&nbsp;<i>b</i>.
+      frequency counts that represent them exactly, and \(t\) is their sum; the coder needs
+      \(t \le 2^{f}\) with \(f \le b-2\), so a model
+      with awkward probabilities forces a larger&nbsp;\(b\).
     </div>
   </div>
 </details>
@@ -621,7 +764,7 @@ const WI = (() => {
       for (let k = 1; k < ph.length; k++) ph[k].from = ph[k - 1].to + 1;
       PH = ph;
       const bar = $('phaseBar');
-      bar.innerHTML = ph.map((P, i) => `<button class="phasebtn ${P.cls}" data-p="${i}"><span class="fill empty"></span><span class="lab"></span></button>`).join('');
+      WIKit.html(bar, ph.map((P, i) => `<button class="phasebtn ${P.cls}" data-p="${i}"><span class="fill empty"></span><span class="lab"></span></button>`).join(''));
       bar.querySelectorAll('.phasebtn').forEach(b => b.onclick = () => { stop(); o.go(PH[+b.dataset.p].from, false); });
       $('stepNo').style.minWidth = (2 * String(n).length + 3) + 'ch';
       fit(); update();
@@ -686,12 +829,12 @@ const WI = (() => {
     }
     function delay(){ return +$('sSpeed').value; }
     function play(){
-      $('sPlay').innerHTML = '&#x23F8;&#xFE0E;'; $('sPlay').setAttribute('aria-label', 'Pause');
+      WIKit.html($('sPlay'), '&#x23F8;&#xFE0E;'); $('sPlay').setAttribute('aria-label', 'Pause');
       timer = setInterval(() => { if (I() >= N() - 1) stop(); else go(I() + 1); }, delay());
     }
     function stop(){
       if (timer) { clearInterval(timer); timer = null; if (o.onStop) o.onStop(); }
-      $('sPlay').innerHTML = '&#x25B6;&#xFE0E;'; $('sPlay').setAttribute('aria-label', 'Play');
+      WIKit.html($('sPlay'), '&#x25B6;&#xFE0E;'); $('sPlay').setAttribute('aria-label', 'Play');
     }
     function toggle(){ if (timer) stop(); else { if (I() >= N() - 1) o.go(0, false); play(); } }
 
@@ -840,7 +983,7 @@ const WI = (() => {
   }
   function codePanel(box, sections){
     const L = {}, S = {};
-    box.innerHTML = '';
+    WIKit.html(box, '');
     sections.forEach(sec => {
       const wrap = document.createElement('div'); wrap.className = 'codesec';
       const h = document.createElement('div'); h.className = 'sublabel'; h.textContent = sec.head;
@@ -848,7 +991,7 @@ const WI = (() => {
       const numbered = sec.numbered !== undefined ? sec.numbered : /^procedure/.test(sec.head);
       L[sec.key] = sec.lines.map((t, i) => {
         const d = document.createElement('div'); d.className = 'cline';
-        d.innerHTML = '<span class="ln">' + (numbered ? i + 1 : '') + '</span><span>' + (t === '' ? ' ' : numbered ? hlCode(t) : hlComment(t)) + '</span>';
+        WIKit.html(d, '<span class="ln">' + (numbered ? i + 1 : '') + '</span><span>' + (t === '' ? ' ' : numbered ? hlCode(t) : hlComment(t)) + '</span>');
         wrap.appendChild(d); return d;
       });
       box.appendChild(wrap); S[sec.key] = wrap;
@@ -1630,18 +1773,14 @@ function drawHistory() {
 
 function onSliceOver(ev) {
   const d = ev.currentTarget.__tip, tt = el("tooltip");
-  tt.innerHTML = '<span class="tt-h">' + (d.ch === "$" ? "end of text $" : "symbol " + esc(vis(d.ch))) + "</span><br>"
-    + '<span class="tt-s">P = ' + (d.p.short() ? d.p.frac() + " = " : "") + d.p.dec(5) + "</span><br>"
-    + '<span class="tt-s">[' + d.lo.dec(6) + ", " + d.hi.dec(6) + ")</span>";
+  WIKit.html(tt, "<span class=\"tt-h\">" + ((d.ch === "$" ? "end of text $" : "symbol " + esc(vis(d.ch)))) + "</span><br><span class=\"tt-s\">\\(P =\\) " + ((d.p.short() ? d.p.frac() + " = " : "")) + d.p.dec(5) + "</span><br><span class=\"tt-s\">[" + d.lo.dec(6) + ", " + d.hi.dec(6) + ")</span>");
   tt.style.display = "block"; moveTip(ev);
 }
 function onHistOver(ev) {
   const h = ev.currentTarget.__htip, tt = el("tooltip");
   const nm = { narrow: "after a character", b0: "after writing 0", b1: "after writing 1",
                st: "after an outstanding bit", shift: "after shifting a bit in", start: "start" };
-  tt.innerHTML = '<span class="tt-h">' + (nm[h.kind] || h.kind) + "</span><br>"
-    + '<span class="tt-s">\u2113 = ' + h.l.dec(6) + "</span><br>"
-    + '<span class="tt-s">p = ' + h.p.dec(6) + "</span>";
+  WIKit.html(tt, "<span class=\"tt-h\">" + ((nm[h.kind] || h.kind)) + "</span><br><span class=\"tt-s\">\\(\\ell=\\) " + h.l.dec(6) + "</span><br><span class=\"tt-s\">\\(p =\\) " + h.p.dec(6) + "</span>");
   tt.style.display = "block"; moveTip(ev);
 }
 function moveTip(ev) {
@@ -1676,7 +1815,7 @@ function renderBits() {
   if (st.decoded)
     h += '<div class="kv"><span>decoded: <b>' + (st.decoded.length ? esc(st.decoded.map(vis).join("")) : "\u2014")
        + "</b></span></div>";
-  el("bitsBox").innerHTML = h;
+  WIKit.html(el("bitsBox"), h);
   el("bitsTitle").textContent = st.dec ? "The coded bits" : "Output bits";
   el("bitsMeta").textContent = st.bits.length + " bit" + (st.bits.length === 1 ? "" : "s");
 }
@@ -1690,31 +1829,21 @@ function renderState() {
   const st = steps[cur].st;
   let h = "";
   if (mode === "fix") {
-    h += '<div class="regrow"><span class="nm">L</span><span class="reg">' + bin(st.L || 0n, st.b)
-       + '</span></div><div class="kv"><span>= <b>' + (st.L || 0n) + "</b> &nbsp; \u2113 = "
-       + st.l.dec(6) + "</span></div>";
-    h += '<div class="regrow"><span class="nm">R</span><span class="reg">' + bin(st.R || 0n, st.b)
-       + '</span></div><div class="kv"><span>= <b>' + (st.R || 0n) + "</b> &nbsp; p = "
-       + st.p.dec(6) + "</span></div>";
+    h += "<div class=\"regrow\"><span class=\"nm\">L</span><span class=\"reg\">" + bin(st.L || 0n, st.b) + "</span></div><div class=\"kv\"><span>= <b>" + ((st.L || 0n)) + "</b> &nbsp; \\(\\ell=\\) " + st.l.dec(6) + "</span></div>";
+    h += "<div class=\"regrow\"><span class=\"nm\">R</span><span class=\"reg\">" + bin(st.R || 0n, st.b) + "</span></div><div class=\"kv\"><span>= <b>" + ((st.R || 0n)) + "</b> &nbsp; \\(p =\\) " + st.p.dec(6) + "</span></div>";
     if (st.D != null)
       h += '<div class="regrow"><span class="nm">D</span><span class="reg">' + bin(st.D, st.b)
          + '</span></div><div class="kv"><span>= <b>' + st.D + "</b></span></div>";
-    h += '<div class="kv" style="margin-top:8px">'
-       + (st.t != null ? "<span>t = <b>" + st.t + "</b></span>" : "")
-       + (st.r != null ? "<span>r = <b>" + st.r + "</b></span>" : "")
-       + (st.target != null ? "<span>target = <b>" + st.target + "</b></span>" : "")
-       + "<span>2<sup>b\u22122</sup> = <b>" + TWO(st.b - 2) + "</b></span></div>";
-    h += '<div class="kv"><span>invariant: 2<sup>b\u22122</sup> &lt; R \u2264 2<sup>b\u22121</sup>'
-       + (st.R > TWO(st.b - 2) && st.R <= TWO(st.b - 1) ? " <span class=\"good\">holds</span>"
-          : " <span class=\"warn\">temporarily broken \u2014 renormalizing</span>") + "</span></div>";
+    h += "<div class=\"kv\" style=\"margin-top:8px\">" + ((st.t != null ? "<span>\\(t =\\) <b>" + st.t + "</b></span>" : "")) + ((st.r != null ? "<span>\\(r =\\) <b>" + st.r + "</b></span>" : "")) + ((st.target != null ? "<span>target = <b>" + st.target + "</b></span>" : "")) + "<span>\\(2^{b-2} =\\) <b>" + TWO(st.b - 2) + "</b></span></div>";
+    h += "<div class=\"kv\"><span>invariant: \\(2^{b-2} \\lt R \\le 2^{b-1}\\)" + ((st.R > TWO(st.b - 2) && st.R <= TWO(st.b - 1) ? " <span class=\"good\">holds</span>"
+          : " <span class=\"warn\">temporarily broken \u2014 renormalizing</span>")) + "</span></div>";
   } else {
-    h += '<div class="kv"><span>\u2113 = <b>' + fm(st.l) + "</b></span></div>";
-    h += '<div class="kv"><span>p = <b>' + fm(st.p) + "</b></span></div>";
-    h += '<div class="kv"><span>\u2113 + p = <b>' + fm(st.l.add(st.p)) + "</b></span></div>";
-    h += '<div class="kv" style="margin-top:6px"><span>p &gt; \u00bc: <b>'
-       + (st.p.gt(QUART) ? "yes" : "not yet") + "</b> \u2014 the renormalization loop restores it</span></div>";
+    h += "<div class=\"kv\"><span>\\(\\ell=\\) <b>" + fm(st.l) + "</b></span></div>";
+    h += "<div class=\"kv\"><span>\\(p =\\) <b>" + fm(st.p) + "</b></span></div>";
+    h += "<div class=\"kv\"><span>\\(\\ell+ p =\\) <b>" + (fm(st.l.add(st.p))) + "</b></span></div>";
+    h += "<div class=\"kv\" style=\"margin-top:6px\"><span>\\(p \\gt\\tfrac14\\): <b>" + ((st.p.gt(QUART) ? "yes" : "not yet")) + "</b> — the renormalization loop restores it</span></div>";
   }
-  el("stateBox").innerHTML = h;
+  WIKit.html(el("stateBox"), h);
   el("stateMeta").textContent = mode === "fix" ? "b = " + st.b : "exact rationals";
 }
 
@@ -1730,7 +1859,7 @@ function renderCmp() {
     else h += '<span class="diff">' + (got.length - exactCode.length >= 0 ? "+" : "")
             + (got.length - exactCode.length) + " bits</span>";
   } else h += "<span>this coder: still running\u2026</span>";
-  el("cmpBox").innerHTML = h;
+  WIKit.html(el("cmpBox"), h);
   el("cmpMeta").textContent = mode === "fix" ? "rounding costs bits" : "should agree exactly";
 }
 
@@ -1738,115 +1867,121 @@ function renderCmp() {
 
 const CODE_HALF = [["Renormalization after each character", [
   ["r0", "  after each character, while one of the three applies:"],
-  ["r1", "    if [\u2113, \u2113+p) \u2286 [0, \u00bd)                // the code starts with 0"],
-  ["r2", "        output 0;   \u2113 := 2\u2113;  p := 2p"],
-  ["r3", "    if [\u2113, \u2113+p) \u2286 [\u00bd, 1)"],
-  ["r4", "        output 1;   \u2113 := \u2113 \u2212 \u00bd;  \u2113 := 2\u2113;  p := 2p"],
-  ["r5", "    if [\u2113, \u2113+p) \u2286 [\u00bc, \u00be)                // next two bits are 01 or 10"],
+  ["r1", "    if $[\\ell, \\ell+p) \\subseteq[0, \\tfrac12)$                // the code starts with 0"],
+  ["r2", "        output $0$;   $\\ell \\mathrel{:=} 2\\ell$;  $p \\mathrel{:=} 2p$"],
+  ["r3", "    if $[\\ell, \\ell+p) \\subseteq[\\tfrac12, 1)$"],
+  ["r4", "        output $1$;   $\\ell \\mathrel{:=} \\ell- \\tfrac12$;  $\\ell \\mathrel{:=} 2\\ell$;  $p \\mathrel{:=} 2p$"],
+  ["r5", "    if $[\\ell, \\ell+p) \\subseteq[\\tfrac14, \\tfrac34)$                // next two bits are 01 or 10"],
   ["r6", "        remember an outstanding opposite bit"],
-  ["r7", "        \u2113 := \u2113 \u2212 \u00bc;  \u2113 := 2\u2113;  p := 2p"],
+  ["r7", "        $\\ell \\mathrel{:=} \\ell- \\tfrac14$;  $\\ell \\mathrel{:=} 2\\ell$;  $p \\mathrel{:=} 2p$"],
   ["f1", "  at the end: write the shortest dyadic tail"]
 ]]];
 
 const CODE_FIX_ENC = [
 ["arithmetic_encode(l, h, t)", [
-  ["e1", "(1) Set r \u2190 R div t"],
-  ["e2", "(2) Set L \u2190 L + r times l"],
-  ["e3", "(3) If h < t then"],
-  ["e3", "        set R \u2190 r times (h \u2212 l)"],
+  ["e1", "(1) Set $r \\gets R \\mathbin{\\mathrm{div}} t$"],
+  ["e2", "(2) Set $L \\gets L + r$ times $l$"],
+  ["e3", "(3) If $h < t$ then"],
+  ["e3", "        set $R \\gets r$ times $(h - l)$"],
   ["e3", "    else"],
-  ["e3", "        set R \u2190 R \u2212 r times l"],
-  ["e4", "(4) While R \u2264 2^(b\u22122) do"],
-  ["e4", "        Use ENCODER RENORMALIZATION to renormalize R,"],
-  ["e4", "            adjust L, and output one bit"]
+  ["e3", "        set $R \\gets R - r$ times $l$"],
+  ["e4", "(4) While $R \\le 2^{b-2}$ do"],
+  ["e4", "        Use ENCODER RENORMALIZATION to renormalize $R$,"],
+  ["e4", "            adjust $L$, and output one bit"]
 ]],
 ["Algorithm ENCODER RENORMALIZATION", [
-  ["n1", "(4) While R \u2264 2^(b\u22122) do"],
-  ["n2", "        If L + R \u2264 2^(b\u22121) then"],
-  ["n2", "            bit_plus_follow(0)"],
-  ["n3", "        else if 2^(b\u22121) \u2264 L then"],
-  ["n3", "            bit_plus_follow(1)"],
-  ["n3", "            Set L \u2190 L \u2212 2^(b\u22121)"],
+  ["n1", "(4) While $R \\le 2^{b-2}$ do"],
+  ["n2", "        If $L + R \\le 2^{b-1}$ then"],
+  ["n2", "            bit_plus_follow($0$)"],
+  ["n3", "        else if $2^{b-1} \\le L$ then"],
+  ["n3", "            bit_plus_follow($1$)"],
+  ["n3", "            Set $L \\gets L - 2^{b-1}$"],
   ["n4", "        else"],
-  ["n5", "            Set bits_outstanding \u2190 bits_outstanding + 1"],
-  ["n5", "                and L \u2190 L \u2212 2^(b\u22122)"],
-  ["n6", "        Set L \u2190 2L and R \u2190 2R"]
+  ["n5", "            Set $\\mathit{bits\\_outstanding} \\gets \\mathit{bits\\_outstanding} + 1$"],
+  ["n5", "                and $L \\gets L - 2^{b-2}$"],
+  ["n6", "        Set $L \\gets 2L$ and $R \\gets 2R$"]
 ]],
 ["bit_plus_follow(x)", [
-  ["p1", "(1) write_one_bit(x)"],
-  ["p2", "(2) While bits_outstanding > 0 do"],
-  ["p2", "        write_one_bit(1 \u2212 x)"],
-  ["p2", "        Set bits_outstanding \u2190 bits_outstanding \u2212 1"]
+  ["p1", "(1) write_one_bit($x$)"],
+  ["p2", "(2) While $\\mathit{bits\\_outstanding} > 0$ do"],
+  ["p2", "        write_one_bit($1 - x$)"],
+  ["p2", "        Set $\\mathit{bits\\_outstanding} \\gets \\mathit{bits\\_outstanding} - 1$"]
 ]],
 ["start_encode()", [
-  ["s1", "(1) Set L \u2190 0, R \u2190 2^(b\u22121), and bits_outstanding \u2190 0"]
+  ["s1", "(1) Set $L \\gets 0, R \\gets 2^{b-1}$, and $\\mathit{bits\\_outstanding} \\gets 0$"]
 ]],
 ["finish_encode()", [
-  ["f1", "(1) Use bit_plus_follow() to transmit the b bits of L"]
+  ["f1", "(1) Use bit_plus_follow() to transmit the $b$ bits of $L$"]
 ]]];
 
 const CODE_FIX_DEC = [
 ["decode_target(t)", [
-  ["d1", "(1) Set r \u2190 R div t"],
-  ["d1", "(2) Return (min{t \u2212 1, D div r})"]
+  ["d1", "(1) Set $r \\gets R \\mathbin{\\mathrm{div}} t$"],
+  ["d1", "(2) Return $(\\min \\{t - 1, D \\mathbin{\\mathrm{div}} r\\})$"]
 ]],
 ["arithmetic_decode(l, h, t)", [
-  ["d2", "(1) Set D \u2190 D \u2212 r times l"],
-  ["d2", "(2) If h < t then"],
-  ["d2", "        set R \u2190 r times (h \u2212 l)"],
+  ["d2", "(1) Set $D \\gets D - r$ times $l$"],
+  ["d2", "(2) If $h < t$ then"],
+  ["d2", "        set $R \\gets r$ times $(h - l)$"],
   ["d2", "    else"],
-  ["d2", "        set R \u2190 R \u2212 r times l"],
-  ["d3", "(3) While R \u2264 2^(b\u22122) do"],
-  ["d3", "        Set R \u2190 2R and D \u2190 2D + read_one_bit()"]
+  ["d2", "        set $R \\gets R - r$ times $l$"],
+  ["d3", "(3) While $R \\le 2^{b-2}$ do"],
+  ["d3", "        Set $R \\gets 2R$ and $D \\gets 2D +$ read_one_bit()"]
 ]],
 ["start_decode()", [
-  ["s3", "(1) Set R \u2190 2^(b\u22121) and D \u2190 0"],
-  ["s3", "(2) For i \u2190 1 to b do"],
-  ["s3", "        Set D \u2190 2D + read_one_bit()"]
+  ["s3", "(1) Set $R \\gets 2^{b-1}$ and $D \\gets 0$"],
+  ["s3", "(2) For $i \\gets 1$ to $b$ do"],
+  ["s3", "        Set $D \\gets 2D +$ read_one_bit()"]
 ]],
 ["finish_decode()", [
   ["s4", "(1) Push any unconsumed bits back to the input bit stream."]
 ]]];
 
+const CODE_KW = ["While", "If", "then", "else", "do", "Set", "Return", "Use", "for", "if", "output", "while", "remember", "after", "at"];
+/* the code panels are built once per code set by the kit (README, "Code panels"); a step only moves the highlight */
+let codeBuilt = null, codeEls = [];
 function renderCode() {
   const on = steps[cur].line, on2 = steps[cur].line2;
-  const blocks = mode === "half" ? CODE_HALF : (dir === "enc" ? CODE_FIX_ENC : CODE_FIX_DEC);
-  let h = "";
-  blocks.forEach(([title, lines]) => {
-    const act = lines.some(([id]) => id === on || id === on2);
-    h += '<div class="codeblk' + (act ? " act" : "") + '"><div class="sublabel">' + esc(title) + "</div>";
-    lines.forEach(([id, s]) => {
-      const body = esc(s).replace(/(\/\/.*)$/, '<span class="cm">$1</span>')
-                         .replace(/\b(While|If|then|else|do|Set|Return|Use|for|if|output|while|remember|after|at)\b/g,
-                                  '<span class="kw">$1</span>');
-      h += '<div class="cline' + (id === on ? " on" : id === on2 ? " on2" : "") + '"><span class="ln"></span><span>'
-         + (s === "" ? "&nbsp;" : body) + "</span></div>";
+  const key = mode === "half" ? "half" : dir;
+  if (codeBuilt !== key) {
+    const blocks = mode === "half" ? CODE_HALF : (dir === "enc" ? CODE_FIX_ENC : CODE_FIX_DEC);
+    codeBuilt = key; codeEls = [];
+    const body = el("codeBody"); WIKit.html(body, "");
+    blocks.forEach(([title, lines]) => {
+      const blk = document.createElement("div"); blk.className = "codeblk";
+      const lab = document.createElement("div"); lab.className = "sublabel"; lab.textContent = title; blk.appendChild(lab);
+      const code = document.createElement("div"); blk.appendChild(code);
+      const els = WIKit.code(code, lines.map(l => l[1]), { kw: CODE_KW, nonum: true, indent: 4 });
+      codeEls.push({ blk, lines: els.map((d, i) => ({ d, id: lines[i][0] })) });
+      body.appendChild(blk);
     });
-    h += "</div>";
+  }
+  let first = null;
+  codeEls.forEach(({ blk, lines }) => {
+    let act = false;
+    lines.forEach(({ d, id }) => {
+      const a = id === on, b = !a && id === on2;
+      d.classList.toggle("cur", a); d.classList.toggle("on2", b);
+      if (a || b) act = true;
+      if (a && !first) first = d;
+    });
+    blk.classList.toggle("act", act);
   });
-  el("codeBody").innerHTML = h;
   /* keep the highlighted line in view inside the code box */
-  { const box = el("codeBody").parentElement, ln = el("codeBody").querySelector(".cline.on");
+  { const box = el("codeBody").parentElement, ln = first;
     if (ln) { const top = ln.offsetTop - el("codeBody").offsetTop, bot = top + ln.offsetHeight;
       if (top < box.scrollTop + 20 || bot > box.scrollTop + box.clientHeight - 20) box.scrollTop = Math.max(0, top - box.clientHeight * 0.3); } }
   el("codeBody").className = "codebody";
-  el("codeNote").innerHTML = mode === "half"
-    ? "The three rules of the lecture. The loop keeps <b>p &gt; \u00bc</b>: an interval of width at most \u00bc that "
-      + "escaped the first two cases has \u2113 &gt; \u00bc and \u2113 &lt; \u00bd, hence \u2113+p \u2264 \u00be \u2014 the third case. "
-      + "With the frugal tail, the bits produced here are <b>exactly</b> those of the non-renormalized algorithm; "
-      + "they just come out as the text is read instead of all at the end."
-    : "Moffat, Neal and Witten, <i>Arithmetic Coding Revisited</i>, ACM TOIS 1998 \u2014 Algorithm IMPROVED CODER "
-      + "(Figure 9), ENCODER RENORMALIZATION (Figure 7) and the support routines (Figure 10). Their L is our \u2113 and "
-      + "their R is our p, scaled by 2<sup>b</sup>: the three branches of the renormalization loop are the three "
-      + "cases above. <b>l, h, t are integer frequency counts</b>, not probabilities, and the coder needs "
-      + "t \u2264 2<sup>f</sup> with f \u2264 b\u22122.";
+  WIKit.html(el("codeNote"), mode === "half"
+    ? "The three rules of the lecture. The loop keeps <b>\\(p \\gt\\tfrac14\\)</b>: an interval of width at most ¼ that escaped the first two cases has \\(\\ell\\gt\\tfrac14\\) and \\(\\ell\\lt\\tfrac12\\), hence \\(\\ell+p \\le\\tfrac34\\) — the third case. With the frugal tail, the bits produced here are <b>exactly</b> those of the non-renormalized algorithm; they just come out as the text is read instead of all at the end."
+    : "Moffat, Neal and Witten, <i>Arithmetic Coding Revisited</i>, ACM TOIS 1998 — Algorithm IMPROVED CODER (Figure 9), ENCODER RENORMALIZATION (Figure 7) and the support routines (Figure 10). Their L is our \\(\\ell\\) and their R is our p, scaled by \\(2^{b}\\): the three branches of the renormalization loop are the three cases above. <b>l, h, t are integer frequency counts</b>, not probabilities, and the coder needs \\(t \\le 2^{f}\\) with \\(f \\le b-2\\).");
 }
 
 /* ---------- transport ------------------------------------------------------ */
 
 function render() {
   const s = steps[cur];
-  el("statusBox").innerHTML = s.msg;
+  WIKit.html(el("statusBox"), s.msg);
   el("phaseName").textContent = phases[s.phase] ? phases[s.phase].name : "";
   drawInterval(); drawHistory();
   renderBits(); renderState(); renderCmp(); renderCode();
@@ -1890,9 +2025,9 @@ function syncInputs() {
     fTxt = "t = " + cd.t + ", so f \u2265 " + cd.t.toString(2).length;
   } catch (e) { fTxt = ""; }
   el("fNote").textContent = fTxt;
-  el("modelNote").innerHTML = "Model: <b>" + esc(model.describe()) + "</b> over {"
+  WIKit.html(el("modelNote"), "Model: <b>" + esc(model.describe()) + "</b> over {"
     + spec.alphabet.map(c => esc(vis(c))).join(", ") + "}"
-    + (model.hasEof ? " and $ with P = " + (spec.eof.short() ? spec.eof.frac() : spec.eof.dec(4)) : ", no $");
+    + (model.hasEof ? " and $ with \\(P =\\) " + ((spec.eof.short() ? spec.eof.frac() : spec.eof.dec(4))) : ", no $"));
 }
 function loadSource(src) {
   try {
@@ -2032,11 +2167,11 @@ function runSelfTest(show) {
   if (show) {
     const box = document.createElement("div");
     box.className = "sim-box"; box.style.marginTop = "18px";
-    box.innerHTML = '<div class="sim-title"><span>Self test</span><span class="rhs">'
+    WIKit.html(box, '<div class="sim-title"><span>Self test</span><span class="rhs">'
       + res.filter(r => r.ok).length + " / " + res.length + " passed</span></div>"
       + "<table class=\"state\">" + res.map(r =>
         '<tr><td style="text-align:left">' + esc(r.name) + "</td><td>" + esc(r.got) + "</td><td>"
-        + (r.ok ? "\u2713" : "expected " + esc(r.want)) + "</td></tr>").join("") + "</table>";
+        + (r.ok ? "\u2713" : "expected " + esc(r.want)) + "</td></tr>").join("") + "</table>");
     document.body.appendChild(box);
   }
   return res;
@@ -2044,6 +2179,50 @@ function runSelfTest(show) {
 window.runSelfTest = runSelfTest;
 
 document.addEventListener("DOMContentLoaded", init);
+</script>
+
+<!-- animation kit, settings of this page (_tools/README-animation-kit.md) -->
+<script>
+window.WI_KIT_CONFIG = {
+  "url": {
+    "fields": [
+      {"k": "arithmetic", "sel": "#modeSeg button", "group": true},
+      {"k": "direction", "sel": "#dirSeg button", "group": true},
+      {"k": "ex", "sel": "#presetSel"},
+      {"k": "b", "sel": "#bSel"},
+      {"k": "text", "sel": "#inText"},
+      {"k": "flush", "sel": "#flushChk"}
+    ],
+    "apply": "#applyBtn"
+  },
+  "steady": {"prerun": true}
+};
+</script>
+
+
+</main>
+</div>
+<script>
+/* the frame: shadow tree where the browser did not build it; the site's mobile menu; the way back */
+(function () {
+  var h = document.getElementById('wi-frame'), t = h && h.querySelector('template[shadowrootmode]');
+  if (t && !h.shadowRoot) { try { h.attachShadow({ mode: 'open' }).appendChild(t.content); t.remove(); } catch (e) {} }
+  var r = h && h.shadowRoot, btn = r && r.getElementById('menu-toggle');
+  if (btn) {
+    var nav = btn.parentNode, setOpen = function (open) { nav.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+    btn.addEventListener('click', function (e) { e.stopPropagation(); setOpen(!nav.classList.contains('is-open')); });
+    document.addEventListener('click', function () { if (nav.classList.contains('is-open')) setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+  }
+  /* several units use this page: show the one the visitor came from */
+  var us = document.querySelectorAll('.wi-way-unit'), from = '';
+  try { from = new URL(document.referrer).pathname.replace(/(index)?(\.html)?$/, ''); } catch (e) {}
+  if (us.length > 1) {
+    var hit = null; us.forEach(function (a) { if (from && a.getAttribute('data-unit').replace(/(\.html)?$/, '') === from) hit = a; });
+    us.forEach(function (a) { if (hit ? a !== hit : true) a.classList.add('wi-way-more'); });
+    if (!hit) document.querySelector('.wi-way').classList.add('wi-way-list');
+  }
+})();
 </script>
 </body>
 </html>

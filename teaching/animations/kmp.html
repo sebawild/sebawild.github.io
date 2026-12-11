@@ -1,26 +1,16 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en" data-wi-frame="site">
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knuth-Morris-Pratt · step by step</title>
+<link rel="canonical" href="https://www.wild-inter.net/teaching/animations/kmp">
 <link rel="stylesheet" href="/fonts/pagella/stylesheet.css">
 <link rel="stylesheet" href="/fonts/epigrafica/stylesheet.css">
 <link rel="stylesheet" href="/css/animations.css">
+<link rel="stylesheet" href="/assets/animations/frame.css">
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Knuth-Morris-Pratt · step by step</title>
 <style>
-  /* Same token values as /css/animations.css, repeated so the page also works when opened directly. */
   :root {
-    --wi-bg:#f5ebd9; --wi-panel:#faf6ed; --wi-panel-2:#fcf9f3; --wi-controls:#ecddc5;
-    --wi-border:#b9a793; --wi-border-soft:#d4c5b4; --wi-border-strong:#9c866d;
-    --wi-ink:#46433a; --wi-ink-strong:#38362e; --wi-ink-soft:#6b675c; --wi-ink-faint:#8b8779;
-    --wi-accent:#902015; --wi-accent-dark:#6d180f; --wi-accent-soft:#c28577; --wi-link:#821d13;
-    --wi-active:#cc2f22; --wi-examine:#b07d18; --wi-queue:#2a6a63; --wi-relax:#4a7c3f;
-    --wi-inert:#b6b1a1;
-    --wi-font-body:texgyrepagella, "TeX Gyre Pagella", Palatino, "Palatino Linotype", "Palatino LT STD", "URWPalladioL", "URW Palladio L", serif;
-    --wi-font-head:epigrafica, Optima, "URWClassicoT", "URW Classico", "URW Classico T", sans-serif;
-    --wi-font-mono:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --wi-radius:4px; --wi-radius-lg:5px;
     /* the names used inside the drawings of the individual pages, mapped onto the palette */
     --accent:var(--wi-active); --accent-soft:#f6e6df; --muted:var(--wi-ink-faint); --ink:var(--wi-ink-strong);
     --line:var(--wi-border-soft); --card:var(--wi-panel); --field:var(--wi-panel); --ghost:var(--wi-ink-faint);
@@ -28,7 +18,7 @@
     --t-x:#e8f0e2;
   }
   * { box-sizing:border-box; }
-  body { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
+  main.wi-anim { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
          font-size:19px; line-height:1.5; margin:0; padding:20px 26px 48px; }
   h1,h2,h3,.sim-title { font-family:var(--wi-font-head); letter-spacing:.05em; }
   h1 { font-size:1.55rem; color:var(--wi-accent); margin:0; }
@@ -153,6 +143,7 @@
   table.grid { border-collapse:collapse; font-family:var(--wi-font-mono); font-size:.92rem; }
   table.grid td, table.grid th { width:1.6em; min-width:1.6em; height:1.8em; text-align:center; padding:0; font-weight:normal; color:var(--wi-ink-strong); }
   table.grid td.b { border:1px solid var(--wi-border); }
+  table.grid tr.ghost { visibility:hidden; }
   table.grid td.guess { background:var(--guess); }
   table.grid td.match { background:var(--match); }
   table.grid td.alert { color:var(--wi-active); font-weight:bold; }
@@ -217,19 +208,12 @@
   /* code panel: the pseudocode, the line being executed highlighted */
   .codebox { background:var(--wi-panel); border:1px solid var(--wi-border-soft); border-radius:var(--wi-radius-lg); }
   .codebox > .sim-title { padding:10px 15px 0; }
-  .codescroll { position:relative; max-height:calc(100vh - 360px); min-height:200px; overflow:auto; padding:0 6px 10px; }
+  .codescroll { position:relative; max-height:calc(calc(100 * var(--wi-vh, 1vh)) - 360px); min-height:200px; overflow:auto; padding:0 6px 10px; }
   .sublabel { font-family:var(--wi-font-head); font-size:.66rem; letter-spacing:.09em; text-transform:uppercase;
               color:var(--wi-ink-faint); padding:10px 12px 3px; border-top:1px solid var(--wi-border-soft); margin-top:6px; }
   .sublabel:first-child { border-top:0; margin-top:0; padding-top:4px; }
   .codesec.active .sublabel { color:var(--wi-accent); }
-  .codesec.idle .cline { opacity:.55; }
-  .cline { display:flex; gap:9px; padding:1px 9px; font-family:var(--wi-font-mono); font-size:.74rem; line-height:1.6;
-           color:var(--wi-ink-strong); border-left:3px solid transparent; white-space:pre; }
-  .cline .ln { color:var(--wi-ink-faint); min-width:1.4em; text-align:right; user-select:none; flex:none; }
-  .cline .kw { color:var(--wi-accent); font-weight:bold; }
-  .cline .nu { color:var(--wi-queue); }
-  .cline .cm { color:var(--wi-ink-faint); font-style:italic; }
-  .cline.on { background:#f6e6df; border-left-color:var(--wi-active); }
+  .codesec.idle .wi-code { opacity:.55; }
 
   /* input editor, notes */
   details.editor { margin-top:16px; background:var(--wi-panel); border:1px solid var(--wi-border-soft); border-radius:var(--wi-radius-lg); }
@@ -253,7 +237,7 @@
   .exitp { position:fixed; bottom:10px; right:12px; z-index:20; font-size:.75rem; opacity:.5; }
   .exitp:hover, .exitp:focus-visible { opacity:1; }
   @media (max-width:760px) {
-    body { padding:16px 12px 40px; font-size:17px; }
+    main.wi-anim { padding:16px 12px 40px; font-size:17px; }
     h1 { font-size:1.3rem; }
     .controls { gap:8px 12px; padding:10px 12px; }
     .seg button { padding:5px 9px; font-size:.74rem; }
@@ -262,19 +246,179 @@
   @media (prefers-reduced-motion:reduce) { * { animation-duration:.001ms !important; transition-duration:.001ms !important; } }
 
 </style>
-<style>
-/* wild-inter.net: re-assert the site type stack over the page's own styles */
-h1, h2, h3, h4, h5, h6, .sim-title, .wi-caption { font-family: var(--wi-font-head); letter-spacing: .05em; }
-h1, h2, h3 { color: var(--wi-accent); }
-body { font-family: var(--wi-font-body); }
-</style>
+
+<script src="/assets/mathjax/wi-mathjax.js" data-output="chtml"></script>
+<script defer src="/assets/mathjax/v4/tex-chtml.js"></script>
 <script data-goatcounter="https://wild-inter-net.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<!-- the shared layer of the animation pages: last in <head>, after the page's own styles -->
+<link rel="stylesheet" href="/assets/animations/kit.css">
+<script src="/assets/animations/kit.js"></script>
 </head>
 <body>
+<div id="wi-frame">
+<template shadowrootmode="open">
+<link rel="stylesheet" href="/fonts/fontawesome/fontawesome-all.min.css">
+<link rel="stylesheet" href="/css/main.css">
+<style>
+  :host { display:block; }
+  :host([data-bare]) .wi-site { display:none; }
+  /* the site's header and footer exactly as on every other page of the site (the 800 px column, centered):
+     the logo and the menu stay where they are when a visitor comes from a unit page; only the stage is wide */
+  .wi-site-bottom { margin-top:36px; }
+</style>
+<div class="wi-site wi-site-top js"><header class="site-header">
 
-<div class="wi-topbar hide-p">
-  <a class="wi-home" href="https://www.wild-inter.net/">wild-inter.net</a>
+  <div class="wrapper"><a class="site-title" href="/">
+      <img class="site-mark" src="/assets/two-pivots.svg"
+           alt="" width="100" height="100" aria-hidden="true">
+      <span class="site-wordmark">
+        <span class="site-name">Sebastian Wild</span>
+        <span class="site-tagline">Algorithms Group &middot; Universität Marburg</span>
+      </span>
+    </a>
+
+    <nav class="site-nav" aria-label="Main">
+
+      <button type="button" class="menu-icon" id="menu-toggle"
+              aria-expanded="false" aria-controls="site-nav-menu">
+        <svg viewBox="0 0 18 15" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.031C17.335,0,18,0.665,18,1.484L18,1.484z"/>
+          <path fill="currentColor" d="M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0c0-0.82,0.665-1.484,1.484-1.484 h15.031C17.335,6.031,18,6.696,18,7.516L18,7.516z"/>
+          <path fill="currentColor" d="M18,13.516C18,14.335,17.335,15,16.516,15H1.484C0.665,15,0,14.335,0,13.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.031C17.335,12.031,18,12.696,18,13.516L18,13.516z"/>
+        </svg>
+        <span class="visually-hidden">Menu</span>
+      </button>
+
+      <div class="trigger" id="site-nav-menu">
+          <a class="page-link" href="/research/"
+             >Research</a>
+          <a class="page-link" href="/teaching/"
+             >Teaching</a>
+          <a class="page-link" href="/posts/"
+             >Blog</a>
+          <a class="page-link" href="/about/"
+             >About</a>
+      </div>
+
+    </nav>
+
+  </div>
+
+</header>
+
+<script>
+  /* Mobile menu. Without JS the CSS leaves the menu permanently expanded,
+     so navigation still works — see the `.js` guard in _sass/_layout.scss. */
+  (function () {
+    var btn = document.getElementById('menu-toggle');
+    if (!btn) return;
+    var nav = btn.parentNode;
+
+    function setOpen(open) {
+      nav.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    btn.addEventListener('click', function () {
+      setOpen(!nav.classList.contains('is-open'));
+    });
+
+    document.addEventListener('click', function (e) {
+      if (nav.classList.contains('is-open') && !nav.contains(e.target)) setOpen(false);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && nav.classList.contains('is-open')) {
+        setOpen(false);
+        btn.focus();
+      }
+    });
+  })();
+</script>
 </div>
+<slot></slot>
+<div class="wi-site wi-site-bottom"><footer class="site-footer">
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Sebastian Wild</h2>
+
+    <div class="footer-col-wrapper">
+
+      <div class="footer-col footer-col-1">
+        <p>Contact:</p>
+
+        <ul class="link-group">
+          <li><a href="mailto:%77%69%6C%64@%69%6E%66%6F%72%6D%61%74%69%6B.%75%6E%69-%6D%61%72%62%75%72%67.%64%65" title="Contact me">wild at informatik.uni-marburg.de</a></li>
+          <li><a href="mailto:%77%69%6C%64@%6C%69%76%65%72%70%6F%6F%6C.%61%63.%75%6B" title="Contact me">wild at liverpool.ac.uk</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x34EE39A78B149255">PGP</a></li>
+          <li><a href="mailto:%73%65%62%61%77%69%6C%64@%67%6D%61%69%6C.%63%6F%6D" title="Contact me">sebawild at gmail</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x38600ABC14973198">PGP</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://www.uni-marburg.de/de/fb12/arbeitsgruppen/algorith/team/sebastian-wild">Website at UMR</a></li>
+          <li><a href="https://www.liverpool.ac.uk/computer-science/staff/sebastian-wild">Website at UoL</a></li>
+          <li><a href="https://tcs.csc.liv.ac.uk">TCS @ Liverpool</a></li>
+        </ul>
+
+        <p class="footer-note">
+          Retired addresses (no longer read):
+          <span class="retired">wild at uwaterloo.ca</span>,
+          <span class="retired">wild at cs.uni-kl.de</span>.
+        </p>
+      </div>
+
+      <div class="footer-col footer-col-2">
+        <p>Elsewhere:</p>
+
+        <ul class="link-group">
+          <li><a href="https://github.com/sebawild" title="GitHub sebawild"><i class="fab fa-github" aria-hidden="true"></i> GitHub sebawild</a></li>
+          <li><a rel="me" href="https://mathstodon.xyz/@wild" title="Mastodon @wild@mathstodon.xyz"><i class="fab fa-mastodon" aria-hidden="true"></i> @wild@mathstodon.xyz</a></li>
+          <li><a href="https://bsky.app/profile/sebastianwild.bsky.social" title="Bluesky @sebastianwild.bsky.social"><span aria-hidden="true">🦋</span> @sebastianwild</a></li>
+          <li><a href="https://www.linkedin.com/in/sebastian-wild-liverpool/"><i class="fab fa-linkedin" aria-hidden="true"></i> LinkedIn profile</a></li>
+          <li><a href="https://www.youtube.com/c/SebastianWildLectures"><i class="fab fa-youtube" aria-hidden="true"></i> YouTube channel</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://orcid.org/0000-0002-6061-9177" title="ORCID: 0000-0002-6061-9177"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-orcid"/></svg>
+ 0000-0002-6061-9177</a></li>
+          <li><a href="https://scholar.google.de/citations?user=aMyZiK0AAAAJ"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-google-scholar"/></svg>
+ Google Scholar</a></li>
+          <li><a href="https://dblp.uni-trier.de/pers/hd/w/Wild:Sebastian"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-dblp"/></svg>
+ dblp</a></li>
+          <li><a href="https://www.semanticscholar.org/author/3124206"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-semantic-scholar"/></svg>
+ Semantic Scholar</a></li>
+          <li><a href="https://arxiv.org/a/wild_s_2"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-arxiv"/></svg>
+ arXiv</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col footer-col-3">
+        <p>Quick links:</p>
+        <ul class="link-group">
+          <li><a href="/publications/">my publications</a></li>
+          <li><a href="/cv.html">my CV</a></li>
+          <li><a href="/feed.xml">RSS feed</a></li>
+          <li><a href="https://disk.wild-inter.net/sharing/WwXHITc2j">my library</a></li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</footer>
+</div>
+</template>
+<div class="wi-frame-way hide-p">
+  <span class="wi-way"><a class="wi-way-unit" href="/teaching/ea/winter26-27/06-string-matching" data-unit="/teaching/ea/winter26-27/06-string-matching">← Unit 6: String Matching — What's behind Ctrl+F?</a><a class="wi-way-all" href="/teaching/">Teaching</a>
+  </span>
+  <span class="wi-size" title="Size of this page; it is remembered for this page only (unlike the zoom of the browser)">
+    <button type="button" data-wik-size="-" aria-label="Smaller">A−</button><button type="button" data-wik-size="0" data-wik-size-now aria-label="Default size">100 %</button><button type="button" data-wik-size="+" aria-label="Larger">A+</button>
+  </span>
+</div>
+<main class="wi-anim" id="content">
 
 <div class="titlebar">
   <h1>The Knuth-Morris-Pratt algorithm</h1>
@@ -424,19 +568,6 @@ const motionOK = () => ANIMATE && !MEASURING && !(window.matchMedia && matchMedi
 
 /* ── pseudocode panel ─────────────────────────────────────────────── */
 const KEYWORDS = ['procedure','for','while','do','if','then','else','return','break','end','new','array','initialized','to','loop','inner','each'];
-function hlCodeLine(line){
-  const ci = line.indexOf('//');
-  let code = ci >= 0 ? line.slice(0, ci) : line;
-  const comment = ci >= 0 ? line.slice(ci) : '';
-  let out = '', re = /([A-Za-z_][A-Za-z0-9_]*)|(\d+)|([\s\S])/g, m;
-  while ((m = re.exec(code)) !== null) {
-    if (m[1]) out += KEYWORDS.includes(m[1]) ? `<span class="kw">${m[1]}</span>` : esc(m[1]);
-    else if (m[2]) out += `<span class="nu">${m[2]}</span>`;
-    else out += esc(m[3]);
-  }
-  if (comment) out += `<span class="cm">${esc(comment)}</span>`;
-  return out;
-}
 const codeLineEls = {}, codeSecEls = {};
 function buildCodePanel(sections){
   const box = $('#code-container');
@@ -444,17 +575,13 @@ function buildCodePanel(sections){
     const wrap = document.createElement('div'); wrap.className = 'codesec';
     const head = document.createElement('div'); head.className = 'sublabel'; head.textContent = sec.title;
     wrap.appendChild(head);
-    codeLineEls[sec.key] = [];
-    sec.lines.forEach((line, i) => {
-      const d = document.createElement('div'); d.className = 'cline';
-      d.innerHTML = `<span class="ln">${i + 1}</span><span>${line === '' ? ' ' : hlCodeLine(line)}</span>`;
-      wrap.appendChild(d); codeLineEls[sec.key].push(d);
-    });
+    const code = document.createElement('div'); wrap.appendChild(code);
+    codeLineEls[sec.key] = WIKit.code(code, sec.lines, { kw: KEYWORDS });   /* the kit sets the code: README, "Code panels" */
     box.appendChild(wrap); codeSecEls[sec.key] = wrap;
   });
 }
 function highlightCode(code){
-  for (const k in codeLineEls) codeLineEls[k].forEach(s => s.classList.remove('on'));
+  for (const k in codeLineEls) codeLineEls[k].forEach(s => s.classList.remove('cur'));
   const act = code && codeSecEls[code.sec] ? code.sec : null;
   for (const k in codeSecEls) {
     codeSecEls[k].classList.toggle('active', k === act);
@@ -464,7 +591,7 @@ function highlightCode(code){
   let first = null;
   (code.lines || []).forEach(i => {
     const d = codeLineEls[act][i - 1];   // 1-based line numbers
-    if (d) { d.classList.add('on'); if (!first) first = d; }
+    if (d) { d.classList.add('cur'); if (!first) first = d; }
   });
   /* keep the highlighted line (or at least the active section) in view inside the code box */
   const box = $('#code-container'), tgt = first || codeSecEls[act];
@@ -1192,39 +1319,39 @@ function groupedEdges(delta, sigma, q){
 const PSEUDO = [
   { key: 'fl', title: 'procedure failureLinks(P[0..m))   — stage 1',
     lines: [
-      'procedure failureLinks(P[0..m)):',
-      '    fail[0] := 0',
-      '    x := 0',
-      '    for j := 1, ..., m − 1 do',
-      '        fail[j] := x',
+      'procedure failureLinks($P[0..m)$):',
+      '    $\\mathit{fail}[0] \\mathrel{:=} 0$',
+      '    $x \\mathrel{:=} 0$',
+      '    for $j \\mathrel{:=} 1, \\ldots, m - 1$ do',
+      '        $\\mathit{fail}[j] \\mathrel{:=} x$',
       '        // update failure state using failure links:',
-      '        while P[x] ≠ P[j]',
-      '            if x == 0 then',
-      '                x := −1;  break',
+      '        while $P[x] \\ne P[j]$',
+      '            if $x \\mathrel{==} 0$ then',
+      '                $x \\mathrel{:=} -1$;  break',
       '            else',
-      '                x := fail[x]',
+      '                $x \\mathrel{:=} \\mathit{fail}[x]$',
       '        end while',
-      '        x := x + 1',
+      '        $x \\mathrel{:=} x + 1$',
       '    end for'
     ] },
   { key: 'kmp', title: 'procedure KMP(T[0..n), P[0..m))   — stage 2',
     lines: [
-      'procedure KMP(T[0..n), P[0..m)):',
-      '    fail[0..m] := failureLinks(P)',
-      '    i := 0     // current position in T',
-      '    q := 0     // current state of KMP automaton',
-      '    while i < n do',
-      '        if T[i] == P[q] then',
-      '            i := i + 1;  q := q + 1',
-      '            if q == m then',
-      '                return i − q      // occurrence found',
-      '        else                      // i.e. T[i] ≠ P[q]',
-      '            if q ≥ 1 then',
-      '                q := fail[q]      // follow one ×',
+      'procedure KMP($T[0..n)$, $P[0..m)$):',
+      '    $\\mathit{fail}[0..m] \\mathrel{:=}$ failureLinks($P$)',
+      '    $i \\mathrel{:=} 0$     // current position in $T$',
+      '    $q \\mathrel{:=} 0$     // current state of KMP automaton',
+      '    while $i < n$ do',
+      '        if $T[i] \\mathrel{==} P[q]$ then',
+      '            $i \\mathrel{:=} i + 1$;  $q \\mathrel{:=} q + 1$',
+      '            if $q \\mathrel{==} m$ then',
+      '                return $i - q$      // occurrence found',
+      '        else                      // i.e. $T[i] \\ne P[q]$',
+      '            if $q \\ge 1$ then',
+      '                $q \\mathrel{:=} \\mathit{fail}[q]$      // follow one ×',
       '            else',
-      '                i := i + 1',
+      '                $i \\mathrel{:=} i + 1$',
       '    end while',
-      '    return NO_MATCH'
+      '    return `NO_MATCH`'
     ] }
 ];
 
@@ -1420,11 +1547,15 @@ function renderPre(s){
     t: ch(c), cls: 'b ' + (k === s.j ? 'guess alert cur' : (s.cmpAt === k ? 'match cur' : (s.j != null && k < s.j ? '' : '')))
   }));
   const rows = [rulerRow(m), { label: 'P:', cells: pcells }];
-  if (s.j != null && s.x >= 0) {                       /* border illustration */
+  {                                                    /* border illustration */
+    /* the row is always there (invisible while there is nothing to show), so that nothing moves when it comes and goes */
+    const on = s.j != null && s.x >= 0;
     const cells = new Array(m).fill(null).map(() => ({ t: '', cls: '' }));
-    for (let k = 0; k < s.x && s.j - s.x + k < m; k++) cells[s.j - s.x + k] = { t: ch(P[k]), cls: 'b match' };
-    if (s.j - s.x >= 0 && s.x >= 0 && s.j < m) cells[s.j] = { t: s.cmpAt === s.x ? ch(P[s.x]) : '', cls: 'b guess' + (s.cmpAt === s.x ? ' cur' : '') };
-    rows.push({ label: 'P[0..x):', cells, note: `x = ${s.x} — this prefix of P is also a suffix of P[1..${s.j})` });
+    if (on) {
+      for (let k = 0; k < s.x && s.j - s.x + k < m; k++) cells[s.j - s.x + k] = { t: ch(P[k]), cls: 'b match' };
+      if (s.j - s.x >= 0 && s.x >= 0 && s.j < m) cells[s.j] = { t: s.cmpAt === s.x ? ch(P[s.x]) : '', cls: 'b guess' + (s.cmpAt === s.x ? ' cur' : '') };
+    }
+    rows.push({ label: 'P[0..x):', cells, cls: on ? '' : 'ghost', note: on ? `x = ${s.x} — this prefix of P is also a suffix of P[1..${s.j})` : '' });
   }
   const fcells = Array.from({ length: m + 1 }, (_, k) => ({
     t: fail[k] === undefined ? '·' : fail[k],
@@ -1517,6 +1648,39 @@ App.init({ pseudo: PSEUDO, compute, render, fields: ['T', 'P', 'stage'], lines: 
     return null;
   } });
 
+</script>
+
+<!-- animation kit, settings of this page (_tools/README-animation-kit.md) -->
+<script>
+window.WI_KIT_CONFIG = {
+  "steady": {"prerun": true}
+};
+</script>
+
+
+</main>
+</div>
+<script>
+/* the frame: shadow tree where the browser did not build it; the site's mobile menu; the way back */
+(function () {
+  var h = document.getElementById('wi-frame'), t = h && h.querySelector('template[shadowrootmode]');
+  if (t && !h.shadowRoot) { try { h.attachShadow({ mode: 'open' }).appendChild(t.content); t.remove(); } catch (e) {} }
+  var r = h && h.shadowRoot, btn = r && r.getElementById('menu-toggle');
+  if (btn) {
+    var nav = btn.parentNode, setOpen = function (open) { nav.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+    btn.addEventListener('click', function (e) { e.stopPropagation(); setOpen(!nav.classList.contains('is-open')); });
+    document.addEventListener('click', function () { if (nav.classList.contains('is-open')) setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+  }
+  /* several units use this page: show the one the visitor came from */
+  var us = document.querySelectorAll('.wi-way-unit'), from = '';
+  try { from = new URL(document.referrer).pathname.replace(/(index)?(\.html)?$/, ''); } catch (e) {}
+  if (us.length > 1) {
+    var hit = null; us.forEach(function (a) { if (from && a.getAttribute('data-unit').replace(/(\.html)?$/, '') === from) hit = a; });
+    us.forEach(function (a) { if (hit ? a !== hit : true) a.classList.add('wi-way-more'); });
+    if (!hit) document.querySelector('.wi-way').classList.add('wi-way-list');
+  }
+})();
 </script>
 </body>
 </html>

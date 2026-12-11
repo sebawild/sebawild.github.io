@@ -1,0 +1,2270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="stylesheet" href="/fonts/pagella/stylesheet.css">
+<link rel="stylesheet" href="/fonts/epigrafica/stylesheet.css">
+<link rel="stylesheet" href="/css/animations.css">
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Space-efficient Hierholzer · Eulerian cycles, step by step</title>
+<style>
+  :root {
+    --wi-bg:#f5ebd9; --wi-panel:#faf6ed; --wi-panel-2:#fcf9f3; --wi-controls:#ecddc5;
+    --wi-border:#b9a793; --wi-border-soft:#d4c5b4; --wi-border-strong:#8d897c;
+    --wi-ink:#46433a; --wi-ink-strong:#38362e; --wi-ink-soft:#6b675c; --wi-ink-faint:#8b8779;
+    --wi-accent:#902015; --wi-accent-dark:#6d180f; --wi-accent-soft:#c28577; --wi-link:#821d13;
+    --wi-active:#cc2f22; --wi-examine:#b07d18; --wi-queue:#2a6a63; --wi-relax:#4a7c3f;
+    --wi-inert:#b6b1a1;
+    --wi-font-body:texgyrepagella, Palatino, "Palatino Linotype", "Palatino LT STD", "URWPalladioL", "URW Palladio L", serif;
+    --wi-font-head:epigrafica, Optima, "URWClassicoT", "URW Classico", "URW Classico T", sans-serif;
+    --wi-font-mono:ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --wi-radius:4px; --wi-radius-lg:5px;
+    /* page-specific tints, derived from the palette */
+    --hot:#f6e6df; --search-soft:#e1ece9; --emit-soft:#f3e7cc;
+  }
+  * { box-sizing:border-box; }
+  body { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
+         font-size:19px; line-height:1.5; margin:0; padding:20px 26px 48px; }
+  h1,h2,h3,.sim-title,.wi-caption { font-family:var(--wi-font-head); letter-spacing:.05em; }
+  h1 { font-size:1.55rem; color:var(--wi-accent); margin:0; }
+  .titlebar { display:flex; align-items:center; justify-content:space-between; gap:18px;
+              flex-wrap:wrap; margin:0 0 6px; }
+  a { color:var(--wi-link); text-decoration:none; }
+  a:hover { color:var(--wi-ink); text-shadow:0 0 5px var(--wi-accent-soft); }
+  .subtitle { font-size:.86rem; color:var(--wi-ink-soft); margin:0 0 16px; max-width:100ch; line-height:1.5; }
+  .subtitle .cite { display:block; margin-top:4px; color:var(--wi-ink-faint); font-style:italic; }
+  .hint code, .subtitle code { background:var(--wi-controls); padding:1px 5px; border-radius:3px; font-size:.85em; font-family:var(--wi-font-mono); }
+
+  /* --- control chrome --- */
+  .controls { display:flex; flex-wrap:wrap; gap:12px 22px; align-items:center;
+              background:var(--wi-controls); border:1px solid var(--wi-border-soft);
+              border-radius:var(--wi-radius-lg); padding:12px 18px; margin-bottom:14px; }
+  .ctl { display:flex; align-items:center; gap:8px; }
+  .ctl > label, .lbl { font-family:var(--wi-font-head); font-size:.72rem; text-transform:uppercase;
+                       letter-spacing:.08em; color:var(--wi-ink-strong); }
+  button { font-family:var(--wi-font-head); letter-spacing:.03em; background:var(--wi-panel);
+           color:var(--wi-ink-strong); border:1px solid var(--wi-border); border-radius:var(--wi-radius);
+           padding:6px 13px; font-size:.85rem; cursor:pointer;
+           transition:background .15s,border-color .15s,color .15s; }
+  button:hover:not(:disabled) { background:var(--wi-panel-2); border-color:var(--wi-border-strong); }
+  button:disabled { opacity:.4; cursor:default; }
+  button.pri { background:var(--wi-accent); border-color:var(--wi-accent); color:var(--wi-panel-2); }
+  button.pri:hover:not(:disabled) { background:var(--wi-accent-dark); border-color:var(--wi-accent-dark); }
+  button.icon { font-family:var(--wi-font-body); font-variant-emoji:text;
+                font-size:1.02rem; line-height:1.1; padding:4px 0; width:2.5em; text-align:center; }
+  select, input[type=text], input[type=number] { font-family:var(--wi-font-body); background:var(--wi-panel);
+           color:var(--wi-ink); border:1px solid var(--wi-border); border-radius:var(--wi-radius);
+           padding:4px 7px; font-size:.85rem; }
+  select#presets { max-width:30em; }
+  input[type=number] { width:3.6em; }
+  input[type=range] { accent-color:var(--wi-accent); cursor:pointer; vertical-align:middle; }
+  .seg { display:inline-flex; border:1px solid var(--wi-border); border-radius:var(--wi-radius); overflow:hidden; }
+  .seg button { border:0; border-radius:0; padding:5px 12px; font-size:.8rem; background:var(--wi-panel); }
+  .seg button + button { border-left:1px solid var(--wi-border); }
+  .seg button.on { background:var(--wi-accent); color:var(--wi-panel-2); }
+  .ctl > label.chk { font-family:var(--wi-font-body); text-transform:none; letter-spacing:0; font-size:.8rem; color:var(--wi-ink-soft); }
+  label.chk { display:flex; align-items:center; gap:6px; font-size:.8rem; color:var(--wi-ink-soft); cursor:pointer; }
+  label.chk input { accent-color:var(--wi-accent); }
+  .small { font-size:.75rem; color:var(--wi-ink-faint); }
+  a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible,
+  [tabindex]:focus-visible { outline:2px solid var(--wi-accent); outline-offset:2px; border-radius:2px; }
+
+  /* --- transport: slider + phase bar --- */
+  .transport { background:var(--wi-controls); border:1px solid var(--wi-border-soft);
+               border-radius:var(--wi-radius-lg); padding:10px 18px 12px; margin-bottom:18px; }
+  .transport-row { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-start; }
+  .progress { flex:1 1 320px; min-width:220px; --thumb:8px; }
+  .progress input[type=range] { display:block; width:100%; margin:0; }
+  .stepno { font-family:var(--wi-font-mono); font-size:.76rem; color:var(--wi-ink-faint);
+            white-space:nowrap; text-align:right; padding-top:4px; }
+  .phasebar { display:flex; margin:5px var(--thumb) 0; width:calc(100% - var(--thumb) - var(--thumb)); }
+  .phasebtn { position:relative; overflow:hidden;
+              flex-grow:1; flex-basis:0; min-width:0; padding:3px 4px; font-size:.68rem; line-height:1.3;
+              font-family:var(--wi-font-head); letter-spacing:.03em;
+              background:var(--wi-panel); border:1px solid var(--wi-border-soft);
+              border-left-width:0; border-radius:0; color:var(--wi-ink-faint); cursor:pointer;
+              text-overflow:ellipsis; white-space:nowrap; }
+  .phasebtn:first-child { border-left-width:1px; border-radius:var(--wi-radius) 0 0 var(--wi-radius); }
+  .phasebtn:last-child { border-radius:0 var(--wi-radius) var(--wi-radius) 0; }
+  .phasebtn .fill { position:absolute; left:0; top:0; bottom:0; background:#eedcd3;
+                    border-right:1px solid var(--wi-accent-soft); transition:width .12s linear; }
+  .phasebtn.ph-search .fill { background:var(--search-soft); border-right-color:var(--wi-queue); }
+  .phasebtn.ph-emit .fill { background:var(--emit-soft); border-right-color:var(--wi-examine); }
+  .phasebtn .fill.empty { border-right:0; }
+  .phasebtn .lab { position:relative; }
+  .phasebtn.ph-search .lab { color:var(--wi-queue); }
+  .phasebtn.ph-emit .lab { color:#8a6212; }
+  .phasebtn.on { border-color:var(--wi-accent-soft); font-weight:bold; }
+  .phasebtn.past .fill { border-right-color:transparent; }
+
+  /* --- stage: two resizable columns --- */
+  .stage { display:grid; grid-template-columns:minmax(0, var(--left, 1.25fr)) 14px minmax(330px, 1fr);
+           align-items:start; }
+  .col { display:flex; flex-direction:column; gap:14px; min-width:0; }
+  .sim-box { background:var(--wi-panel); border:1px solid var(--wi-border-soft);
+             border-radius:var(--wi-radius-lg); padding:12px 15px; }
+  .sim-title { font-size:.72rem; text-transform:uppercase; letter-spacing:.1em;
+               color:var(--wi-ink-faint); margin:0 0 9px; display:flex; justify-content:space-between;
+               align-items:baseline; gap:10px; }
+  .sim-title .rhs { text-transform:none; letter-spacing:.02em; font-family:var(--wi-font-body);
+                    font-style:italic; font-size:1.05em; color:var(--wi-ink-soft); text-align:right; }
+
+  /* splitters: a vertical one between the columns, horizontal ones under the
+     graph canvas and the incidence lists. Double-click restores the default. */
+  .vgutter { align-self:stretch; cursor:col-resize; position:relative; touch-action:none; }
+  .vgutter::before { content:""; position:absolute; top:0; bottom:0; left:6px; width:2px; border-radius:1px;
+                     background:var(--wi-border-soft); transition:background .15s; }
+  .hgutter { height:12px; margin:2px 0 -4px; cursor:row-resize; position:relative; touch-action:none; }
+  .hgutter::before { content:""; position:absolute; left:0; right:0; top:5px; height:2px; border-radius:1px;
+                     background:var(--wi-border-soft); transition:background .15s; }
+  .vgutter::after, .hgutter::after { content:""; position:absolute; background:var(--wi-border);
+                     border-radius:2px; transition:background .15s; }
+  .vgutter::after { left:4px; width:6px; top:90px; height:38px; }
+  .hgutter::after { top:3px; height:6px; left:50%; width:38px; margin-left:-19px; }
+  .vgutter:hover::before, .hgutter:hover::before, .dragging::before { background:var(--wi-accent-soft); }
+  .vgutter:hover::after, .hgutter:hover::after, .dragging::after { background:var(--wi-accent); }
+  body.resizing, body.resizing * { user-select:none !important; }
+  body.resizing-col, body.resizing-col * { cursor:col-resize !important; }
+  body.resizing-row, body.resizing-row * { cursor:row-resize !important; }
+
+  @media (max-width:1000px) {
+    .stage { grid-template-columns:minmax(0,1fr); row-gap:14px; }
+    .vgutter { display:none; }
+  }
+
+  /* --- graph --- */
+  .gwrap { background:var(--wi-bg); border-radius:var(--wi-radius); overflow:hidden; }
+  svg#graph { display:block; }
+  .epath,.ehalo { transition:stroke .22s,stroke-width .22s,stroke-opacity .22s,stroke-dasharray .22s; }
+  .earrow { transition:fill .22s; }
+  .vdisc { stroke:var(--wi-ink-strong); stroke-width:1.6; transition:fill .22s; }
+  .vring { stroke:var(--wi-accent); stroke-width:2; transition:stroke-opacity .22s; }
+  .vlabel { font-family:var(--wi-font-body); font-size:16px; fill:var(--wi-ink-strong); pointer-events:none; }
+  .vstart { font-family:var(--wi-font-body); font-size:13px; font-style:italic; fill:var(--wi-accent);
+            stroke:var(--wi-bg); stroke-width:3.2px; paint-order:stroke; stroke-linejoin:round; }
+  .ebadge circle { fill:var(--wi-panel-2); stroke:var(--wi-accent); stroke-width:1.2; }
+  .ebadge text { font-family:var(--wi-font-body); fill:var(--wi-accent); font-weight:700; font-size:12px; }
+  .ebadge { transition:opacity .25s; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:9px; font-size:.72rem; color:var(--wi-ink-soft); }
+  .legend > span { display:inline-flex; align-items:center; gap:6px; }
+  .legend svg { display:block; }
+
+  /* --- status --- */
+  .status { background:var(--wi-controls); border:1px solid var(--wi-border-soft);
+            border-radius:var(--wi-radius); padding:10px 13px; font-size:.9rem;
+            color:var(--wi-ink-strong); min-height:96px; }
+  .status .regs { font-size:.76rem; color:var(--wi-ink-soft); margin-bottom:5px; font-variant-numeric:tabular-nums; }
+  .status .regs b { color:var(--wi-ink-strong); }
+  .status .V { color:var(--wi-accent); font-weight:700; }
+  .status .num { font-variant-numeric:tabular-nums; }
+  .sc { font-variant:small-caps; letter-spacing:.02em; }
+  .tagRed { color:var(--wi-accent); font-weight:700; }
+  .tagGreen { color:var(--wi-relax); font-weight:700; }
+  .tagSky { color:var(--wi-queue); font-weight:700; }
+
+  /* --- pseudocode --- */
+  .code { padding:2px 0 4px; }
+  .cl { display:grid; grid-template-columns:1.7em 1fr; font-size:.8rem; line-height:1.6;
+        padding:0 9px 0 0; border-left:3px solid transparent; color:var(--wi-ink-strong);
+        transition:background .18s,border-color .18s; }
+  .cl .no { color:var(--wi-ink-faint); font-family:var(--wi-font-mono); font-size:.72rem; text-align:right;
+            padding-right:7px; user-select:none; padding-top:.18em; }
+  .cl.hot { background:var(--hot); border-left-color:var(--wi-active); }
+  .cl.hot .no { color:var(--wi-active); }
+  .cl.call { background:rgba(246,230,223,.5); border-left-color:var(--wi-accent-soft); }
+  .cl.blank { line-height:.7; }
+  .cl b { color:var(--wi-accent); font-weight:700; }
+  .cl .fn { font-style:normal; }
+  .cl .cm { color:var(--wi-ink-faint); font-style:italic; font-size:.94em; }
+  .cl .txt { white-space:pre-wrap; }
+  .cnote { font-size:.72rem; color:var(--wi-ink-faint); margin:8px 0 0; line-height:1.45;
+           border-top:1px solid var(--wi-border-soft); padding-top:7px; }
+
+  /* --- working memory --- */
+  .arrays { overflow-x:auto; }
+  table.st { border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:.84rem; }
+  table.st th, table.st td { border:1px solid var(--wi-border-soft); padding:2px 5px; text-align:center;
+           min-width:2.2em; height:1.85em; white-space:nowrap; transition:background .2s,color .2s; }
+  table.st th.rowh { text-align:right; padding:2px 9px 2px 4px; border:none; color:var(--wi-ink-soft);
+           font-weight:400; font-style:italic; min-width:0; }
+  table.st tr.hdr th { border:none; border-bottom:1.4px solid var(--wi-ink); color:var(--wi-ink-faint); font-weight:700; font-style:normal; }
+  table.st td.cur { background:var(--emit-soft); }
+  table.st td.one { color:var(--wi-relax); font-weight:700; }
+  table.st td.zero, table.st td.exh { color:var(--wi-inert); }
+  table.st td.bset { color:var(--wi-accent); font-weight:700; }
+  table.st td.bset.spent { color:var(--wi-ink-faint); font-weight:400; }
+  table.st td .of { color:var(--wi-inert); font-size:.78em; }
+  table.st td.flash { background:var(--wi-accent); color:var(--wi-panel-2); font-weight:700; }
+  table.st td.flash .of { color:var(--wi-panel-2); }
+  table.st .vcol.curv { color:var(--wi-accent); }
+  .tnote { font-size:.72rem; color:var(--wi-ink-faint); margin:8px 0 0; line-height:1.45; }
+
+  /* --- incidence lists --- */
+  .adjscroll { overflow:auto; padding-right:4px; }
+  .arow { display:grid; grid-template-columns:2.4em 1fr; align-items:start; gap:6px; padding:4px 4px 2px;
+          border-bottom:1px dotted var(--wi-border-soft); }
+  .arow:last-child { border-bottom:none; }
+  .arow.curV { background:linear-gradient(90deg, var(--emit-soft), rgba(243,231,204,0) 70%); }
+  .arow .vlab { font-size:.92rem; font-weight:700; text-align:right; padding-top:3px; color:var(--wi-ink-soft); }
+  .arow.curV .vlab { color:var(--wi-accent); }
+  .lists { display:flex; flex-wrap:wrap; gap:2px 20px; align-items:flex-start; }
+  .lst { display:flex; align-items:center; padding-bottom:10px; position:relative; }
+  .lst .lname { font-size:.76rem; color:var(--wi-queue); font-style:italic; margin-right:6px; white-space:nowrap; }
+  .lst.out .lname { color:var(--wi-ink-soft); }
+  .cell { position:relative; min-width:2em; height:1.7em; display:flex; align-items:center; justify-content:center;
+          border:1.3px solid var(--wi-queue); background:var(--search-soft); color:var(--wi-ink-strong);
+          font-size:.82rem; border-radius:2px; padding:0 4px; font-variant-numeric:tabular-nums;
+          transition:background .2s,border-color .2s,color .2s,opacity .2s,box-shadow .2s; }
+  .lst.out .cell { border-color:var(--wi-border-strong); background:var(--wi-panel-2); }
+  .cell.used { opacity:.38; }
+  .cell.used::after { content:""; position:absolute; left:8%; right:8%; top:50%; height:1px; background:currentColor; opacity:.75; }
+  .cell.cur, .lst.out .cell.cur { border-color:var(--wi-active); border-width:2px; background:var(--hot);
+          color:var(--wi-accent); font-weight:700; opacity:1; }
+  .cell.cur::after, .cell.reserved::after { display:none; }
+  .cell.reserved, .lst.out .cell.reserved { border-color:var(--wi-accent); border-style:dashed; background:var(--hot);
+          opacity:1; color:var(--wi-accent); font-weight:700; }
+  .cell.peek { box-shadow:0 0 0 2px rgba(42,106,99,.45); }
+  .cell .rmark { position:absolute; top:-8px; right:-6px; font-size:.6rem; color:var(--wi-accent); font-weight:700;
+          background:var(--wi-panel); padding:0 1px; line-height:1; }
+  .link { color:var(--wi-queue); font-size:.76rem; padding:0 3px; user-select:none; opacity:.7; }
+  .lst.out .link { color:var(--wi-inert); }
+  .nil { color:var(--wi-inert); font-size:.82rem; padding-left:3px; }
+  .caret { position:absolute; top:0; left:0; width:0; height:0;
+           border-left:5px solid transparent; border-right:5px solid transparent; border-bottom:7px solid var(--wi-accent);
+           transition:transform .3s cubic-bezier(.4,0,.2,1),opacity .2s; pointer-events:none; }
+  .caret.in { border-bottom-color:var(--wi-queue); }
+  .caret.dim { opacity:.3; border-bottom-color:var(--wi-ink-faint); }
+
+  /* --- tour --- */
+  .tour { display:flex; flex-wrap:wrap; gap:5px 4px; }
+  .eb { display:inline-flex; flex-direction:column; align-items:center; min-width:3.4em;
+        border:1.3px solid var(--wi-ink-soft); border-radius:3px; background:var(--wi-panel-2);
+        padding:0 5px 1px; line-height:1.2; transition:background .2s,border-color .2s; }
+  .eb .k { font-size:.58rem; color:var(--wi-accent); font-variant-numeric:tabular-nums; align-self:flex-start; }
+  .eb .e { font-size:.82rem; color:var(--wi-ink-strong); white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .eb.last { border-color:var(--wi-accent); border-width:2px; background:var(--hot); }
+  .eb.last .e { color:var(--wi-accent); font-weight:700; }
+  .eb.empty { border-style:dashed; border-color:var(--wi-border-soft); background:transparent; }
+  .eb.empty .k { color:var(--wi-inert); }
+
+  /* --- input & tests --- */
+  details.editor { margin-top:18px; background:var(--wi-panel); border:1px solid var(--wi-border-soft);
+                   border-radius:var(--wi-radius-lg); }
+  details.editor > summary { cursor:pointer; padding:11px 16px; font-family:var(--wi-font-head);
+                             font-size:.78rem; letter-spacing:.06em; color:var(--wi-ink-soft); }
+  details.editor[open] > summary { border-bottom:1px solid var(--wi-border-soft); color:var(--wi-accent); }
+  .editor-body { padding:14px 16px 16px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+                 gap:16px; align-items:start; }
+  .editor-body.one { grid-template-columns:1fr; }
+  @media (max-width:760px) { .editor-body { grid-template-columns:1fr; } }
+  textarea { width:100%; height:190px; font-family:var(--wi-font-mono); font-size:.76rem;
+             background:var(--wi-panel-2); color:var(--wi-ink); border:1px solid var(--wi-border);
+             border-radius:var(--wi-radius); padding:8px; resize:vertical; }
+  .hint { font-size:.76rem; color:var(--wi-ink-soft); line-height:1.5; }
+  .row { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin-top:8px; }
+  .err { color:var(--wi-active); font-size:.78rem; min-height:1.2em; margin-top:6px; }
+  .err.ok { color:var(--wi-relax); }
+  #testout { font-family:var(--wi-font-mono); font-size:.72rem; line-height:1.65; white-space:pre-wrap;
+             background:var(--wi-panel-2); border:1px solid var(--wi-border-soft); border-radius:var(--wi-radius);
+             padding:11px 13px; max-height:360px; overflow:auto; color:var(--wi-ink-soft); margin-top:10px; }
+  .pass { color:var(--wi-relax); font-weight:700; }
+  .fail { color:var(--wi-active); font-weight:700; }
+  .thead { color:var(--wi-ink-strong); font-weight:700; }
+
+  @media (max-width:760px) {
+    body { padding:16px 12px 40px; font-size:17px; }
+    .titlebar { flex-direction:column; align-items:flex-start; gap:8px; }
+    h1 { font-size:1.3rem; }
+    .controls { gap:8px 12px; padding:10px 12px; }
+    .ctl { flex-wrap:wrap; gap:6px; }
+    .lbl, .ctl > label { font-size:.64rem; }
+    button { padding:6px 10px; font-size:.8rem; }
+    .phasebtn { font-size:.6rem; padding:3px 2px; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    * { animation-duration:.001ms !important; transition-duration:.001ms !important; }
+  }
+</style>
+<style>
+/* wild-inter.net: re-assert the site type stack over the page's own styles */
+h1, h2, h3, h4, h5, h6, .sim-title, .wi-caption {
+  font-family: var(--wi-font-head);
+  letter-spacing: .05em;
+}
+h1, h2, h3 { color: var(--wi-accent); }
+body { font-family: var(--wi-font-body); }
+</style>
+</head>
+<body>
+
+<div class="wi-topbar">
+  <a class="wi-home" href="https://www.wild-inter.net/">wild-inter.net</a>
+</div>
+
+<div class="titlebar">
+  <h1>Space-efficient Hierholzer &nbsp;·&nbsp; Eulerian cycles, step by step</h1>
+</div>
+
+<p class="subtitle">
+  An Eulerian cycle of a directed graph in <i>O</i>(<i>m</i>) time and <i>O</i>(<i>n</i>&#8201;lg&#8201;<i>m</i>) bits of
+  working space, with no stack. The walk explores by crossing <b>in-edges backwards</b> and grows an in-tree towards
+  <i>v</i><sub>0</sub> on the way; a vertex whose in-edges are all used <b>emits</b> its out-edges, its tree edge last &mdash;
+  and the edges come out as an Eulerian cycle, in order. Drag the splitters to rearrange the page.
+  <span class="cite">Ziad Ismaili Alaoui, Detlef Plump, Sebastian Wild. <i>SOSA 2026</i>.
+  <a href="https://www.wild-inter.net/publications/ismaili-alaoui-plump-wild-2026">paper</a> ·
+  <a href="https://arxiv.org/abs/2508.05251">arXiv:2508.05251</a></span>
+</p>
+
+<div class="controls">
+  <div class="ctl">
+    <label for="presets">Example</label>
+    <select id="presets"></select>
+  </div>
+  <div class="ctl">
+    <span class="lbl">Random</span>
+    <input type="number" id="rn" min="2" max="40" value="7" title="number of vertices">
+    <span class="small">vertices,</span>
+    <input type="number" id="rc" min="0" max="12" value="2" title="extra random cycles">
+    <span class="small">extra cycles</span>
+    <button id="b-random">New</button>
+  </div>
+  <div class="ctl">
+    <label for="startv">Start <i style="text-transform:none">v</i><sub>0</sub></label>
+    <select id="startv" title="Starting vertex v₀"></select>
+  </div>
+  <div class="ctl">
+    <span class="lbl">Detail</span>
+    <span class="seg">
+      <button id="gran-fine" class="on" title="Every step of the pseudocode">Every step</button>
+      <button id="gran-coarse" title="One snapshot per iteration of the main loop, as in Figure 3 of the paper">One per iteration</button>
+    </span>
+  </div>
+  <div class="ctl">
+    <label class="chk"><input type="checkbox" id="onebased" checked> vertices 1…<i>n</i></label>
+  </div>
+</div>
+
+<div class="transport">
+  <div class="transport-row">
+    <span class="ctl" style="gap:6px">
+      <button id="b-first" class="icon" title="Back to the first step  (Home)" aria-label="Back to the first step">&#x21BA;</button>
+      <button id="b-prev" class="icon" title="One step back  (←)" aria-label="One step back">&#x23EE;&#xFE0E;</button>
+      <button id="b-next" class="icon pri" title="One step forward  (→)" aria-label="One step forward">&#x23ED;&#xFE0E;</button>
+      <button id="b-play" class="icon" title="Play / pause  (Space)" aria-label="Play">&#x25B6;&#xFE0E;</button>
+    </span>
+    <span class="progress">
+      <input type="range" id="scrub" min="0" max="0" value="0" aria-label="Scrub through the run">
+      <div class="phasebar" id="phasebar"></div>
+    </span>
+    <span class="stepno" id="stepcount">— / —</span>
+    <span class="ctl" style="gap:6px">
+      <span class="lbl">Speed</span>
+      <input type="range" id="speed" min="80" max="1600" value="700" style="width:88px" title="time per step">
+      <span class="stepno" id="speedval">700ms</span>
+    </span>
+  </div>
+</div>
+
+<div class="stage" id="stage">
+  <div class="col" id="col-left">
+    <div class="sim-box">
+      <div class="sim-title"><span>Graph</span><span class="rhs" id="gmeta"></span></div>
+      <div class="gwrap" id="gwrap"><svg id="graph" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      <div class="hgutter" id="g-graph" title="Drag to resize the graph (double-click: default)"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="sim-box">
+      <div class="sim-title"><span>Eulerian cycle emitted so far</span><span class="rhs" id="tourmeta"></span></div>
+      <div class="tour" id="tour"></div>
+    </div>
+    <div class="sim-box">
+      <div class="sim-title"><span>Incidence lists and their iterators</span><span class="rhs">entries are edges, shown by their other endpoint</span></div>
+      <div class="adjscroll" id="adj"></div>
+      <div class="hgutter" id="g-adj" title="Drag to resize (double-click: default)"></div>
+      <p class="tnote" style="margin-top:4px"><i>itIn</i>[<i>v</i>] sweeps <span style="color:var(--wi-queue)"><i>N</i><sub>in</sub>(<i>v</i>)</span>, <i>itOut</i>[<i>v</i>] sweeps <i>N</i><sub>out</sub>(<i>v</i>). The caret &#9650; marks the edge an iterator returns next, or &perp; once it is exhausted; it is drawn strong for the iterator the current step works with.</p>
+    </div>
+  </div>
+
+  <div class="vgutter" id="g-cols" title="Drag to resize the columns (double-click: default)"></div>
+
+  <div class="col" id="col-right">
+    <div class="sim-box">
+      <div class="sim-title"><span>What just happened</span><span class="rhs" id="phasename"></span></div>
+      <div class="status">
+        <div class="regs" id="regs"></div>
+        <div class="narr" id="narr"></div>
+      </div>
+    </div>
+    <div class="sim-box">
+      <div class="sim-title"><span>Algorithm</span><span class="rhs">the current step is highlighted</span></div>
+      <div class="code" id="code"></div>
+      <p class="cnote"><i>N</i><sub>in</sub>(<i>v</i>) and <i>N</i><sub>out</sub>(<i>v</i>) are the incoming and outgoing incidence lists of <i>v</i>, holding <em>edges</em>; tail(<i>e</i>) and head(<i>e</i>) are the endpoints of <i>e</i>. An iterator supports hasNext and next (return the current edge, then advance).</p>
+    </div>
+    <div class="sim-box">
+      <div class="sim-title"><span>Working memory</span><span class="rhs">five entries per vertex, <i>O</i>(<i>n</i>&#8201;lg&#8201;<i>m</i>) bits</span></div>
+      <div class="arrays" id="arrays"></div>
+    </div>
+  </div>
+</div>
+
+<details class="editor" id="inpanel">
+  <summary>Input</summary>
+  <div class="editor-body">
+    <div>
+      <textarea id="gtext" spellcheck="false"></textarea>
+      <div class="row">
+        <button class="pri" id="b-load">Load graph</button>
+        <button id="b-dump">Copy current graph to the box</button>
+      </div>
+      <div class="row">
+        <span class="lbl">Neighbour order</span>
+        <select id="order">
+          <option value="given">as listed in the input</option>
+          <option value="sorted">sorted by neighbour</option>
+        </select>
+      </div>
+      <div class="err" id="gerr"></div>
+    </div>
+    <div class="hint">
+      The <code>algs4</code> format produced by the graph editor: <code>V</code> and <code>E</code>, then one
+      <code>u v</code> line per directed edge, optionally followed by <code>V</code> lines of <code>x y</code>
+      coordinates for the drawing. CS&nbsp;Academy <code>&lt;Graph nodes={…} edges={…} /&gt;</code> markup is
+      accepted too. Vertices are 0-based in the file. The order of the edge lines is the order of the incidence
+      lists, unless &ldquo;sorted by neighbour&rdquo; is chosen.
+      <br><br>
+      The graph must be Eulerian: strongly connected (on the vertices with edges), and
+      <i>d</i><sup>+</sup>(<i>v</i>)&nbsp;=&nbsp;<i>d</i><sup>&#8722;</sup>(<i>v</i>) at every vertex.
+      Parallel edges and self-loops are fine.
+    </div>
+  </div>
+</details>
+
+<details class="editor">
+  <summary>Self-tests</summary>
+  <div class="editor-body one">
+    <div>
+      <div class="hint">Checks the simulation against the worked example in the paper (Figure&nbsp;3), against an independent implementation of the paper&rsquo;s original formulation, against the invariants of the algorithm, and against the defining properties of an Eulerian cycle on randomly generated graphs.</div>
+      <div class="row"><button class="pri" id="b-tests">Run tests</button></div>
+      <div id="testout">Not run yet.</div>
+    </div>
+  </div>
+</details>
+
+<script>
+
+/* ══════════════════════════════════════════════════════════════════════
+   Space-Efficient Hierholzer — interactive walkthrough
+   Ismaili Alaoui, Plump & Wild, SOSA 2026 (arXiv:2508.05251)
+
+   Sections
+     1. Graph model and input formats
+     2. The algorithm, recorded frame by frame
+     3. Geometry and static rendering
+     4. Painting one frame
+     5. Navigation, examples and wiring
+     6. Self-tests
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* ══════════════════════════════════════════════════════════════════════
+   1.  Graph model and input formats
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* A graph is a flat edge list plus, for every vertex, the ordered list of
+   edge indices leaving it and entering it. Those two orders *are* the
+   incidence lists N_out(u) and N_in(u): the algorithm never looks at
+   anything else, so their drawing is a faithful picture of what it reads. */
+function buildGraph(n, edgeList, order, pos) {
+    const edges = edgeList.map(e => ({ u: e.u, v: e.v }));
+    const outAdj = Array.from({ length: n }, () => []);
+    const inAdj = Array.from({ length: n }, () => []);
+    edges.forEach((e, i) => { outAdj[e.u].push(i); inAdj[e.v].push(i); });
+    if (order === 'sorted') {
+        for (let v = 0; v < n; v++) {
+            outAdj[v].sort((a, b) => edges[a].v - edges[b].v || a - b);
+            inAdj[v].sort((a, b) => edges[a].u - edges[b].u || a - b);
+        }
+    }
+    return { n, edges, outAdj, inAdj, pos: pos || null };
+}
+const dOut = (G, v) => G.outAdj[v].length;
+const dIn = (G, v) => G.inAdj[v].length;
+
+/* Eulerian ⇔ balanced degrees + strongly connected on the non-isolated part. */
+function eulerianDefect(G) {
+    const n = G.n, bad = [];
+    for (let v = 0; v < n; v++) if (dIn(G, v) !== dOut(G, v)) bad.push(v);
+    if (bad.length) return { ok: false, kind: 'degree', bad };
+    const live = [];
+    for (let v = 0; v < n; v++) if (dOut(G, v) > 0) live.push(v);
+    if (!live.length) return { ok: false, kind: 'empty', bad: [] };
+    const reach = (adj, s) => {
+        const seen = new Set([s]), st = [s];
+        while (st.length) {
+            const x = st.pop();
+            for (const ei of adj[x]) {
+                const y = adj === G.outAdj ? G.edges[ei].v : G.edges[ei].u;
+                if (!seen.has(y)) { seen.add(y); st.push(y); }
+            }
+        }
+        return seen;
+    };
+    const fwd = reach(G.outAdj, live[0]), bwd = reach(G.inAdj, live[0]);
+    const un = live.filter(v => !fwd.has(v) || !bwd.has(v));
+    if (un.length) return { ok: false, kind: 'connected', bad: un };
+    return { ok: true, live };
+}
+
+/* ── algs4 format, exactly as the graph editor emits it ──────────────── */
+function tokenizeLines(text) {
+    return text.split('\n').map(l => l.trim().split(/\s+/).filter(s => s.length)).filter(t => t.length);
+}
+function parseAlgs4(text) {
+    const lines = tokenizeLines(text);
+    if (!lines.length) throw new Error('The box is empty.');
+    let v, e, li;
+    if (lines[0].length >= 2) { v = +lines[0][0]; e = +lines[0][1]; li = 1; }
+    else if (lines.length >= 2) { v = +lines[0][0]; e = +lines[1][0]; li = 2; }
+    else throw new Error('Expected the number of edges on the second line.');
+    if (!Number.isInteger(v) || v < 1) throw new Error('V must be a positive integer.');
+    if (!Number.isInteger(e) || e < 0) throw new Error('E must be a non-negative integer.');
+    const edges = [];
+    for (let k = 0; k < e; k++) {
+        if (li >= lines.length) throw new Error(`Expected ${e} edge lines, found ${k}.`);
+        const t = lines[li++];
+        const a = parseInt(t[0], 10), b = parseInt(t[1], 10);
+        if (!Number.isFinite(a) || !Number.isFinite(b)) throw new Error(`Edge ${k + 1}: expected two vertex numbers.`);
+        if (a < 0 || a >= v || b < 0 || b >= v) throw new Error(`Edge ${k + 1}: vertex outside 0…${v - 1}.`);
+        edges.push({ u: a, v: b });
+    }
+    let pos = null;
+    const rest = lines.length - li;
+    if (rest > 0) {
+        if (rest !== v) throw new Error(`After the edges, expected either nothing or exactly ${v} coordinate lines, found ${rest}.`);
+        const raw = [];
+        for (let i = 0; i < v; i++) {
+            const t = lines[li++], x = parseFloat(t[0]), y = parseFloat(t[1]);
+            if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error(`Vertex ${i}: expected "x y".`);
+            raw.push({ x, y });
+        }
+        pos = normalizePositions(raw);
+    }
+    return { n: v, edges, pos };
+}
+function normalizePositions(raw) {
+    if (!raw.length) return [];
+    let mnx = Infinity, mny = Infinity, mxx = -Infinity, mxy = -Infinity;
+    for (const p of raw) { mnx = Math.min(mnx, p.x); mny = Math.min(mny, p.y); mxx = Math.max(mxx, p.x); mxy = Math.max(mxy, p.y); }
+    const w = Math.max(mxx - mnx, 1e-6), h = Math.max(mxy - mny, 1e-6);
+    const pad = .08, avail = 1 - 2 * pad, s = avail / Math.max(w, h);
+    const offX = pad + (avail - w * s) / 2, offY = pad + (avail - h * s) / 2;
+    return raw.map(p => ({ x: offX + (p.x - mnx) * s, y: offY + (p.y - mny) * s }));
+}
+function dumpAlgs4(G, withPos) {
+    const out = [String(G.n), String(G.edges.length)];
+    for (const e of G.edges) out.push(`${e.u} ${e.v}`);
+    if (withPos && G.pos) for (const p of G.pos) out.push(`${round3(p.x)} ${round3(p.y)}`);
+    return out.join('\n');
+}
+const round3 = x => Math.round(x * 1000) / 1000;
+
+/* ── CS Academy markup, the editor's other output mode ───────────────── */
+function looksLikeCSA(t) { return /<\s*Graph\b|nodes\s*=\s*\{/.test(t); }
+function extractBalanced(text, key) {
+    const tag = key + '={', i = text.indexOf(tag);
+    if (i < 0) return null;
+    let j = i + tag.length;
+    while (j < text.length && /\s/.test(text[j])) j++;
+    if (text[j] !== '[') return null;
+    let depth = 0, k = j;
+    for (; k < text.length; k++) {
+        if (text[k] === '[') depth++;
+        else if (text[k] === ']') { depth--; if (!depth) { k++; break; } }
+    }
+    if (depth !== 0) throw new Error(`Unbalanced brackets in ${key}={…}.`);
+    return text.slice(j, k);
+}
+function parseCSA(text) {
+    const ns = extractBalanced(text, 'nodes'), es = extractBalanced(text, 'edges');
+    if (!ns || !es) throw new Error('Could not find nodes={[…]} and edges={[…]} in the markup.');
+    const safe = src => {
+        if (!/^[\s\[\]{}",':.\-+0-9a-zA-Z_]*$/.test(src)) throw new Error('Unexpected characters in the markup.');
+        return Function('"use strict"; return (' + src + ');')();
+    };
+    const nodes = safe(ns), eds = safe(es);
+    if (!Array.isArray(nodes) || !Array.isArray(eds)) throw new Error('nodes / edges are not arrays.');
+    const idx = new Map();
+    nodes.forEach((nd, i) => idx.set(nd.label, i));
+    const pos = normalizePositions(nodes.map(nd => {
+        const c = nd.center || nd;
+        return { x: Number.isFinite(c.x) ? c.x : 0, y: Number.isFinite(c.y) ? c.y : 0 };
+    }));
+    const edges = eds.map(e => {
+        const u = idx.has(e.source) ? idx.get(e.source) : e.source;
+        const v = idx.has(e.target) ? idx.get(e.target) : e.target;
+        if (!Number.isFinite(u) || !Number.isFinite(v) || u < 0 || v < 0 || u >= nodes.length || v >= nodes.length)
+            throw new Error('An edge refers to an unknown node label.');
+        return { u, v };
+    });
+    return { n: nodes.length, edges, pos };
+}
+function parseGraphText(text) { return looksLikeCSA(text) ? parseCSA(text) : parseAlgs4(text); }
+
+/* ── random Eulerian multigraphs ─────────────────────────────────────── */
+function mulberry32(a) {
+    return function () {
+        a |= 0; a = a + 0x6D2B79F5 | 0;
+        let t = Math.imul(a ^ a >>> 15, 1 | a);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+}
+/* A union of directed cycles is automatically degree-balanced; starting from
+   one Hamiltonian cycle also makes it strongly connected. */
+function randomEulerian(n, extra, seed) {
+    const rnd = mulberry32(seed);
+    const shuffled = () => {
+        const a = []; for (let i = 0; i < n; i++) a.push(i);
+        for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; }
+        return a;
+    };
+    const perm = shuffled(), edges = [];
+    for (let i = 0; i < n; i++) edges.push({ u: perm[i], v: perm[(i + 1) % n] });
+    for (let k = 0; k < extra; k++) {
+        const len = (n > 1 && rnd() < .12) ? 1 : 2 + Math.floor(rnd() * Math.min(n - 1, 3));
+        const cyc = shuffled().slice(0, Math.max(1, Math.min(n, len)));
+        for (let i = 0; i < cyc.length; i++) edges.push({ u: cyc[i], v: cyc[(i + 1) % cyc.length] });
+    }
+    edges.sort((a, b) => a.u - b.u || a.v - b.v);
+    return { n, edges, pos: null };
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   2.  The algorithm, recorded frame by frame
+
+   Every frame is a complete snapshot: both iterator positions, visited,
+   parent and reserved for every vertex, the counter emitted, the current
+   vertex, the conceptual colour of every edge and the output numbers.
+   Nothing is reconstructed while painting, so scrubbing backwards is exact.
+
+   An iterator is stored as the number of list entries it has already
+   returned; hasNext ⇔ that number is below the list length, and next()
+   returns the entry at that position and increments it.
+   ══════════════════════════════════════════════════════════════════════ */
+const BLACK = 'black', RED = 'red', GREEN = 'green', OUT = 'out';
+const NONE = -1;                                  // ⊥
+
+function generateFrames(G, v0) {
+    const n = G.n, m = G.edges.length;
+    const itIn = new Array(n).fill(0), itOut = new Array(n).fill(0);
+    const visited = new Array(n).fill(false);
+    const parent = new Array(n).fill(NONE), reserved = new Array(n).fill(NONE);
+    const colour = new Array(m).fill(BLACK), num = new Array(m).fill(0);
+    let u = NONE, emitted = 0, tourV = [v0];
+    const frames = [];
+    const E = e => `<span class="V">${L(G.edges[e].u)}</span>&thinsp;&rarr;&thinsp;<span class="V">${L(G.edges[e].v)}</span>`;
+    const U = x => `<span class="V">${L(x)}</span>`;
+
+    const snap = (lines, desc, extra) => {
+        frames.push(Object.assign({
+            lines, desc,
+            itIn: itIn.slice(), itOut: itOut.slice(), visited: visited.slice(),
+            parent: parent.slice(), reserved: reserved.slice(),
+            colour: colour.slice(), num: num.slice(),
+            emitted, u, tour: tourV.slice(),
+            focus: null, dir: null, peek: null, call: null, live: null, flash: [], major: false, done: false, test: false
+        }, extra || {}));
+    };
+
+    snap([1, 2, 3, 4, 5, 6],
+        `Initialise: every vertex gets two iterators, standing at the front of <i>N</i><sub>in</sub>(<i>v</i>) and <i>N</i><sub>out</sub>(<i>v</i>); nothing is visited, and <i>parent</i> and <i>reserved</i> are empty (&perp;).`);
+
+    u = v0; visited[v0] = true; emitted = 0;
+    snap([8],
+        `Start at ${U(v0)} = <i>v</i><sub>0</sub>: mark it visited. No edge has been emitted yet.`,
+        { major: true, flash: [['visited', v0]] });
+
+    let guard = 0;
+    while (emitted < m) {
+        if (++guard > 8 * m + 64) { snap([], 'The run did not terminate — the graph is probably not Eulerian.', { major: true, done: true }); break; }
+        const ins = G.inAdj[u];
+        if (itIn[u] < ins.length) {
+            /* ── search: cross an in-edge backwards ─────────────────── */
+            const e = ins[itIn[u]], v = G.edges[e].u;
+            snap([10, 11],
+                `<i>emitted</i> = ${emitted} &lt; ${m}. <i>itIn</i>[${L(u)}] still has an edge to return, ${E(e)}, so this is a <span class="tagSky">search</span> step.`,
+                { test: true, live: 'in', peek: { list: 'in', e } });
+
+            itIn[u]++;
+            snap([12],
+                `<i>e</i> &larr; <i>next</i>(<i>itIn</i>[${L(u)}]) = ${E(e)}, and <i>v</i> &larr; <i>tail</i>(<i>e</i>) = ${U(v)}. The iterator moves past <i>e</i>; it will never return it again.`,
+                { focus: e, dir: 'rev', live: 'in', flash: [['itIn', u]] });
+
+            if (!visited[v]) {
+                visited[v] = true;
+                if (v !== v0) parent[v] = u;
+                colour[e] = RED;
+                snap([13, 14, 15],
+                    `${U(v)} is reached for the first time: <i>visited</i>[${L(v)}] &larr; true and <i>parent</i>[${L(v)}] &larr; ${L(u)}. So ${E(e)} becomes ${L(v)}&rsquo;s <span class="tagRed">tree edge</span>.`,
+                    { focus: e, dir: 'rev', live: 'in', flash: [['visited', v], ['parent', v]] });
+            } else {
+                colour[e] = GREEN;
+                snap([13],
+                    `${U(v)} has been visited before, so ${E(e)} is <span class="tagGreen">not a tree edge</span>. Nothing is stored.`,
+                    { focus: e, dir: 'rev', live: 'in' });
+            }
+            const from = u; u = v;
+            snap([16],
+                `<span class="tagSky">Search</span>: walk from ${U(from)} backwards along ${E(e)}. The current vertex is now <i>u</i> = ${U(v)}.`,
+                { focus: e, dir: 'rev', major: true, from });
+
+        } else {
+            /* ── emit: leave u along an out-edge ───────────────────── */
+            snap([10, 11, 17],
+                `<i>emitted</i> = ${emitted} &lt; ${m}, but <i>itIn</i>[${L(u)}] is exhausted &mdash; every in-edge of ${U(u)} has been crossed. So ${U(u)} <b>emits</b>: ask <span class="sc">NextExit</span>(${L(u)}) where to go.`,
+                { test: true, live: 'out' });
+
+            let e = NONE;
+            const outs = G.outAdj[u];
+            while (itOut[u] < outs.length) {
+                const x = outs[itOut[u]], w = G.edges[x].v;
+                itOut[u]++;
+                snap([21, 22],
+                    `<i>itOut</i>[${L(u)}] has another edge: <i>e</i> &larr; <i>next</i>(<i>itOut</i>[${L(u)}]) = ${E(x)}.`,
+                    { focus: x, dir: 'fwd', call: 18, live: 'out', flash: [['itOut', u]] });
+                if (reserved[u] === NONE && w === parent[u]) {
+                    reserved[u] = x;
+                    snap([23, 24],
+                        `<i>reserved</i>[${L(u)}] = &perp; and <i>head</i>(<i>e</i>) = ${L(w)} = <i>parent</i>[${L(u)}]: this is ${L(u)}&rsquo;s <span class="tagRed">tree edge</span>. Hold it back in <i>reserved</i>[${L(u)}] and try the next out-edge.`,
+                        { focus: x, dir: 'fwd', call: 18, live: 'out', flash: [['reserved', u]] });
+                } else {
+                    const why = parent[u] === NONE
+                        ? `${U(u)} = <i>v</i><sub>0</sub> has <i>parent</i> = &perp;, so it has no tree edge to hold back`
+                        : reserved[u] !== NONE
+                            ? `the tree edge of ${U(u)} is already reserved`
+                            : `<i>head</i>(<i>e</i>) = ${L(w)} &ne; <i>parent</i>[${L(u)}] = ${L(parent[u])}`;
+                    snap([23, 25, 26],
+                        `${why} &mdash; return <i>e</i> = ${E(x)}.`,
+                        { focus: x, dir: 'fwd', call: 18, live: 'out' });
+                    e = x;
+                    break;
+                }
+            }
+            if (e === NONE) {
+                e = reserved[u];
+                if (e === NONE) { snap([], 'Ran out of outgoing edges — the graph is not Eulerian.', { major: true, done: true }); break; }
+                snap([21, 27],
+                    `<i>itOut</i>[${L(u)}] is exhausted: all other out-edges of ${U(u)} are spent. Return <i>reserved</i>[${L(u)}] = ${E(e)} &mdash; ${L(u)}&rsquo;s final departure, along its <span class="tagRed">tree edge</span>.`,
+                    { focus: e, dir: 'fwd', call: 18, live: 'out' });
+            }
+
+            const w = G.edges[e].v;
+            colour[e] = OUT; emitted++; num[e] = emitted; tourV.push(w);
+            snap([18, 19],
+                `<b>emit</b>(${E(e)}): edge <span class="num">${emitted}</span> of the Eulerian cycle. <i>emitted</i> = <span class="num">${emitted}</span> of ${m}.`,
+                { focus: e, dir: 'fwd', live: 'out' });
+            const from = u; u = w;
+            snap([20],
+                `<b>Emit</b>: leave ${U(from)} along ${E(e)}. The current vertex is now <i>u</i> = <i>head</i>(<i>e</i>) = ${U(w)}.`,
+                { focus: e, dir: 'fwd', major: true, from });
+        }
+    }
+    if (emitted >= m) snap([10],
+        `<i>emitted</i> = <i>m</i> = <span class="num">${m}</span>: done. The emitted edges form an Eulerian cycle, produced in order, with five entries of working memory per vertex and no stack.`,
+        { major: true, done: true });
+    return frames;
+}
+
+/* The paper's original formulation (next / skipped / B), kept only as an
+   independent reference for the self-tests. Returns the emitted edge ids. */
+function paperOriginal(G, v0) {
+    const n = G.n, m = G.edges.length;
+    const next = new Array(n).fill(0), visited = new Array(n).fill(0), skipped = new Array(n).fill(0), B = new Array(n).fill(-1);
+    const resv = new Array(n).fill(-1), out = [];
+    let c = 0, u = v0, guard = 0;
+    visited[u] = 1;
+    while (c < m && ++guard < 8 * m + 64) {
+        next[u]++; let i = next[u];
+        if (i <= dIn(G, u)) {
+            const v = G.edges[G.inAdj[u][i - 1]].u;
+            if (!visited[v]) { if (v !== v0) B[v] = u; visited[v] = 1; }
+            u = v;
+        } else {
+            i = next[u] - dIn(G, u);
+            if (i <= dOut(G, u) && G.edges[G.outAdj[u][i - 1]].v === B[u] && !skipped[u]) {
+                skipped[u] = 1; resv[u] = G.outAdj[u][i - 1]; next[u]++; i++;
+            }
+            const e = i > dOut(G, u) ? resv[u] : G.outAdj[u][i - 1];
+            if (e < 0) break;
+            out.push(e); c++; u = G.edges[e].v;
+        }
+    }
+    return out;
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   3.  Geometry and static rendering
+   ══════════════════════════════════════════════════════════════════════ */
+const SVGNS = 'http://www.w3.org/2000/svg';
+const el = t => document.createElementNS(SVGNS, t);
+const $ = id => document.getElementById(id);
+
+const R = 18;                                 // vertex radius in CSS pixels
+
+let G = null, v0 = 0, frames = [], view = [], idx = 0, labelBase = 1, nbOrder = 'given', compact = false;
+let phases = [];                              // [{kind, name, from, to}] over view indices
+let ref = { edge: [], vert: [], cell: [], caret: [], row: [], arr: {}, code: [] };
+let P = [];                                   // pixel positions
+
+function L(v) { return v < 0 ? '&mdash;' : String(v + labelBase); }
+function Lp(v) { return v < 0 ? '–' : String(v + labelBase); }
+
+/* The drawing is pixel-true: the SVG is exactly as large as its box and
+   one user unit is one CSS pixel, so vertex labels, badges and arrowheads
+   keep the size of the surrounding text whatever the graph or the canvas.
+   Only the positions are scaled: supplied coordinates (or a circle) are
+   fitted into the box with their aspect ratio kept. */
+function layoutPositions(G, W, H) {
+    let pts;
+    if (G.pos && G.pos.length === G.n) pts = G.pos.map(p => ({ x: p.x, y: p.y }));
+    else pts = Array.from({ length: G.n }, (_, i) => {
+        const a = -Math.PI / 2 + 2 * Math.PI * i / G.n;
+        return { x: .5 + .5 * Math.cos(a), y: .5 + .5 * Math.sin(a) };
+    });
+    let mnx = Infinity, mny = Infinity, mxx = -Infinity, mxy = -Infinity;
+    for (const p of pts) { mnx = Math.min(mnx, p.x); mny = Math.min(mny, p.y); mxx = Math.max(mxx, p.x); mxy = Math.max(mxy, p.y); }
+    const hasLoop = G.edges.some(e => e.u === e.v);
+    const M = R + (hasLoop ? 58 : 26);            // room for bowed edges, loops and the v₀ tag
+    const w = mxx - mnx, h = mxy - mny;
+    const sx = w > 1e-9 ? (W - 2 * M) / w : Infinity, sy = h > 1e-9 ? (H - 2 * M) / h : Infinity;
+    let s = Math.min(sx, sy);
+    if (!isFinite(s)) s = 0;
+    s = Math.max(0, s);
+    const ox = (W - w * s) / 2, oy = (H - h * s) / 2;
+    return pts.map(p => ({ x: ox + (p.x - mnx) * s, y: oy + (p.y - mny) * s }));
+}
+
+/* Parallel and antiparallel edges are bowed apart symmetrically; the offsets
+   are assigned in the canonical direction (low id → high id) so that u→v and
+   v→u land on opposite sides instead of on top of each other. */
+function edgePaths(G, P) {
+    const groups = new Map(), loops = new Map(), d = [], hull = [];
+    G.edges.forEach((e, i) => {
+        if (e.u === e.v) { if (!loops.has(e.u)) loops.set(e.u, []); loops.get(e.u).push(i); }
+        else {
+            const k = Math.min(e.u, e.v) + '_' + Math.max(e.u, e.v);
+            if (!groups.has(k)) groups.set(k, []); groups.get(k).push(i);
+        }
+    });
+    const cx = P.reduce((s, p) => s + p.x, 0) / Math.max(1, P.length);
+    const cy = P.reduce((s, p) => s + p.y, 0) / Math.max(1, P.length);
+
+    for (const [, list] of groups) {
+        const k = list.length;
+        list.forEach((ei, j) => {
+            const e = G.edges[ei];
+            const lo = Math.min(e.u, e.v), hi = Math.max(e.u, e.v);
+            const A = P[lo], Bp = P[hi];
+            const dx = Bp.x - A.x, dy = Bp.y - A.y, len = Math.hypot(dx, dy) || 1;
+            const px = -dy / len, py = dx / len;
+            const spread = Math.min(34, Math.max(20, len * .17));
+            const off = (j - (k - 1) / 2) * spread;
+            const mx = (A.x + Bp.x) / 2, my = (A.y + Bp.y) / 2;
+            const C = { x: mx + px * 2 * off, y: my + py * 2 * off };
+            hull.push(C);
+            const S = P[e.u], E = P[e.v];
+            d[ei] = `M ${f(S.x)} ${f(S.y)} Q ${f(C.x)} ${f(C.y)} ${f(E.x)} ${f(E.y)}`;
+        });
+    }
+    for (const [v, list] of loops) {
+        const p = P[v];
+        let base = Math.atan2(p.y - cy, p.x - cx);
+        if (!isFinite(base) || (Math.abs(p.x - cx) < 1e-6 && Math.abs(p.y - cy) < 1e-6)) base = -Math.PI / 2;
+        list.forEach((ei, j) => {
+            const a = base + (j - (list.length - 1) / 2) * 1.05;
+            const w = .44, reach = R + 46;
+            const S = { x: p.x + R * Math.cos(a - w), y: p.y + R * Math.sin(a - w) };
+            const E = { x: p.x + R * Math.cos(a + w), y: p.y + R * Math.sin(a + w) };
+            const C1 = { x: p.x + reach * Math.cos(a - w * 1.7), y: p.y + reach * Math.sin(a - w * 1.7) };
+            const C2 = { x: p.x + reach * Math.cos(a + w * 1.7), y: p.y + reach * Math.sin(a + w * 1.7) };
+            hull.push(C1, C2);
+            d[ei] = `M ${f(S.x)} ${f(S.y)} C ${f(C1.x)} ${f(C1.y)} ${f(C2.x)} ${f(C2.y)} ${f(E.x)} ${f(E.y)}`;
+        });
+    }
+    return { d, hull };
+}
+const f = x => Math.round(x * 100) / 100;
+
+/* Where the stroke leaves the source disc and meets the target disc; measured
+   on the live path element, so quadratic and cubic segments are handled alike. */
+function trimLengths(path, e) {
+    const total = path.getTotalLength();
+    const at = l => path.getPointAtLength(Math.max(0, Math.min(total, l)));
+    const far = (l, c) => { const q = at(l); return Math.hypot(q.x - c.x, q.y - c.y) > R + 1.5; };
+    let l0 = 0, l1 = total;
+    if (!far(0, P[e.u])) { let lo = 0, hi = total; for (let k = 0; k < 22; k++) { const mid = (lo + hi) / 2; if (far(mid, P[e.u])) hi = mid; else lo = mid; } l0 = hi; }
+    if (!far(total, P[e.v])) { let lo = 0, hi = total; for (let k = 0; k < 22; k++) { const mid = (lo + hi) / 2; if (far(total - mid, P[e.v])) hi = mid; else lo = mid; } l1 = total - hi; }
+    if (l1 - l0 < 6) { l0 = Math.max(0, total / 2 - 3); l1 = Math.min(total, total / 2 + 3); }
+    return { total, l0, l1 };
+}
+
+function buildGraphSVG() {
+    const svg = $('graph');
+    svg.innerHTML = '';
+    const W = Math.max(240, Math.floor($('gwrap').clientWidth)), H = layout.graphH;
+    svg.setAttribute('width', W); svg.setAttribute('height', H);
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    P = layoutPositions(G, W, H);
+    const { d: ds } = edgePaths(G, P);
+    builtW = W;
+
+    const gHalo = el('g'), gEdge = el('g'), gArrow = el('g'), gBadge = el('g'), gNode = el('g'), gTok = el('g');
+    gTok.setAttribute('id', 'g-token');
+    [gHalo, gEdge, gArrow, gBadge, gNode, gTok].forEach(g => svg.appendChild(g));
+
+    ref.edge = G.edges.map((e, i) => {
+        const halo = el('path'), path = el('path'), arrow = el('polygon');
+        halo.setAttribute('d', ds[i]); halo.setAttribute('fill', 'none');
+        halo.setAttribute('class', 'ehalo'); halo.setAttribute('stroke-linecap', 'round');
+        path.setAttribute('d', ds[i]); path.setAttribute('fill', 'none');
+        path.setAttribute('class', 'epath'); path.setAttribute('stroke-linecap', 'round');
+        arrow.setAttribute('class', 'earrow');
+        gHalo.appendChild(halo); gEdge.appendChild(path); gArrow.appendChild(arrow);
+
+        const bg = el('g'); bg.setAttribute('class', 'ebadge');
+        const bc = el('circle'); bc.setAttribute('r', 10);
+        const bt = el('text'); bt.setAttribute('text-anchor', 'middle'); bt.setAttribute('dominant-baseline', 'central');
+        bt.setAttribute('dy', '.5');
+        bg.appendChild(bc); bg.appendChild(bt); gBadge.appendChild(bg);
+        return { halo, path, arrow, badge: bg, badgeText: bt, d: ds[i] };
+    });
+
+    ref.vert = [];
+    for (let v = 0; v < G.n; v++) {
+        const g = el('g'), ring = el('circle'), c = el('circle'), t = el('text');
+        ring.setAttribute('cx', P[v].x); ring.setAttribute('cy', P[v].y); ring.setAttribute('r', R + 3.6);
+        ring.setAttribute('fill', 'none'); ring.setAttribute('class', 'vring');
+        c.setAttribute('cx', P[v].x); c.setAttribute('cy', P[v].y); c.setAttribute('r', R);
+        c.setAttribute('class', 'vdisc');
+        t.setAttribute('x', P[v].x); t.setAttribute('y', P[v].y);
+        t.setAttribute('text-anchor', 'middle'); t.setAttribute('dominant-baseline', 'central');
+        t.setAttribute('dy', '.5'); t.setAttribute('class', 'vlabel');
+        t.textContent = Lp(v);
+        g.appendChild(ring); g.appendChild(c); g.appendChild(t);
+        const st = el('text');
+        st.setAttribute('x', P[v].x); st.setAttribute('y', P[v].y + R + 15);
+        st.setAttribute('text-anchor', 'middle'); st.setAttribute('class', 'vstart');
+        st.textContent = '';
+        g.appendChild(st);
+        gNode.appendChild(g);
+        ref.vert.push({ g, ring, disc: c, text: t, start: st });
+    }
+
+    /* geometry that needs the live DOM */
+    ref.edge.forEach((r, i) => {
+        const e = G.edges[i];
+        const tl = trimLengths(r.path, e);
+        r.len = tl;
+        const pEnd = r.path.getPointAtLength(tl.l1);
+        const pBack = r.path.getPointAtLength(Math.max(tl.l0, tl.l1 - 6));
+        const ang = Math.atan2(pEnd.y - pBack.y, pEnd.x - pBack.x);
+        const aw = 4.6, alen = 10.5;
+        const pts = [
+            [pEnd.x, pEnd.y],
+            [pEnd.x - alen * Math.cos(ang) + aw * Math.sin(ang), pEnd.y - alen * Math.sin(ang) - aw * Math.cos(ang)],
+            [pEnd.x - alen * Math.cos(ang) - aw * Math.sin(ang), pEnd.y - alen * Math.sin(ang) + aw * Math.cos(ang)]
+        ];
+        r.arrow.setAttribute('points', pts.map(p => `${f(p[0])},${f(p[1])}`).join(' '));
+        const bl = tl.l0 + (tl.l1 - tl.l0) * .38;
+        const mid = r.path.getPointAtLength(bl);
+        const m2 = r.path.getPointAtLength(Math.min(tl.l1, bl + 5));
+        const na = Math.atan2(m2.y - mid.y, m2.x - mid.x) - Math.PI / 2;
+        r.badge.setAttribute('transform', `translate(${f(mid.x + 14 * Math.cos(na))},${f(mid.y + 14 * Math.sin(na))})`);
+    });
+}
+
+/* ── incidence lists ─────────────────────────────────────────────────── */
+function buildAdj() {
+    const host = $('adj');
+    host.innerHTML = '';
+    ref.cell = G.edges.map(() => ({}));
+    ref.caret = []; ref.row = [];
+    for (let v = 0; v < G.n; v++) {
+        const row = document.createElement('div');
+        row.className = 'arow';
+        const lab = document.createElement('div');
+        lab.className = 'vlab'; lab.textContent = Lp(v);
+        const lists = document.createElement('div');
+        lists.className = 'lists';
+
+        const mk = (kind, name, arr, dirTo) => {
+            const box = document.createElement('div');
+            box.className = 'lst ' + kind;
+            const nm = document.createElement('span');
+            nm.className = 'lname'; nm.innerHTML = name;
+            box.appendChild(nm);
+            arr.forEach((ei, j) => {
+                if (j) { const lk = document.createElement('span'); lk.className = 'link'; lk.innerHTML = '&rarr;'; box.appendChild(lk); }
+                const cell = document.createElement('span');
+                cell.className = 'cell';
+                const other = dirTo ? G.edges[ei].v : G.edges[ei].u;
+                cell.textContent = Lp(other);
+                cell.title = `${kind === 'in' ? 'N_in' : 'N_out'}(${Lp(v)}), entry ${j + 1}: edge ${Lp(G.edges[ei].u)}→${Lp(G.edges[ei].v)}`;
+                const rm = document.createElement('span');
+                rm.className = 'rmark'; rm.textContent = ''; cell.appendChild(rm);
+                box.appendChild(cell);
+                ref.cell[ei][kind] = { el: cell, mark: rm, v, j };
+            });
+            /* the end marker doubles as the "exhausted" position of the iterator */
+            const end = document.createElement('span');
+            end.className = 'nil';
+            end.innerHTML = arr.length ? '&rarr;&#8201;&perp;' : '&perp;';
+            box.appendChild(end);
+            const caret = document.createElement('div');
+            caret.className = 'caret ' + kind;
+            box.appendChild(caret);
+            return { box, end, caret };
+        };
+        const inL = mk('in', '<i>N</i><sub>in</sub>', G.inAdj[v], false);
+        const outL = mk('out', '<i>N</i><sub>out</sub>', G.outAdj[v], true);
+        lists.appendChild(inL.box); lists.appendChild(outL.box);
+        row.appendChild(lab); row.appendChild(lists);
+        host.appendChild(row);
+        ref.caret.push({ in: { el: inL.caret, end: inL.end }, out: { el: outL.caret, end: outL.end } });
+        ref.row.push(row);
+    }
+}
+
+/* ── working-memory table ────────────────────────────────────────────── */
+function buildArrays() {
+    const host = $('arrays');
+    host.innerHTML = '';
+    const tbl = document.createElement('table');
+    tbl.className = 'st';
+    const mkRow = (cls, label) => {
+        const tr = document.createElement('tr');
+        if (cls) tr.className = cls;
+        const th = document.createElement('th');
+        th.className = 'rowh'; th.innerHTML = label; tr.appendChild(th);
+        const out = [];
+        for (let v = 0; v < G.n; v++) {
+            const td = document.createElement(cls === 'hdr' ? 'th' : 'td');
+            if (cls === 'hdr') td.className = 'vcol';
+            tr.appendChild(td); out.push(td);
+        }
+        tbl.appendChild(tr); return out;
+    };
+    ref.arr = {
+        hdr: mkRow('hdr', 'vertex <i>v</i>'),
+        itIn: mkRow('', '<i>itIn</i>'),
+        itOut: mkRow('', '<i>itOut</i>'),
+        visited: mkRow('', '<i>visited</i>'),
+        parent: mkRow('', '<i>parent</i>'),
+        reserved: mkRow('', '<i>reserved</i>')
+    };
+    for (let v = 0; v < G.n; v++) ref.arr.hdr[v].textContent = Lp(v);
+    host.appendChild(tbl);
+    const note = document.createElement('p');
+    note.className = 'tnote';
+    note.innerHTML = 'An iterator is shown as <i>k</i>/<i>d</i>: it has returned <i>k</i> of the <i>d</i> edges in its list (grey once exhausted). <i>reserved</i> holds an edge, <i>parent</i> a vertex.';
+    host.appendChild(note);
+}
+
+/* ── pseudocode ──────────────────────────────────────────────────────── */
+/* [line number or null, indentation, html]. Numbers and wording follow the
+   reformulated pseudocode exactly; null rows are unnumbered. */
+const NIN = x => `<i>N</i><sub>in</sub>(${x})`, NOUT = x => `<i>N</i><sub>out</sub>(${x})`;
+const FN = s => `<span class="fn">${s}</span>`, SC = s => `<span class="sc">${s}</span>`;
+const CM = s => `<span class="cm">   // ${s}</span>`;
+const V0 = '<i>v</i><sub>0</sub>', BOT = '&perp;';
+const CODE = [
+    [null, 0, `<b>Algorithm</b> ${SC('Eulerian-Cycle')}(<i>G</i>, ${V0})`],
+    [null, 1, `<b>Input:</b>  Eulerian digraph <i>G</i> = (<i>V</i>,&#8201;<i>E</i>), <i>n</i> = |<i>V</i>|, <i>m</i> = |<i>E</i>|, start vertex ${V0}`],
+    [null, 1, `<b>Output:</b> the edges of an Eulerian cycle, emitted in order`],
+    [1, 0, `<b>for each</b> <i>v</i> &isin; <i>V</i> <b>do</b>`],
+    [2, 1, `<i>itIn</i>[<i>v</i>] &larr; iterator over ${NIN('<i>v</i>')}`],
+    [3, 1, `<i>itOut</i>[<i>v</i>] &larr; iterator over ${NOUT('<i>v</i>')}`],
+    [4, 1, `<i>visited</i>[<i>v</i>] &larr; false`],
+    [5, 1, `<i>parent</i>[<i>v</i>] &larr; ${BOT}${CM(`<i>v</i>&rsquo;s tree edge is <i>v</i> &rarr; <i>parent</i>[<i>v</i>]`)}`],
+    [6, 1, `<i>reserved</i>[<i>v</i>] &larr; ${BOT}${CM(`that tree edge, held back for <i>v</i>&rsquo;s final departure`)}`],
+    [7, 0, ``],
+    [8, 0, `<i>u</i> &larr; ${V0} ;  <i>visited</i>[${V0}] &larr; true ;  <i>emitted</i> &larr; 0`],
+    [9, 0, ``],
+    [10, 0, `<b>while</b> <i>emitted</i> &lt; <i>m</i> <b>do</b>`],
+    [11, 1, `<b>if</b> ${FN('hasNext')}(<i>itIn</i>[<i>u</i>]) <b>then</b>${CM('search: cross an in-edge backwards')}`],
+    [12, 2, `<i>e</i> &larr; ${FN('next')}(<i>itIn</i>[<i>u</i>]) ;  <i>v</i> &larr; ${FN('tail')}(<i>e</i>)`],
+    [13, 2, `<b>if not</b> <i>visited</i>[<i>v</i>] <b>then</b>`],
+    [14, 3, `<i>visited</i>[<i>v</i>] &larr; true`],
+    [15, 3, `<b>if</b> <i>v</i> &ne; ${V0} <b>then</b> <i>parent</i>[<i>v</i>] &larr; <i>u</i>${CM('<i>e</i> = <i>v</i>&rarr;<i>u</i> becomes <i>v</i>&rsquo;s tree edge')}`],
+    [16, 2, `<i>u</i> &larr; <i>v</i>`],
+    [17, 1, `<b>else</b>${CM('emit: leave <i>u</i> along an out-edge')}`],
+    [18, 2, `<i>e</i> &larr; ${SC('NextExit')}(<i>u</i>)`],
+    [19, 2, `${FN('emit')}(<i>e</i>) ;  <i>emitted</i> &larr; <i>emitted</i> + 1`],
+    [20, 2, `<i>u</i> &larr; ${FN('head')}(<i>e</i>)`],
+    [null, 0, ``],
+    [null, 0, `<b>function</b> ${SC('NextExit')}(<i>u</i>)${CM(`${NOUT('<i>u</i>')} in order, tree edge last`)}`],
+    [21, 1, `<b>while</b> ${FN('hasNext')}(<i>itOut</i>[<i>u</i>]) <b>do</b>`],
+    [22, 2, `<i>e</i> &larr; ${FN('next')}(<i>itOut</i>[<i>u</i>])`],
+    [23, 2, `<b>if</b> <i>reserved</i>[<i>u</i>] = ${BOT} <b>and</b> ${FN('head')}(<i>e</i>) = <i>parent</i>[<i>u</i>] <b>then</b>`],
+    [24, 3, `<i>reserved</i>[<i>u</i>] &larr; <i>e</i>${CM('save it; take the following one')}`],
+    [25, 2, `<b>else</b>`],
+    [26, 3, `<b>return</b> <i>e</i>`],
+    [27, 1, `<b>return</b> <i>reserved</i>[<i>u</i>]${CM('<i>u</i>&rsquo;s last departure, along its tree edge')}`]
+];
+function buildCode() {
+    const host = $('code');
+    host.innerHTML = '';
+    ref.code = {};
+    for (const [no, ind, html] of CODE) {
+        const d = document.createElement('div');
+        d.className = 'cl' + (html ? '' : ' blank') + (no === null && html ? ' unnum' : '');
+        d.innerHTML = `<span class="no">${no === null ? '' : no}</span><span class="txt">${'    '.repeat(ind)}${html}</span>`;
+        host.appendChild(d);
+        if (no !== null) ref.code[no] = d;
+    }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   4.  Painting one frame
+   ══════════════════════════════════════════════════════════════════════ */
+const STYLE = {
+    black: { stroke: '#b6b1a1', w: 2, dash: '' },        // --wi-inert
+    red: { stroke: '#902015', w: 3, dash: '' },          // --wi-accent
+    green: { stroke: '#4a7c3f', w: 3, dash: '' },        // --wi-relax
+    out: { stroke: '#46433a', w: 2.6, dash: '7 4' }      // --wi-ink
+};
+
+function paint(animate) {
+    if (!view.length) return;
+    const F = view[idx];
+    const m = G.edges.length, hasU = F.u >= 0;
+
+    for (const k in ref.code) ref.code[k].classList.remove('hot', 'call');
+    if (F.call && ref.code[F.call]) ref.code[F.call].classList.add('call');
+    for (const n of F.lines) if (ref.code[n]) ref.code[n].classList.add('hot');
+
+    const edgeTxt = e => e < 0 ? '⊥' : `${Lp(G.edges[e].u)}→${Lp(G.edges[e].v)}`;
+    $('regs').innerHTML = hasU
+        ? `<b>emitted</b> = ${F.emitted} / ${m} &nbsp;·&nbsp; <b>u</b> = ${Lp(F.u)} &nbsp;·&nbsp; ` +
+          `<i>hasNext</i>(<i>itIn</i>[${Lp(F.u)}]) = ${F.itIn[F.u] < dIn(G, F.u) ? 'true' : 'false'} &nbsp;·&nbsp; ` +
+          `<i>parent</i>[${Lp(F.u)}] = ${F.parent[F.u] < 0 ? '⊥' : Lp(F.parent[F.u])} &nbsp;·&nbsp; ` +
+          `<i>reserved</i>[${Lp(F.u)}] = ${edgeTxt(F.reserved[F.u])}`
+        : `<b>emitted</b> = – &nbsp;·&nbsp; <b>u</b> = –`;
+    $('narr').innerHTML = F.desc;
+
+    /* graph */
+    ref.edge.forEach((r, i) => {
+        const st = STYLE[F.colour[i]];
+        r.path.setAttribute('stroke', st.stroke);
+        r.path.setAttribute('stroke-width', st.w);
+        r.path.setAttribute('stroke-dasharray', st.dash);
+        r.arrow.setAttribute('fill', st.stroke);
+        const peek = F.peek && F.peek.e === i;
+        if (F.focus === i || peek) {
+            r.halo.setAttribute('stroke', (F.focus === i ? F.dir === 'rev' : true) ? '#2a6a63' : '#b07d18');
+            r.halo.setAttribute('stroke-width', 11);
+            r.halo.setAttribute('stroke-opacity', peek ? .16 : .34);
+        } else if (F.colour[i] === OUT) {
+            r.halo.setAttribute('stroke', '#f5ebd9');
+            r.halo.setAttribute('stroke-width', 7);
+            r.halo.setAttribute('stroke-opacity', 1);
+        } else r.halo.setAttribute('stroke-opacity', 0);
+        if (F.num[i]) { r.badge.setAttribute('opacity', 1); r.badgeText.textContent = F.num[i]; }
+        else r.badge.setAttribute('opacity', 0);
+    });
+    for (let v = 0; v < G.n; v++) {
+        const r = ref.vert[v];
+        r.disc.setAttribute('fill', F.visited[v] ? '#ecddc5' : '#fcf9f3');
+        r.ring.setAttribute('stroke-opacity', v === F.u ? 1 : 0);
+        r.start.textContent = v === v0 ? 'v₀' : '';
+    }
+
+    /* working memory */
+    const flash = new Set(F.flash.map(([k, v]) => k + ':' + v));
+    for (let v = 0; v < G.n; v++) {
+        const A = ref.arr, cur = v === F.u ? ' cur' : '';
+        A.hdr[v].className = 'vcol' + (v === F.u ? ' curv' : '');
+        const it = (td, k, d) => {
+            td.innerHTML = `${k}<span class="of">/${d}</span>`;
+            td.className = (k >= d ? 'exh' : '') + cur;
+        };
+        it(A.itIn[v], F.itIn[v], dIn(G, v));
+        it(A.itOut[v], F.itOut[v], dOut(G, v));
+        A.visited[v].textContent = F.visited[v] ? '✓' : '·';
+        A.visited[v].className = (F.visited[v] ? 'one' : 'zero') + cur;
+        A.parent[v].textContent = F.parent[v] < 0 ? '⊥' : Lp(F.parent[v]);
+        A.parent[v].className = (F.parent[v] < 0 ? 'zero' : 'bset') + cur;
+        A.reserved[v].textContent = edgeTxt(F.reserved[v]);
+        A.reserved[v].className = (F.reserved[v] < 0 ? 'zero' : 'bset' + (F.colour[F.reserved[v]] === OUT ? ' spent' : '')) + cur;
+        for (const k of ['itIn', 'itOut', 'visited', 'parent', 'reserved'])
+            if (flash.has(k + ':' + v)) A[k][v].classList.add('flash');
+    }
+
+    /* incidence lists */
+    for (let v = 0; v < G.n; v++) {
+        ref.row[v].classList.toggle('curV', v === F.u);
+        G.inAdj[v].forEach((ei, j) => {
+            const c = ref.cell[ei].in;
+            const cur = F.focus === ei && F.dir === 'rev';
+            const peek = F.peek && F.peek.list === 'in' && F.peek.e === ei;
+            c.el.className = 'cell' + (j < F.itIn[v] && !cur ? ' used' : '') + (cur ? ' cur' : '') + (peek ? ' peek' : '');
+            c.mark.textContent = '';
+        });
+        G.outAdj[v].forEach((ei, j) => {
+            const c = ref.cell[ei].out;
+            const isRes = F.reserved[v] === ei && F.colour[ei] !== OUT;
+            const cur = F.focus === ei && F.dir === 'fwd';
+            c.el.className = 'cell' + (isRes ? ' reserved' : (j < F.itOut[v] && !cur ? ' used' : '')) + (cur ? ' cur' : '');
+            c.mark.textContent = isRes ? 'R' : '';
+        });
+        placeCaret(v, F);
+    }
+
+    /* Eulerian cycle emitted so far */
+    const tour = $('tour');
+    tour.innerHTML = '';
+    /* the output as it is produced: one box per emitted edge, in order;
+       the slots still to be filled are drawn empty */
+    const order = [];
+    F.num.forEach((k, ei) => { if (k) order[k - 1] = ei; });
+    for (let k = 0; k < m; k++) {
+        const b = document.createElement('span');
+        const ei = order[k];
+        if (ei === undefined) {
+            b.className = 'eb empty';
+            b.innerHTML = `<span class="k">${k + 1}</span><span class="e">&nbsp;</span>`;
+        } else {
+            const e = G.edges[ei];
+            b.className = 'eb' + (k === F.emitted - 1 ? ' last' : '');
+            b.innerHTML = `<span class="k">${k + 1}</span><span class="e">${Lp(e.u)}&#8201;&rarr;&#8201;${Lp(e.v)}</span>`;
+        }
+        tour.appendChild(b);
+    }
+    $('tourmeta').textContent = `${F.emitted} of ${m} edges emitted`;
+
+    $('stepcount').textContent = `${idx + 1} / ${view.length}`;
+    $('gmeta').innerHTML = `<i>n</i> = ${G.n}, <i>m</i> = ${m}, <i>v</i><sub>0</sub> = ${Lp(v0)}`;
+    renderPhases();
+    $('scrub').max = Math.max(0, view.length - 1);
+    $('scrub').value = idx;
+    $('b-first').disabled = $('b-prev').disabled = idx <= 0;
+    $('b-next').disabled = idx >= view.length - 1;
+
+    if (animate && F.focus !== null && F.major) runToken(F.focus, F.dir);
+    else clearToken();
+}
+
+/* Each iterator's caret sits under the edge it will return next, or under
+   the ⊥ end marker once it is exhausted (hasNext = false). Only the
+   iterator the current iteration works with is drawn at full strength:
+   itIn in a search step, itOut in an emit step; between iterations, the
+   one line 11 is about to choose. */
+function placeCaret(v, F) {
+    const lists = { in: G.inAdj[v], out: G.outAdj[v] };
+    const pos = { in: F.itIn[v], out: F.itOut[v] };
+    const liveKind = F.live || (F.itIn[v] < lists.in.length ? 'in' : 'out');
+    for (const kind of ['in', 'out']) {
+        const c = ref.caret[v][kind];
+        const target = pos[kind] < lists[kind].length ? ref.cell[lists[kind][pos[kind]]][kind].el : c.end;
+        const x = target.offsetLeft + target.offsetWidth / 2 - 5;
+        const y = target.offsetTop + target.offsetHeight + 1;
+        c.el.style.transform = `translate(${x}px, ${y}px)`;
+        const live = v === F.u && kind === liveKind;
+        c.el.classList.toggle('dim', !live);
+    }
+}
+
+let tokenAnim = null;
+function clearToken() {
+    if (tokenAnim) { cancelAnimationFrame(tokenAnim); tokenAnim = null; }
+    const g = $('g-token'); if (g) g.innerHTML = '';
+}
+function runToken(ei, dir) {
+    clearToken();
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const r = ref.edge[ei], g = $('g-token');
+    if (!r || !g) return;
+    const { l0, l1 } = r.len;
+    const dot = el('circle');
+    dot.setAttribute('r', 5.6);
+    dot.setAttribute('fill', dir === 'rev' ? '#2a6a63' : '#b07d18');
+    dot.setAttribute('stroke', '#fcf9f3');
+    dot.setAttribute('stroke-width', 1.4);
+    g.appendChild(dot);
+    const dur = Math.max(120, Math.min(520, stepMs() * .62));
+    const t0 = performance.now();
+    (function step(now) {
+        const t = Math.min(1, (now - t0) / dur);
+        const e = t < .5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+        const len = dir === 'rev' ? l1 + (l0 - l1) * e : l0 + (l1 - l0) * e;
+        const p = r.path.getPointAtLength(len);
+        dot.setAttribute('cx', p.x); dot.setAttribute('cy', p.y);
+        dot.setAttribute('opacity', t > .85 ? (1 - t) / .15 : 1);
+        if (t < 1) tokenAnim = requestAnimationFrame(step);
+        else { g.innerHTML = ''; tokenAnim = null; }
+    })(t0);
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   5.  Navigation, examples and wiring
+   ══════════════════════════════════════════════════════════════════════ */
+function stepMs() { return +$('speed').value; }
+
+/* Each frame belongs to the search or to the emit branch of its iteration
+   (the move frames close their branch); start and end are phases of their
+   own. Consecutive frames of one kind form one segment of the phase strip,
+   so the strip shows the rhythm of the run: long backward searches, then
+   bursts of emissions. */
+function phaseKind(F) {
+    if (F.done) return 'done';
+    if (F.u < 0 || F.lines[0] === 8) return 'start';
+    if (F.live === 'in' || F.lines[0] === 16) return 'search';
+    return 'emit';
+}
+function computePhases() {
+    phases = [];
+    view.forEach((F, i) => {
+        const k = phaseKind(F), last = phases[phases.length - 1];
+        if (last && last.kind === k) { last.to = i; last.e1 = F.emitted; }
+        else phases.push({ kind: k, from: i, to: i, e0: i ? view[i - 1].emitted : 0, e1: F.emitted });
+    });
+    for (const p of phases) {
+        p.name = p.kind === 'emit'
+            ? (p.e1 - p.e0 > 1 ? `emit ${p.e0 + 1}–${p.e1}` : `emit ${p.e1}`)
+            : p.kind;
+    }
+}
+function renderPhases() {
+    const bar = $('phasebar');
+    bar.innerHTML = '';
+    let curName = '';
+    phases.forEach(p => {
+        const span = p.to - p.from + 1;
+        const pct = idx > p.to ? 100 : idx < p.from ? 0 : ((idx - p.from + 1) / span) * 100;
+        const on = idx >= p.from && idx <= p.to;
+        if (on) curName = p.kind === 'emit' ? `emitting edges ${p.e0 + 1}–${p.e1}`.replace(/(\d+)–\1$/, '$1') : p.kind === 'search' ? 'searching backwards' : p.kind;
+        const b = document.createElement('button');
+        b.className = `phasebtn ph-${p.kind}` + (on ? ' on' : idx > p.to ? ' past' : '');
+        b.style.flexGrow = String(Math.max(1, span));
+        b.innerHTML = `<span class="fill${pct === 0 ? ' empty' : ''}" style="width:${pct.toFixed(2)}%"></span><span class="lab">${p.name}</span>`;
+        b.title = `${p.name} — steps ${p.from + 1}–${p.to + 1}`;
+        b.onclick = () => { stopPlay(); goTo(p.from, false); };
+        bar.appendChild(b);
+    });
+    $('phasename').textContent = curName;
+}
+
+function rebuildView(anchorRaw) {
+    frames.forEach((f, i) => f.raw = i);
+    view = compact ? frames.filter(f => f.major) : frames.slice();
+    if (!view.length) view = frames.slice();
+    computePhases();
+    if (anchorRaw == null) { idx = 0; return; }
+    let k = 0;
+    for (let i = 0; i < view.length; i++) if (view[i].raw <= anchorRaw) k = i;
+    idx = k;
+}
+function goTo(i, animate) {
+    if (!view.length) return;
+    idx = Math.max(0, Math.min(view.length - 1, i));
+    paint(animate !== false);
+}
+function stepNext() { if (idx < view.length - 1) goTo(idx + 1); else stopPlay(); }
+function stepPrev() { if (idx > 0) goTo(idx - 1); }
+
+let playTimer = null;
+function startPlay() {
+    if (idx >= view.length - 1) idx = 0;
+    $('b-play').innerHTML = '&#x23F8;&#xFE0E;';
+    $('b-play').setAttribute('aria-label', 'Pause');
+    const tick = () => {
+        if (idx >= view.length - 1) { stopPlay(); return; }
+        stepNext();
+        playTimer = setTimeout(tick, stepMs());
+    };
+    playTimer = setTimeout(tick, 60);
+}
+function stopPlay() {
+    if (playTimer) clearTimeout(playTimer);
+    playTimer = null;
+    $('b-play').innerHTML = '&#x25B6;&#xFE0E;';
+    $('b-play').setAttribute('aria-label', 'Play');
+}
+function togglePlay() { playTimer ? stopPlay() : startPlay(); }
+
+function regenerate(anchorRaw) {
+    frames = generateFrames(G, v0);
+    rebuildView(anchorRaw);
+    paint(false);
+}
+
+function fillStartSelect() {
+    const sel = $('startv');
+    sel.innerHTML = '';
+    for (let v = 0; v < G.n; v++) {
+        if (!dOut(G, v)) continue;
+        const o = document.createElement('option');
+        o.value = v; o.textContent = Lp(v);
+        sel.appendChild(o);
+    }
+    sel.value = String(v0);
+}
+
+function describeDefect(g, def) {
+    if (def.kind === 'empty') return 'This graph has no edges.';
+    if (def.kind === 'degree') {
+        const list = def.bad.slice(0, 6).map(v => `${v + labelBase} (d⁻ = ${dIn(g, v)}, d⁺ = ${dOut(g, v)})`).join(', ');
+        return `Not Eulerian: in-degree ≠ out-degree at ${def.bad.length === 1 ? 'one vertex' : def.bad.length + ' vertices'} — ${list}${def.bad.length > 6 ? ', …' : ''}.`;
+    }
+    return `Not Eulerian: the edges do not form one strongly connected component. Vertices ${def.bad.slice(0, 8).map(v => v + labelBase).join(', ')}${def.bad.length > 8 ? ', …' : ''} are unreachable from, or cannot reach, the rest.`;
+}
+
+function setGraph(spec, keepStart) {
+    const g = buildGraph(spec.n, spec.edges, nbOrder, spec.pos);
+    const def = eulerianDefect(g);
+    if (!def.ok) { setErr(describeDefect(g, def), false); return false; }
+    G = g;
+    v0 = (keepStart && v0 < G.n && dOut(G, v0) > 0) ? v0 : def.live[0];
+    buildGraphSVG(); buildAdj(); buildArrays();
+    fillStartSelect();
+    regenerate(null);
+    setErr(`Loaded: ${G.n} vertices, ${G.edges.length} edges.`, true);
+    return true;
+}
+function setErr(msg, ok) {
+    const e = $('gerr');
+    e.textContent = msg || '';
+    e.className = 'err' + (ok ? ' ok' : '');
+}
+
+const PRESETS = [
+    {
+        name: 'Worked example from the paper (Figure 3)',
+        text: `6 8
+0 1
+1 2
+1 4
+2 3
+3 4
+4 1
+4 5
+5 0
+0 0
+1.5 0
+3 0
+3 1.5
+1.5 1.5
+0 1.5`
+    },
+    {
+        name: 'Bow tie — two triangles sharing a vertex',
+        text: `5 6
+0 1
+1 2
+2 0
+2 3
+3 4
+4 2
+0 0
+1 0.9
+2 1.8
+3 0.9
+4 1.8`
+    },
+    {
+        name: 'Multigraph — parallel edges',
+        text: `3 6
+0 1
+0 1
+1 0
+1 0
+1 2
+2 1`
+    },
+    {
+        name: 'de Bruijn graph B(2,3) — has self-loops',
+        text: `4 8
+0 0
+0 1
+1 2
+1 3
+2 0
+2 1
+3 2
+3 3`
+    },
+    {
+        name: 'Complete digraph on 4 vertices',
+        text: `4 12
+0 1
+0 2
+0 3
+1 0
+1 2
+1 3
+2 0
+2 1
+2 3
+3 0
+3 1
+3 2`
+    },
+    {
+        name: 'Figure eight — two cycles through one vertex',
+        text: `7 8
+0 1
+1 2
+2 3
+3 0
+0 4
+4 5
+5 6
+6 0`
+    },
+    {
+        name: 'de Bruijn graph B(2,4) — 8 vertices, 16 edges, two self-loops',
+        text: `8 16
+0 0
+0 1
+1 2
+1 3
+2 4
+2 5
+3 6
+3 7
+4 0
+4 1
+5 2
+5 3
+6 4
+6 5
+7 6
+7 7
+0 2
+1.4 0.6
+2.8 1.4
+4.2 0.6
+1.4 3.4
+2.8 2.6
+4.2 3.4
+5.6 2`
+    },
+    {
+        name: 'Two rings with spokes — 12 vertices, 24 edges',
+        text: `12 24
+0 1
+0 6
+1 2
+1 7
+2 3
+2 8
+3 4
+3 9
+4 5
+4 10
+5 0
+5 11
+6 0
+6 11
+7 1
+7 6
+8 2
+8 7
+9 3
+9 8
+10 4
+10 9
+11 5
+11 10
+0 -1
+0.866 -0.5
+0.866 0.5
+0 1
+-0.866 0.5
+-0.866 -0.5
+0 -2.3
+1.992 -1.15
+1.992 1.15
+0 2.3
+-1.992 1.15
+-1.992 -1.15`
+    },
+    {
+        name: 'Flower — a hub of degree 6 with six petals and an outer ring (13 vertices, 24 edges)',
+        text: `13 24
+0 1
+0 3
+0 5
+0 7
+0 9
+0 11
+1 2
+2 0
+2 4
+3 4
+4 0
+4 6
+5 6
+6 0
+6 8
+7 8
+8 0
+8 10
+9 10
+10 0
+10 12
+11 12
+12 0
+12 2
+0 0
+-0.273 -1.22
+0.477 -2.352
+0.92 -0.846
+2.275 -0.763
+1.193 0.374
+1.799 1.589
+0.273 1.22
+-0.477 2.352
+-0.92 0.846
+-2.275 0.763
+-1.193 -0.374
+-1.799 -1.589`
+    },
+    {
+        name: 'Grid of clockwise squares — 16 vertices, 36 edges',
+        text: `16 36
+0 1
+1 2
+1 5
+2 3
+2 6
+3 7
+4 0
+4 5
+5 1
+5 4
+5 6
+5 9
+6 2
+6 5
+6 7
+6 10
+7 6
+7 11
+8 4
+8 9
+9 5
+9 8
+9 10
+9 13
+10 6
+10 9
+10 11
+10 14
+11 10
+11 15
+12 8
+13 9
+13 12
+14 10
+14 13
+15 14
+0 0
+1 0
+2 0
+3 0
+0 1
+1 1
+2 1
+3 1
+0 2
+1 2
+2 2
+3 2
+0 3
+1 3
+2 3
+3 3`
+    },
+    {
+        name: 'Complete digraph on 6 vertices — 30 edges',
+        text: `6 30
+0 1
+0 2
+0 3
+0 4
+0 5
+1 0
+1 2
+1 3
+1 4
+1 5
+2 0
+2 1
+2 3
+2 4
+2 5
+3 0
+3 1
+3 2
+3 4
+3 5
+4 0
+4 1
+4 2
+4 3
+4 5
+5 0
+5 1
+5 2
+5 3
+5 4
+0 -1
+0.866 -0.5
+0.866 0.5
+0 1
+-0.866 0.5
+-0.866 -0.5`
+    },
+    {
+        name: 'Large grid of clockwise squares — 25 vertices, 64 edges',
+        text: `25 64
+0 1
+1 2
+1 6
+2 3
+2 7
+3 4
+3 8
+4 9
+5 0
+5 6
+6 1
+6 5
+6 7
+6 11
+7 2
+7 6
+7 8
+7 12
+8 3
+8 7
+8 9
+8 13
+9 8
+9 14
+10 5
+10 11
+11 6
+11 10
+11 12
+11 16
+12 7
+12 11
+12 13
+12 17
+13 8
+13 12
+13 14
+13 18
+14 13
+14 19
+15 10
+15 16
+16 11
+16 15
+16 17
+16 21
+17 12
+17 16
+17 18
+17 22
+18 13
+18 17
+18 19
+18 23
+19 18
+19 24
+20 15
+21 16
+21 20
+22 17
+22 21
+23 18
+23 22
+24 23
+0 0
+1 0
+2 0
+3 0
+4 0
+0 1
+1 1
+2 1
+3 1
+4 1
+0 2
+1 2
+2 2
+3 2
+4 2
+0 3
+1 3
+2 3
+3 3
+4 3
+0 4
+1 4
+2 4
+3 4
+4 4`
+    }
+];
+
+function fillPresets() {
+    const sel = $('presets');
+    PRESETS.forEach((p, i) => {
+        const o = document.createElement('option');
+        o.value = i; o.textContent = p.name;
+        sel.appendChild(o);
+    });
+}
+
+function loadFromText(text) {
+    try { return setGraph(parseGraphText(text), false); }
+    catch (err) { setErr(err.message, false); return false; }
+}
+
+function setGran(c) {
+    const anchor = view.length ? view[idx].raw : 0;
+    compact = c;
+    $('gran-fine').classList.toggle('on', !c);
+    $('gran-coarse').classList.toggle('on', c);
+    stopPlay(); rebuildView(anchor); paint(false);
+}
+
+function loadPreset(i) {
+    const p = PRESETS[i];
+    $('gtext').value = p.text;
+    stopPlay();
+    if (loadFromText(p.text)) $('presets').value = String(i);
+}
+
+function wire() {
+    $('b-next').onclick = () => { stopPlay(); stepNext(); };
+    $('b-prev').onclick = () => { stopPlay(); stepPrev(); };
+    $('b-first').onclick = () => { stopPlay(); goTo(0); };
+    $('b-play').onclick = togglePlay;
+    $('scrub').oninput = e => { stopPlay(); goTo(+e.target.value, false); };
+    $('speed').oninput = () => {
+        $('speedval').textContent = stepMs() + 'ms';
+        if (playTimer) { stopPlay(); startPlay(); }
+    };
+    $('gran-fine').onclick = () => setGran(false);
+    $('gran-coarse').onclick = () => setGran(true);
+    $('presets').onchange = e => { if (e.target.value !== '') loadPreset(+e.target.value); };
+    $('startv').onchange = e => { stopPlay(); v0 = +e.target.value; regenerate(null); };
+    $('onebased').onchange = e => {
+        labelBase = e.target.checked ? 1 : 0;
+        const anchor = view.length ? view[idx].raw : 0;
+        buildGraphSVG(); buildAdj(); buildArrays(); fillStartSelect();
+        regenerate(anchor);
+    };
+    $('order').onchange = e => {
+        nbOrder = e.target.value;
+        const spec = { n: G.n, edges: G.edges.map(x => ({ u: x.u, v: x.v })), pos: G.pos };
+        stopPlay(); setGraph(spec, true);
+    };
+    $('b-load').onclick = () => { stopPlay(); if (loadFromText($('gtext').value)) markCustom(); };
+    $('b-dump').onclick = () => { $('gtext').value = dumpAlgs4(G, true); setErr('Current graph written to the box.', true); };
+    $('b-random').onclick = () => {
+        const n = Math.max(2, Math.min(40, +$('rn').value || 7));
+        const c = Math.max(0, Math.min(12, +$('rc').value || 0));
+        const spec = randomEulerian(n, c, (Math.random() * 1e9) | 0);
+        $('gtext').value = dumpAlgs4({ n: spec.n, edges: spec.edges, pos: null }, false);
+        stopPlay(); if (setGraph(spec, false)) markCustom();
+    };
+    $('b-tests').onclick = runTests;
+
+    document.addEventListener('keydown', e => {
+        if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+        if (e.key === 'ArrowRight') { stopPlay(); stepNext(); e.preventDefault(); }
+        else if (e.key === 'ArrowLeft') { stopPlay(); stepPrev(); e.preventDefault(); }
+        else if (e.key === ' ') { if (e.target.tagName === 'BUTTON') return; togglePlay(); e.preventDefault(); }
+        else if (e.key === 'Home') { stopPlay(); goTo(0); e.preventDefault(); }
+        else if (e.key === 'End') { stopPlay(); goTo(view.length - 1); e.preventDefault(); }
+    });
+
+    $('legend').innerHTML = [
+        legendSwatch('#b6b1a1', 2, '', 'not yet crossed'),
+        legendSwatch('#902015', 3, '', 'tree edge <i>v</i> &rarr; <i>parent</i>[<i>v</i>]'),
+        legendSwatch('#4a7c3f', 3, '', 'crossed, not a tree edge'),
+        legendSwatch('#46433a', 2.6, '7 4', 'emitted (numbered)'),
+        `<span><svg width="26" height="12"><circle cx="13" cy="6" r="4.6" fill="#2a6a63"/></svg><span>search: crossing an in-edge backwards</span></span>`,
+        `<span><svg width="26" height="12"><circle cx="13" cy="6" r="4.6" fill="#b07d18"/></svg><span>emit: leaving along an out-edge</span></span>`,
+        `<span><svg width="26" height="26"><circle cx="13" cy="13" r="8" fill="#fcf9f3" stroke="#38362e" stroke-width="1.3"/><circle cx="13" cy="13" r="11" fill="none" stroke="#902015" stroke-width="1.8"/></svg><span>current vertex <i>u</i> (filled once visited)</span></span>`
+    ].join('');
+}
+function markCustom() {
+    const sel = $('presets');
+    let o = sel.querySelector('option[value=""]');
+    if (!o) { o = document.createElement('option'); o.value = ''; o.textContent = '— custom graph —'; sel.insertBefore(o, sel.firstChild); }
+    sel.value = '';
+}
+
+/* ── resizable layout ────────────────────────────────────────────────── */
+const LAYOUT_KEY = 'wi-hierholzer-layout';
+const layoutDefault = () => ({ left: null, graphH: Math.round(Math.max(320, Math.min(620, window.innerHeight * .55))), adjH: null });     // null: fit the lists, up to a cap
+let layout = layoutDefault(), builtW = 0;
+try { Object.assign(layout, JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}')); } catch (e) { }
+function saveLayout() { try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch (e) { } }
+
+let redrawPending = false;
+function scheduleRedraw() {
+    if (redrawPending) return;
+    redrawPending = true;
+    requestAnimationFrame(() => {
+        redrawPending = false;
+        if (!G) return;
+        buildGraphSVG();
+        if (view.length) paint(false);
+    });
+}
+function applyLayout() {
+    const stage = $('stage');
+    if (layout.left) stage.style.setProperty('--left', layout.left + 'px');
+    else stage.style.removeProperty('--left');
+    $('adj').style.height = layout.adjH ? layout.adjH + 'px' : '';
+    $('adj').style.maxHeight = layout.adjH ? 'none' : '440px';
+    scheduleRedraw();
+}
+
+/* One drag helper for all splitters: it reports the pointer displacement
+   since the drag began, and the callers turn that into a size. */
+function makeGutter(el, axis, onStart, onMove) {
+    el.addEventListener('mousedown', e => e.preventDefault());   // no text selection
+    el.addEventListener('pointerdown', e => {
+        const sel = window.getSelection && window.getSelection();
+        if (sel) sel.removeAllRanges();
+        if (e.button !== 0) return;
+        e.preventDefault();
+        el.setPointerCapture(e.pointerId);
+        const x0 = e.clientX, y0 = e.clientY, st = onStart();
+        el.classList.add('dragging');
+        document.body.classList.add('resizing', axis === 'x' ? 'resizing-col' : 'resizing-row');
+        const move = ev => onMove(st, axis === 'x' ? ev.clientX - x0 : ev.clientY - y0);
+        const up = () => {
+            el.removeEventListener('pointermove', move);
+            el.removeEventListener('pointerup', up);
+            el.removeEventListener('pointercancel', up);
+            el.classList.remove('dragging');
+            document.body.classList.remove('resizing', 'resizing-col', 'resizing-row');
+            saveLayout();
+        };
+        el.addEventListener('pointermove', move);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', up);
+    });
+}
+function wireLayout() {
+    makeGutter($('g-cols'), 'x',
+        () => $('col-left').getBoundingClientRect().width,
+        (w0, dx) => {
+            const total = $('stage').getBoundingClientRect().width;
+            layout.left = Math.round(Math.max(300, Math.min(total - 14 - 330, w0 + dx)));
+            applyLayout();
+        });
+    makeGutter($('g-graph'), 'y', () => layout.graphH,
+        (h0, dy) => { layout.graphH = Math.round(Math.max(180, Math.min(1600, h0 + dy))); applyLayout(); });
+    makeGutter($('g-adj'), 'y', () => $('adj').clientHeight,
+        (h0, dy) => { layout.adjH = Math.round(Math.max(80, Math.min(2000, h0 + dy))); applyLayout(); });
+    const d = layoutDefault();
+    $('g-cols').ondblclick = () => { layout.left = null; applyLayout(); saveLayout(); };
+    $('g-graph').ondblclick = () => { layout.graphH = d.graphH; applyLayout(); saveLayout(); };
+    $('g-adj').ondblclick = () => { layout.adjH = d.adjH; applyLayout(); saveLayout(); };
+
+    /* any change of the canvas width (splitter, window, font zoom) redraws the
+       graph; the carets follow their cells whenever the lists reflow */
+    new ResizeObserver(() => {
+        if (G && Math.floor($('gwrap').clientWidth) !== builtW) scheduleRedraw();
+    }).observe($('gwrap'));
+    new ResizeObserver(() => {
+        if (G && view.length) for (let v = 0; v < G.n; v++) placeCaret(v, view[idx]);
+    }).observe($('adj'));
+}
+
+function legendSwatch(col, w, dash, label) {
+    return `<span><svg width="30" height="12"><line x1="1" y1="6" x2="29" y2="6" stroke="${col}" stroke-width="${w}" stroke-dasharray="${dash}" stroke-linecap="round"/></svg><span>${label}</span></span>`;
+}
+
+fillPresets();
+buildCode();
+wire();
+wireLayout();
+applyLayout();
+loadPreset(0);
+
+/* ══════════════════════════════════════════════════════════════════════
+   6.  Self-tests
+
+   The recorded frames are the single source of truth: the tests read the
+   last frame's arrays and colours, so a bug in the recording is a bug the
+   tests will see.
+   ══════════════════════════════════════════════════════════════════════ */
+let _out = [], _pass = 0, _fail = 0;
+function T(name, fn) {
+    let ok = false, msg = '';
+    try { const r = fn(); ok = r === true; if (!ok && typeof r === 'string') msg = ' — ' + r; }
+    catch (e) { ok = false; msg = ' — ' + e.message; }
+    if (ok) { _pass++; _out.push(`<span class="pass">✓ pass</span>  ${name}`); }
+    else { _fail++; _out.push(`<span class="fail">✗ FAIL</span>  ${name}${msg}`); }
+}
+function SEC(t) { _out.push(`\n<span class="thead">── ${t} ──</span>`); }
+
+function writtenEdges(g, fs) {
+    const last = fs[fs.length - 1], order = [];
+    last.num.forEach((k, ei) => { if (k) order[k - 1] = ei; });
+    return order;
+}
+function isEulerianCycle(g, fs, start) {
+    const order = writtenEdges(g, fs);
+    if (order.length !== g.edges.length) return `emitted ${order.length} of ${g.edges.length} edges`;
+    const seen = new Set();
+    for (const ei of order) {
+        if (ei === undefined) return 'gap in the output numbering';
+        if (seen.has(ei)) return 'an edge was emitted twice';
+        seen.add(ei);
+    }
+    for (let k = 0; k < order.length; k++) {
+        const a = g.edges[order[k]], b = g.edges[order[(k + 1) % order.length]];
+        if (a.v !== b.u) return `edges ${k + 1} and ${k + 2} do not meet`;
+    }
+    if (g.edges[order[0]].u !== start) return 'the cycle does not start at v₀';
+    return true;
+}
+function randomSpec(seed) {
+    const rnd = mulberry32(seed);
+    const n = 3 + Math.floor(rnd() * 8);
+    return randomEulerian(n, Math.floor(rnd() * 5), (rnd() * 1e9) | 0);
+}
+function forRandom(count, base, order, fn) {
+    for (let s = 0; s < count; s++) {
+        const sp = randomSpec(s + base);
+        const g = buildGraph(sp.n, sp.edges, order === 'mixed' ? (s % 2 ? 'sorted' : 'given') : order, null);
+        const r = fn(g, s);
+        if (r !== true) return `seed ${s + base}: ${r}`;
+    }
+    return true;
+}
+
+function runTests() {
+    _out = []; _pass = 0; _fail = 0;
+    const savedG = G, savedV0 = v0, savedFrames = frames, savedIdx = idx, savedBase = labelBase;
+
+    SEC('The worked example from the paper (Figure 3)');
+    const paper = buildGraph(6, parseAlgs4(PRESETS[0].text).edges, 'given', null);
+    const pf = generateFrames(paper, 0), pl = pf[pf.length - 1];
+    T('the run terminates and emits all 8 edges', () => isEulerianCycle(paper, pf, 0));
+    T('the Eulerian cycle is 1 → 2 → 3 → 4 → 5 → 2 → 5 → 6 → 1', () => {
+        const seq = pl.tour.map(v => v + 1).join(' ');
+        return seq === '1 2 3 4 5 2 5 6 1' ? true : 'got ' + seq;
+    });
+    T('the edge 5 → 2 is emitted before 2 → 5 (non-tree edges leave first)', () => {
+        const o = writtenEdges(paper, pf).map(ei => `${paper.edges[ei].u + 1}${paper.edges[ei].v + 1}`);
+        return o.indexOf('52') < o.indexOf('25') ? true : o.join(',');
+    });
+    T('parent = [⊥, 5, 4, 5, 6, 1] at the end — the in-tree towards v₀', () => {
+        const p = pl.parent.map(x => x < 0 ? '⊥' : x + 1).join(' ');
+        return p === '⊥ 5 4 5 6 1' ? true : 'got ' + p;
+    });
+    T('at the end every iterator is exhausted', () => {
+        for (let v = 0; v < paper.n; v++)
+            if (pl.itIn[v] !== dIn(paper, v) || pl.itOut[v] !== dOut(paper, v)) return `vertex ${v + 1}`;
+        return true;
+    });
+
+    SEC('Agreement with the paper\u2019s original formulation (next / skipped / B)');
+    T('300 random graphs: identical emitted edge sequence', () => forRandom(300, 7001, 'mixed', (g, s) => {
+        const start = s % g.n;
+        const a = writtenEdges(g, generateFrames(g, start)).join(','), b = paperOriginal(g, start).join(',');
+        return a === b ? true : `reformulated ${a} vs original ${b}`;
+    }));
+
+    SEC('Invariants of the reformulated algorithm');
+    T('200 random graphs each yield a genuine Eulerian cycle', () =>
+        forRandom(200, 1, 'mixed', (g, s) => isEulerianCycle(g, generateFrames(g, s % g.n), s % g.n)));
+    T('any starting vertex gives a valid cycle', () => forRandom(40, 2000, 'given', g => {
+        for (let start = 0; start < g.n; start++) {
+            if (!dOut(g, start)) continue;
+            const r = isEulerianCycle(g, generateFrames(g, start), start);
+            if (r !== true) return `start ${start}: ${r}`;
+        }
+        return true;
+    }));
+    T('(1) cursors only advance and stay within their lists; emitted never decreases', () => forRandom(80, 1300, 'given', g => {
+        const fs = generateFrames(g, 0);
+        for (let k = 1; k < fs.length; k++) {
+            if (fs[k].emitted < fs[k - 1].emitted) return 'emitted decreased';
+            for (let v = 0; v < g.n; v++) {
+                if (fs[k].itIn[v] < fs[k - 1].itIn[v] || fs[k].itOut[v] < fs[k - 1].itOut[v]) return 'a cursor moved back';
+                if (fs[k].itIn[v] > dIn(g, v) || fs[k].itOut[v] > dOut(g, v)) return 'a cursor ran past its list';
+                if (fs[k - 1].visited[v] && !fs[k].visited[v]) return 'visited reset';
+            }
+        }
+        return true;
+    }));
+    T('(2) parent is written once, at the first visit, and forms an in-tree towards v₀', () => forRandom(80, 900, 'given', g => {
+        const fs = generateFrames(g, 0);
+        for (let k = 1; k < fs.length; k++) for (let v = 0; v < g.n; v++) {
+            const a = fs[k - 1].parent[v], b = fs[k].parent[v];
+            if (a !== b && a !== NONE) return `parent[${v}] overwritten`;
+            if (a !== b && !(fs[k].visited[v] && !fs[k - 1].visited[v])) return `parent[${v}] set outside the first visit`;
+            if (b !== NONE && !fs[k].visited[b]) return `parent[${v}] points at an unvisited vertex`;
+        }
+        const last = fs[fs.length - 1];
+        for (let v = 0; v < g.n; v++) {
+            if (!dOut(g, v)) continue;
+            if ((v === 0) !== (last.parent[v] === NONE)) return `vertex ${v}: parent ${last.parent[v]}`;
+            let x = v, steps = 0;
+            while (x !== 0) { x = last.parent[x]; if (x === NONE || ++steps > g.n) return `vertex ${v} does not reach v₀`; }
+        }
+        return true;
+    }));
+    T('(3) u emits only when itIn[u] is exhausted', () => forRandom(80, 2600, 'given', g => {
+        const fs = generateFrames(g, 0);
+        for (const F of fs) if (F.lines[0] === 19 || F.lines[1] === 19)
+            if (F.itIn[G_tail(g, F.focus)] < dIn(g, G_tail(g, F.focus))) return 'emitted with unread in-edges';
+        return true;
+    }));
+    T('(4) each vertex emits N_out(u) in list order, first copy of u→parent[u] moved to the back', () => forRandom(150, 3300, 'mixed', g => {
+        const fs = generateFrames(g, 0), last = fs[fs.length - 1], order = writtenEdges(g, fs);
+        for (let v = 0; v < g.n; v++) {
+            const want = g.outAdj[v].slice();
+            const t = want.findIndex(e => g.edges[e].v === last.parent[v]);
+            if (last.parent[v] !== NONE) {
+                if (t < 0) return `vertex ${v} has no out-edge to its parent`;
+                want.push(want.splice(t, 1)[0]);
+                if (last.reserved[v] !== g.outAdj[v][t]) return `reserved[${v}] is not the first tree-edge copy`;
+            } else if (last.reserved[v] !== NONE) return `v₀ reserved an edge`;
+            const got = order.filter(e => g.edges[e].u === v);
+            if (got.join(',') !== want.join(',')) return `vertex ${v}: ${got} vs ${want}`;
+        }
+        return true;
+    }));
+    T('(5) whenever u emits, it stands at the end of the trail emitted so far', () => forRandom(150, 4100, 'mixed', g => {
+        for (const F of generateFrames(g, 0)) {
+            if (!F.lines.includes(19)) continue;
+            const t = g.edges[F.focus].u, end = F.tour[F.tour.length - 2];
+            if (F.u !== t || end !== t) return `emitting ${t + 1}→… with u = ${F.u + 1}, trail end ${end + 1}`;
+        }
+        return true;
+    }));
+    T('NextExit\u2019s loop body runs at most twice per call', () => forRandom(150, 5200, 'mixed', g => {
+        let body = 0;
+        for (const F of generateFrames(g, 0)) {
+            if (F.lines.includes(17)) body = 0;
+            if (F.lines[0] === 21 && F.lines[1] === 22 && ++body > 2) return 'three iterations';
+        }
+        return true;
+    }));
+    T('every emitted edge had been crossed (Red or Green) before it was emitted', () => forRandom(120, 500, 'given', g => {
+        const fs = generateFrames(g, 0);
+        for (let k = 1; k < fs.length; k++)
+            for (let ei = 0; ei < g.edges.length; ei++)
+                if (fs[k].colour[ei] === OUT && fs[k - 1].colour[ei] === BLACK) return 'a Black edge was emitted';
+        return true;
+    }));
+
+    SEC('Self-loops and parallel edges');
+    T('de Bruijn B(2,3), which has two self-loops, works', () => {
+        const sp = parseAlgs4(PRESETS[3].text);
+        const g = buildGraph(sp.n, sp.edges, 'given', null);
+        return isEulerianCycle(g, generateFrames(g, 0), 0);
+    });
+    T('a multigraph with four parallel edges works', () => {
+        const sp = parseAlgs4(PRESETS[2].text);
+        const g = buildGraph(sp.n, sp.edges, 'given', null);
+        return isEulerianCycle(g, generateFrames(g, 0), 0);
+    });
+    T('the reserved edge is exactly the edge crossed at the first visit (parallel copies keep their relative order in N_in and N_out)', () => forRandom(300, 6100, 'mixed', g => {
+        const fs = generateFrames(g, 0), last = fs[fs.length - 1];
+        for (let k = 1; k < fs.length; k++) for (let v = 0; v < g.n; v++)
+            if (fs[k].parent[v] !== fs[k - 1].parent[v] && fs[k].focus !== last.reserved[v]) return `vertex ${v + 1}`;
+        return true;
+    }));
+
+    SEC('Frames and presentation');
+    T('every frame carries a complete snapshot of the working memory', () => {
+        const sp = randomSpec(77);
+        const g = buildGraph(sp.n, sp.edges, 'given', null);
+        for (const F of generateFrames(g, 0))
+            for (const k of ['itIn', 'itOut', 'visited', 'parent', 'reserved']) if (F[k].length !== g.n) return k + ' has the wrong length';
+        return true;
+    });
+    T('every frame highlights only existing pseudocode lines', () => {
+        const nums = new Set(CODE.map(c => c[0]).filter(x => x !== null));
+        return forRandom(20, 78, 'given', g => {
+            for (const F of generateFrames(g, 0)) {
+                for (const n of F.lines) if (!nums.has(n)) return 'line ' + n;
+                if (F.call !== null && !nums.has(F.call)) return 'call site ' + F.call;
+            }
+            return true;
+        });
+    });
+    T('“one step per iteration” keeps exactly one frame per loop iteration', () => {
+        const majors = pf.filter(f => f.major).length, iters = pf.filter(f => f.test).length;
+        return majors === iters + 2 ? true : `${majors} major frames vs ${iters} iterations`;
+    });
+    T('the tour recorded in the frames matches the numbered edges', () => {
+        const order = writtenEdges(paper, pf), tour = pl.tour;
+        for (let k = 0; k < order.length; k++)
+            if (paper.edges[order[k]].u !== tour[k] || paper.edges[order[k]].v !== tour[k + 1]) return 'mismatch at ' + k;
+        return true;
+    });
+
+    SEC('Input formats');
+    T('algs4 text round-trips through the parser', () => {
+        const sp = randomEulerian(6, 2, 4242);
+        const back = parseAlgs4(dumpAlgs4({ n: sp.n, edges: sp.edges, pos: null }, false));
+        return back.n === sp.n && back.edges.length === sp.edges.length &&
+            back.edges.every((e, i) => e.u === sp.edges[i].u && e.v === sp.edges[i].v);
+    });
+    T('coordinates after the edge lines are read and normalised into [0,1]', () => {
+        const sp = parseAlgs4(PRESETS[0].text);
+        if (!sp.pos || sp.pos.length !== 6) return 'no coordinates';
+        return sp.pos.every(p => p.x >= -1e-9 && p.x <= 1 + 1e-9 && p.y >= -1e-9 && p.y <= 1 + 1e-9);
+    });
+    T('“V E” on one line and on two lines are both accepted', () => {
+        return parseAlgs4('2 2\n0 1\n1 0').edges.length === 2 && parseAlgs4('2\n2\n0 1\n1 0').edges.length === 2;
+    });
+    T('CS Academy markup is accepted', () => {
+        const t = '<Graph indexType="custom" height="200" width="300" directed={true} nodes={[{label:0,center:{x:10,y:10}},{label:1,center:{x:90,y:10}}]} edges={[{source:0,target:1},{source:1,target:0}]} />';
+        const sp = parseCSA(t);
+        return sp.n === 2 && sp.edges.length === 2 && sp.pos.length === 2;
+    });
+    T('a non-Eulerian graph is rejected with a reason', () => {
+        const d = eulerianDefect(buildGraph(3, [{ u: 0, v: 1 }, { u: 1, v: 2 }], 'given', null));
+        return d.ok === false && d.kind === 'degree';
+    });
+    T('a disconnected but balanced graph is rejected', () => {
+        const d = eulerianDefect(buildGraph(4, [{ u: 0, v: 1 }, { u: 1, v: 0 }, { u: 2, v: 3 }, { u: 3, v: 2 }], 'given', null));
+        return d.ok === false && d.kind === 'connected';
+    });
+    T('random graphs generated by the tool really are Eulerian', () => {
+        for (let s = 0; s < 60; s++) {
+            const sp = randomEulerian(2 + (s % 9), s % 5, s * 7717 + 3);
+            if (!eulerianDefect(buildGraph(sp.n, sp.edges, 'given', null)).ok) return 'seed ' + s;
+        }
+        return true;
+    });
+
+    G = savedG; v0 = savedV0; frames = savedFrames; idx = savedIdx; labelBase = savedBase;
+    $('testout').innerHTML =
+        `<span class="thead">${_pass + _fail} tests — ${_pass} passed, ${_fail} failed</span>\n` + _out.join('\n');
+}
+const G_tail = (g, e) => g.edges[e].u;
+
+
+</script>
+</body>
+</html>

@@ -1,13 +1,21 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en" data-wi-frame="site">
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Word-RAM — a Machine Program, Executed</title>
+<link rel="canonical" href="https://www.wild-inter.net/teaching/animations/word-ram">
 <link rel="stylesheet" href="/fonts/pagella/stylesheet.css">
 <link rel="stylesheet" href="/fonts/epigrafica/stylesheet.css">
 <link rel="stylesheet" href="/css/animations.css">
+<link rel="stylesheet" href="/assets/animations/frame.css">
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>The Word-RAM — a Machine Program, Executed</title>
+<script>
+  /* MathJax (see /assets/mathjax/wi-mathjax.js); no speech/braille enrichment: it makes typesetting much slower */
+  window.MathJax = {
+    options: { enableEnrichment: false, enableSpeech: false, enableBraille: false, enableExplorer: false,
+               menuOptions: { settings: { enrich: false, speech: false, braille: false } } }
+  };
+</script>
 <style>
     :root {
         --bg: #f5ebd9; --panel: #faf6ed; --panel-border: #d4c5b4;
@@ -21,8 +29,8 @@
         --active: #cc2f22; --acc: #902015; --grid: #d4c5b4;
     }
     * { box-sizing: border-box; }
-    body { background: var(--bg); color: var(--ink);
-           font-family: var(--wi-font-body)"Segoe UI", Roboto, sans-serif;
+    main.wi-anim { background: var(--bg); color: var(--ink);
+           font-family: var(--wi-font-body);
            margin: 0; padding: 22px 26px 60px; }
     h1 { font-size: 1.6rem; font-weight: 600; margin: 0 0 4px; color: var(--ink-strong); letter-spacing: .3px; }
     .subtitle { font-size: .92rem; color: var(--title-muted); margin: 0 0 18px; max-width: 1000px; line-height: 1.5; }
@@ -110,23 +118,184 @@
     .model { font-size: .86rem; line-height: 1.6; }
     .model ul { margin: 6px 0 0; padding-left: 18px; }
 </style>
-<style>
-/* wild-inter.net: re-assert the site type stack over the page's own styles */
-h1, h2, h3, h4, h5, h6, .sim-title, .wi-caption {
-  font-family: var(--wi-font-head);
-  letter-spacing: .05em;
-}
-h1, h2, h3 { color: var(--wi-accent); }
-body { font-family: var(--wi-font-body); }
-</style>
+
+<script src="/assets/mathjax/wi-mathjax.js" data-output="chtml"></script>
+<script defer src="/assets/mathjax/v4/tex-chtml.js"></script>
 <script data-goatcounter="https://wild-inter-net.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<!-- the shared layer of the animation pages: last in <head>, after the page's own styles -->
+<link rel="stylesheet" href="/assets/animations/kit.css">
+<script src="/assets/animations/kit.js"></script>
 </head>
 <body>
+<div id="wi-frame">
+<template shadowrootmode="open">
+<link rel="stylesheet" href="/fonts/fontawesome/fontawesome-all.min.css">
+<link rel="stylesheet" href="/css/main.css">
+<style>
+  :host { display:block; }
+  :host([data-bare]) .wi-site { display:none; }
+  /* the site's header and footer exactly as on every other page of the site (the 800 px column, centered):
+     the logo and the menu stay where they are when a visitor comes from a unit page; only the stage is wide */
+  .wi-site-bottom { margin-top:36px; }
+</style>
+<div class="wi-site wi-site-top js"><header class="site-header">
+
+  <div class="wrapper"><a class="site-title" href="/">
+      <img class="site-mark" src="/assets/two-pivots.svg"
+           alt="" width="100" height="100" aria-hidden="true">
+      <span class="site-wordmark">
+        <span class="site-name">Sebastian Wild</span>
+        <span class="site-tagline">Algorithms Group &middot; Universität Marburg</span>
+      </span>
+    </a>
+
+    <nav class="site-nav" aria-label="Main">
+
+      <button type="button" class="menu-icon" id="menu-toggle"
+              aria-expanded="false" aria-controls="site-nav-menu">
+        <svg viewBox="0 0 18 15" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.031C17.335,0,18,0.665,18,1.484L18,1.484z"/>
+          <path fill="currentColor" d="M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0c0-0.82,0.665-1.484,1.484-1.484 h15.031C17.335,6.031,18,6.696,18,7.516L18,7.516z"/>
+          <path fill="currentColor" d="M18,13.516C18,14.335,17.335,15,16.516,15H1.484C0.665,15,0,14.335,0,13.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.031C17.335,12.031,18,12.696,18,13.516L18,13.516z"/>
+        </svg>
+        <span class="visually-hidden">Menu</span>
+      </button>
+
+      <div class="trigger" id="site-nav-menu">
+          <a class="page-link" href="/research/"
+             >Research</a>
+          <a class="page-link" href="/teaching/"
+             >Teaching</a>
+          <a class="page-link" href="/posts/"
+             >Blog</a>
+          <a class="page-link" href="/about/"
+             >About</a>
+      </div>
+
+    </nav>
+
+  </div>
+
+</header>
+
+<script>
+  /* Mobile menu. Without JS the CSS leaves the menu permanently expanded,
+     so navigation still works — see the `.js` guard in _sass/_layout.scss. */
+  (function () {
+    var btn = document.getElementById('menu-toggle');
+    if (!btn) return;
+    var nav = btn.parentNode;
+
+    function setOpen(open) {
+      nav.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    btn.addEventListener('click', function () {
+      setOpen(!nav.classList.contains('is-open'));
+    });
+
+    document.addEventListener('click', function (e) {
+      if (nav.classList.contains('is-open') && !nav.contains(e.target)) setOpen(false);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && nav.classList.contains('is-open')) {
+        setOpen(false);
+        btn.focus();
+      }
+    });
+  })();
+</script>
+</div>
+<slot></slot>
+<div class="wi-site wi-site-bottom"><footer class="site-footer">
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Sebastian Wild</h2>
+
+    <div class="footer-col-wrapper">
+
+      <div class="footer-col footer-col-1">
+        <p>Contact:</p>
+
+        <ul class="link-group">
+          <li><a href="mailto:%77%69%6C%64@%69%6E%66%6F%72%6D%61%74%69%6B.%75%6E%69-%6D%61%72%62%75%72%67.%64%65" title="Contact me">wild at informatik.uni-marburg.de</a></li>
+          <li><a href="mailto:%77%69%6C%64@%6C%69%76%65%72%70%6F%6F%6C.%61%63.%75%6B" title="Contact me">wild at liverpool.ac.uk</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x34EE39A78B149255">PGP</a></li>
+          <li><a href="mailto:%73%65%62%61%77%69%6C%64@%67%6D%61%69%6C.%63%6F%6D" title="Contact me">sebawild at gmail</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x38600ABC14973198">PGP</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://www.uni-marburg.de/de/fb12/arbeitsgruppen/algorith/team/sebastian-wild">Website at UMR</a></li>
+          <li><a href="https://www.liverpool.ac.uk/computer-science/staff/sebastian-wild">Website at UoL</a></li>
+          <li><a href="https://tcs.csc.liv.ac.uk">TCS @ Liverpool</a></li>
+        </ul>
+
+        <p class="footer-note">
+          Retired addresses (no longer read):
+          <span class="retired">wild at uwaterloo.ca</span>,
+          <span class="retired">wild at cs.uni-kl.de</span>.
+        </p>
+      </div>
+
+      <div class="footer-col footer-col-2">
+        <p>Elsewhere:</p>
+
+        <ul class="link-group">
+          <li><a href="https://github.com/sebawild" title="GitHub sebawild"><i class="fab fa-github" aria-hidden="true"></i> GitHub sebawild</a></li>
+          <li><a rel="me" href="https://mathstodon.xyz/@wild" title="Mastodon @wild@mathstodon.xyz"><i class="fab fa-mastodon" aria-hidden="true"></i> @wild@mathstodon.xyz</a></li>
+          <li><a href="https://bsky.app/profile/sebastianwild.bsky.social" title="Bluesky @sebastianwild.bsky.social"><span aria-hidden="true">🦋</span> @sebastianwild</a></li>
+          <li><a href="https://www.linkedin.com/in/sebastian-wild-liverpool/"><i class="fab fa-linkedin" aria-hidden="true"></i> LinkedIn profile</a></li>
+          <li><a href="https://www.youtube.com/c/SebastianWildLectures"><i class="fab fa-youtube" aria-hidden="true"></i> YouTube channel</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://orcid.org/0000-0002-6061-9177" title="ORCID: 0000-0002-6061-9177"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-orcid"/></svg>
+ 0000-0002-6061-9177</a></li>
+          <li><a href="https://scholar.google.de/citations?user=aMyZiK0AAAAJ"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-google-scholar"/></svg>
+ Google Scholar</a></li>
+          <li><a href="https://dblp.uni-trier.de/pers/hd/w/Wild:Sebastian"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-dblp"/></svg>
+ dblp</a></li>
+          <li><a href="https://www.semanticscholar.org/author/3124206"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-semantic-scholar"/></svg>
+ Semantic Scholar</a></li>
+          <li><a href="https://arxiv.org/a/wild_s_2"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-arxiv"/></svg>
+ arXiv</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col footer-col-3">
+        <p>Quick links:</p>
+        <ul class="link-group">
+          <li><a href="/publications/">my publications</a></li>
+          <li><a href="/cv.html">my CV</a></li>
+          <li><a href="/feed.xml">RSS feed</a></li>
+          <li><a href="https://disk.wild-inter.net/sharing/WwXHITc2j">my library</a></li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</footer>
+</div>
+</template>
+<div class="wi-frame-way hide-p">
+  <span class="wi-way"><a class="wi-way-unit" href="/teaching/ea/winter26-27/02-machines-and-models" data-unit="/teaching/ea/winter26-27/02-machines-and-models">← Unit 2: Machines & Models</a><a class="wi-way-all" href="/teaching/">Teaching</a>
+  </span>
+  <span class="wi-size" title="Size of this page; it is remembered for this page only (unlike the zoom of the browser)">
+    <button type="button" data-wik-size="-" aria-label="Smaller">A−</button><button type="button" data-wik-size="0" data-wik-size-now aria-label="Default size">100 %</button><button type="button" data-wik-size="+" aria-label="Larger">A+</button>
+  </span>
+</div>
+<main class="wi-anim" id="content">
 
 <h1>The Word-RAM</h1>
 <p class="subtitle">
     A machine program executed instruction by instruction on a random-access machine: registers, a flat memory of
-    <i>w</i>-bit words holding values in [0 .. 2<sup>w</sup>), and a program counter. Every executed instruction costs one time unit, so the cost of a run is
+    \(w\)-bit words holding values in \([0 .. 2^{w})\), and a program counter. Every executed instruction costs one time unit, so the cost of a run is
     simply the number of instructions executed. The program below sorts <code>MEM[0..N)</code> — but nothing in the
     machine knows that.
 </p>
@@ -180,7 +349,7 @@ body { font-family: var(--wi-font-body); }
             </div>
         </div>
         <div class="sim-box">
-            <div class="sim-title">Registers &nbsp;·&nbsp; R<sub>1</sub>, …, R<sub>r</sub></div>
+            <div class="sim-title">Registers &nbsp;·&nbsp; \(R_{1}, \ldots, R_{r}\)</div>
             <div class="regs" id="regsView"></div>
             <div class="note" id="regNote"></div>
         </div>
@@ -190,8 +359,8 @@ body { font-family: var(--wi-font-body); }
                 <ul>
                     <li>Unlimited memory <code>MEM[0], MEM[1], MEM[2], …</code> and a fixed number of registers
                         <code>R<sub>1</sub>, …, R<sub>r</sub></code>.</li>
-                    <li>Every cell and register holds one <i>w</i>-bit word, i.e. a number in
-                        <code>[0 .. 2<sup>w</sup>)</code>; arithmetic is modulo 2<sup>w</sup>.
+                    <li>Every cell and register holds one \(w\)-bit word, i.e. a number in
+                        <code>[0 .. 2<sup>w</sup>)</code>; arithmetic is modulo \(2^{w}\).
                         No register in this program ever has to leave that range.</li>
                     <li>Instructions: load and store <code>R<sub>i</sub> := MEM[R<sub>j</sub>]</code>,
                         <code>MEM[R<sub>j</sub>] := R<sub>i</sub></code>; arithmetic and bitwise operations on registers;
@@ -242,7 +411,7 @@ body { font-family: var(--wi-font-body); }
                 assume. The program also assumes <code>N ≥ 2</code>: for <code>N = 1</code> the initialization
                 <code>R<sub>5</sub> := R<sub>3</sub> − 1</code> already leaves the array, and the simulator will
                 say so rather than pretend otherwise. Since words are unsigned, a negative input is stored as
-                2<sup>w</sup> − |v|; try <code>w = 8</code> with values beyond 255 to watch inputs wrap.
+                \(2^{w} - |v|\); try <code>w = 8</code> with values beyond 255 to watch inputs wrap.
             </div>
         </div>
     </div>
@@ -279,25 +448,22 @@ const EXTRA_CELLS = 3;              // cells shown beyond MEM[0..N)
 const PROGRAMS = {
 shifted: {
     label: "shifted indices",
-    note: "The inner loop counts <b>R<sub>3</sub> = j + 1</b> down and stops on <code>R<sub>3</sub> > 0</code>, " +
-          "and the left index of the pair is computed into <b>R<sub>5</sub> = R<sub>3</sub> − 1</b> one line " +
-          "earlier. That way no register ever has to become negative, which a word of [0 .. 2<sup>w</sup>) " +
-          "could not represent anyway.",
+    note: "The inner loop counts <b>\\(R_{3} = j + 1\\)</b> down and stops on <code>R<sub>3</sub> > 0</code>, and the left index of the pair is computed into <b>\\(R_{5} = R_{3} - 1\\)</b> one line earlier. That way no register ever has to become negative, which a word of \\([0 .. 2^{w})\\) could not represent anyway.",
     lines: [
-        ["cm", "// Assume: R<sub>1</sub> stores number N ≥ 2"],
+        ["cm", "// Assume: \\(R_{1}\\) stores number \\(N \\ge 2\\)"],
         ["cm", "// Assume: MEM[0..N) contains list of N numbers"],
-        ["x",  "R<sub>2</sub> := R<sub>1</sub>;"],
-        ["x",  "R<sub>3</sub> := R<sub>1</sub> − 1;"],
-        ["x",  "R<sub>5</sub> := R<sub>3</sub> − 1;"],
-        ["x",  "R<sub>4</sub> := MEM[R<sub>5</sub>];"],
-        ["x",  "R<sub>6</sub> := MEM[R<sub>3</sub>];"],
-        ["x",  "if (R<sub>4</sub> ≤ R<sub>6</sub>) goto line 11;"],
-        ["x",  "MEM[R<sub>5</sub>] := R<sub>6</sub>;"],
-        ["x",  "MEM[R<sub>3</sub>] := R<sub>4</sub>;"],
-        ["x",  "R<sub>3</sub> := R<sub>3</sub> − 1;"],
-        ["x",  "if (R<sub>3</sub> > 0) goto line 5;"],
-        ["x",  "R<sub>2</sub> := R<sub>2</sub> − 1;"],
-        ["x",  "if (R<sub>2</sub> > 0) goto line 4;"],
+        ["x",  "\\(R_{2} := R_{1}\\);"],
+        ["x",  "\\(R_{3} := R_{1} - 1\\);"],
+        ["x",  "\\(R_{5} := R_{3} - 1\\);"],
+        ["x",  "\\(R_{4} :=\\) MEM\\([R_{5}]\\);"],
+        ["x",  "\\(R_{6} :=\\) MEM\\([R_{3}]\\);"],
+        ["x",  "if \\((R_{4} \\le R_{6})\\) goto line 11;"],
+        ["x",  "MEM\\([R_{5}] := R_{6}\\);"],
+        ["x",  "MEM\\([R_{3}] := R_{4}\\);"],
+        ["x",  "\\(R_{3} := R_{3} - 1\\);"],
+        ["x",  "if \\((R_{3} \\gt 0)\\) goto line 5;"],
+        ["x",  "\\(R_{2} := R_{2} - 1\\);"],
+        ["x",  "if \\((R_{2} \\gt 0)\\) goto line 4;"],
         ["cm", "// Done:  MEM[0..N) sorted"]
     ],
     map: { 3: 2, 4: 3, 5: 4, 6: 4, 7: 4, 8: 4, 9: 5, 10: 5, 11: 3, 12: 3, 13: 2, 14: 2 }
@@ -305,11 +471,11 @@ shifted: {
 };
 
 const PSEUDO_LINES = [
-    "procedure bubblesort(A[0..N)):",
-    "    for i := N, N − 1, …, 1",
-    "        for j := N − 2, N − 3, …, 0",
-    "            if A[j] &gt; A[j + 1]:",
-    "                Swap A[j] and A[j + 1]",
+    "procedure bubblesort($A[0..N)$):",
+    "    for $i \\mathrel{:=} N, N - 1, \\ldots, 1$",
+    "        for $j \\mathrel{:=} N - 2, N - 3, \\ldots, 0$",
+    "            if $A[j] > A[j + 1]$:",
+    "                Swap $A[j]$ and $A[j + 1]$",
     "            end if",
     "        end for",
     "    end for"
@@ -374,9 +540,7 @@ function simulate() {
         delta: null, read: null, write: null, halted: false
     }, extra));
 
-    push({ msg: `The input sits in <b>MEM[0..${N})</b> and <b>R<sub>1</sub> = N = ${N}</b>. ` +
-                `The cells beyond it are part of the machine's memory too — the program only knows where the ` +
-                `input ends because N is in R<sub>1</sub>. Execution starts at line 3.` });
+    push({ msg: "The input sits in <b>MEM[0.." + N + ")</b> and <b>\\(R_{1} = N = " + WIKit.tex(N, 1) + "\\)</b>. The cells beyond it are part of the machine's memory too — the program only knows where the input ends because N is in \\(R_{1}\\). Execution starts at line 3." });
 
     const readAt = (reg) => {
         const i = asIndex(R[reg]);
@@ -403,18 +567,17 @@ function simulate() {
 
         switch (at) {
             case 3: R[2] = R[1];
-                msg = `<b>R<sub>2</sub> := R<sub>1</sub></b> — the outer loop counter starts at N = ${R[1]}.`; break;
+                msg = "<b>\\(R_{2} := R_{1}\\)</b> — the outer loop counter starts at \\(N = " + WIKit.tex(R[1], 1) + "\\)."; break;
             case 4: R[3] = mask(R[1] - 1n); passes++;
-                msg = `<b>R<sub>3</sub> := R<sub>1</sub> − 1 = ${R[3]}</b> — R<sub>3</sub> is the <i>right</i> ` +
-                      `index of the pair, so it stays one above the loop bound.`; break;
+                msg = "<b>\\(R_{3} := R_{1} - 1 = " + WIKit.tex(R[3], 1) + "\\)</b> — \\(R_{3}\\) is the <i>right</i> index of the pair, so it stays one above the loop bound."; break;
             case 5: R[5] = mask(R[3] - 1n);
-                msg = `<b>R<sub>5</sub> := R<sub>3</sub> − 1 = ${R[5]}</b> — the left index of the pair.`; break;
+                msg = "<b>\\(R_{5} := R_{3} - 1 = " + WIKit.tex(R[5], 1) + "\\)</b> — the left index of the pair."; break;
             case 6: { const r = readAt(5); if (r.err) { err = r.err; break; }
                 R[4] = r.v; read = r.i;
-                msg = `<b>R<sub>4</sub> := MEM[${r.i}] = ${r.v}</b> — one memory access.`; break; }
+                msg = "<b>\\(R_{4} :=\\) MEM[" + r.i + "] = " + r.v + "</b> — one memory access."; break; }
             case 7: { const r = readAt(3); if (r.err) { err = r.err; break; }
                 R[6] = r.v; read = r.i;
-                msg = `<b>R<sub>6</sub> := MEM[${r.i}] = ${r.v}</b>.`; break; }
+                msg = "<b>\\(R_{6} :=\\) MEM[" + r.i + "] = " + r.v + "</b>."; break; }
             case 8: cmps++;
                 if (R[4] <= R[6]) { next = 11;
                     msg = `${R[4]} ≤ ${R[6]} — already in order, so <b>jump to line 11</b> and skip the swap.`; }
@@ -422,24 +585,22 @@ function simulate() {
                 break;
             case 9: { const wr = writeAt(5, R[6]); if (wr.err) { err = wr.err; break; }
                 delta = wr.delta; mem[wr.i] = R[6]; write = wr.i;
-                msg = `<b>MEM[${wr.i}] := R<sub>6</sub> = ${R[6]}</b> — first half of the swap. ` +
-                      `The overwritten value survives in R<sub>4</sub>.`; break; }
+                msg = "<b>MEM\\([" + WIKit.tex(wr.i, 1) + "] := R_{6} = " + WIKit.tex(R[6], 1) + "\\)</b> — first half of the swap. The overwritten value survives in \\(R_{4}\\)."; break; }
             case 10: { const wr = writeAt(3, R[4]); if (wr.err) { err = wr.err; break; }
                 delta = wr.delta; mem[wr.i] = R[4]; write = wr.i; swaps++;
-                msg = `<b>MEM[${wr.i}] := R<sub>4</sub> = ${R[4]}</b> — swap complete.`; break; }
+                msg = "<b>MEM\\([" + WIKit.tex(wr.i, 1) + "] := R_{4} = " + WIKit.tex(R[4], 1) + "\\)</b> — swap complete."; break; }
             case 11: R[3] = mask(R[3] - 1n);
-                msg = `<b>R<sub>3</sub> := R<sub>3</sub> − 1 = ${R[3]}</b> — one position to the left.`; break;
+                msg = "<b>\\(R_{3} := R_{3} - 1 = " + WIKit.tex(R[3], 1) + "\\)</b> — one position to the left."; break;
             case 12:
                 if (R[3] > 0n) { next = 5;
-                    msg = `R<sub>3</sub> = ${R[3]} &gt; 0 — <b>jump to line 5</b> and compare the next pair.`; }
-                else msg = `R<sub>3</sub> = 0 — the inner loop is finished, and R<sub>3</sub> never had to ` +
-                           `become negative.`;
+                    msg = "\\(R_{3} = " + WIKit.tex(R[3], 1) + " \\gt 0\\) — <b>jump to line 5</b> and compare the next pair."; }
+                else msg = "\\(R_{3} = 0\\) — the inner loop is finished, and \\(R_{3}\\) never had to become negative.";
                 break;
             case 13: R[2] = mask(R[2] - 1n); finalized = Math.min(N, finalized + 1);
-                msg = `<b>R<sub>2</sub> := R<sub>2</sub> − 1 = ${R[2]}</b> — one pass done.`; break;
+                msg = "<b>\\(R_{2} := R_{2} - 1 = " + WIKit.tex(R[2], 1) + "\\)</b> — one pass done."; break;
             case 14:
-                if (R[2] > 0n) { next = 4; msg = `R<sub>2</sub> = ${R[2]} &gt; 0 — <b>jump to line 4</b> for another pass.`; }
-                else { next = 15; msg = `R<sub>2</sub> = ${R[2]} — no passes left.`; }
+                if (R[2] > 0n) { next = 4; msg = "\\(R_{2} = " + WIKit.tex(R[2], 1) + " \\gt 0\\) — <b>jump to line 4</b> for another pass."; }
+                else { next = 15; msg = "\\(R_{2} = " + WIKit.tex(R[2], 1) + "\\) — no passes left."; }
                 break;
         }
 
@@ -453,12 +614,9 @@ function simulate() {
 
 function memError(reg, idx, N) {
     if (idx > 1000n) {
-        return `<b>MEM[${idx}] is far outside the input.</b> A word cannot be negative, so ` +
-               `<code>R<sub>${reg}</sub> := R<sub>${reg}</sub> − 1</code> at 0 wrapped around to ` +
-               `2<sup>w</sup> − 1. That only happens here for N &lt; 2, which the program does not allow.`;
+        return "<b>MEM[" + idx + "] is far outside the input.</b> A word cannot be negative, so <code>R<sub>" + reg + "</sub> := R<sub>" + reg + "</sub> − 1</code> at 0 wrapped around to \\(2^{w} - 1\\). That only happens here for \\(N \\lt 2\\), which the program does not allow.";
     }
-    return `<b>MEM[${idx}] is outside the shown memory.</b> The program assumes N ≥ 2 — with fewer elements, ` +
-           `line 4 already puts R<sub>${reg}</sub> outside MEM[0..${N}). Execution stops here.`;
+    return "<b>MEM[" + idx + "] is outside the shown memory.</b> The program assumes \\(N \\ge 2\\) — with fewer elements, line 4 already puts \\(R_{" + WIKit.tex(reg, 1) + "}\\) outside MEM[0.." + N + "). Execution stops here.";
 }
 
 /* -------------------------------------------------------------- drawing */
@@ -568,12 +726,12 @@ function renderMemory(f) {
 
 /* ----------------------------------------------------------- side panels */
 function buildCode() {
-    document.getElementById("ramCode").innerHTML = PROGRAMS[PROG].lines.map(([k, s], i) =>
+    WIKit.html(document.getElementById("ramCode"), PROGRAMS[PROG].lines.map(([k, s], i) =>
         `<div class="ln" data-line="${i+1}"><span class="no">${i+1}</span>` +
-        `<span class="${k === 'cm' ? 'cm' : ''}">${s}</span></div>`).join("");
-    document.getElementById("progNote").innerHTML = PROGRAMS[PROG].note;
-    document.getElementById("pseudoCode").innerHTML = PSEUDO_LINES.map((s, i) =>
-        `<div class="ln" data-pline="${i+1}"><span class="no">${i+1}</span><span>${s}</span></div>`).join("");
+        `<span class="${k === 'cm' ? 'cm' : ''}">${s}</span></div>`).join(""));
+    WIKit.html(document.getElementById("progNote"), PROGRAMS[PROG].note);
+    /* the kit sets the pseudocode (README, "Code panels") */
+    WIKit.code(document.getElementById("pseudoCode"), PSEUDO_LINES, { kw: ["procedure", "for", "if", "end"] });
 }
 
 function renderPanels(f) {
@@ -584,42 +742,28 @@ function renderPanels(f) {
         e.classList.toggle("next", n === f.pc && !f.halted);
     });
     const pl = map[f.executed];
-    document.querySelectorAll("#pseudoCode .ln").forEach(e => {
-        e.classList.toggle("hi", +e.dataset.pline === pl);
-    });
+    [...document.getElementById("pseudoCode").children].forEach((e, i) => e.classList.toggle("cur", i + 1 === pl));
 
-    const names = ["", "R₁", "R₂", "R₃", "R₄", "R₅", "R₆"];
+    const names = ["", "\\(R_{1}\\)", "\\(R_{2}\\)", "\\(R_{3}\\)", "\\(R_{4}\\)", "\\(R_{5}\\)", "\\(R_{6}\\)"];
     const prev = cur > 0 ? frames[cur - 1].regs : null;
-    document.getElementById("regsView").innerHTML = names.slice(1).map((nm, q) => {
+    WIKit.html(document.getElementById("regsView"), names.slice(1).map((nm, q) => {
         const i = q + 1, v = f.regs[i];
         const changed = prev && prev[i] !== v;
         return `<div class="reg ${changed ? "changed" : ""}"><i>${nm}</i>` +
                `<span class="num">${v}</span><span class="bits">${bits(v)}</span></div>`;
-    }).join("");
-    let rn = `Words are <i>w</i> = ${W} bits wide and hold values in [0 .. 2<sup>${W}</sup>); arithmetic is ` +
-             `modulo 2<sup>${W}</sup>. Each register is shown with its complete word — all ${W} bits, in bytes, ` +
-             `with the leading zeros grayed out. The grayed-out part is the room the model gives you for free: ` +
-             `one word holds any index into a memory of 2<sup>${W}</sup> cells, so array indices, pointers and ` +
-             `sums all count as single-cell values.`;
+    }).join(""));
+    let rn = "Words are \\(w = " + WIKit.tex(W, 1) + "\\) bits wide and hold values in \\([0 .. 2^{" + WIKit.tex(W, 1) + "})\\); arithmetic is modulo \\(2^{" + WIKit.tex(W, 1) + "}\\). Each register is shown with its complete word — all " + W + " bits, in bytes, with the leading zeros grayed out. The grayed-out part is the room the model gives you for free: one word holds any index into a memory of \\(2^{" + WIKit.tex(W, 1) + "}\\) cells, so array indices, pointers and sums all count as single-cell values.";
     if (A.some(v => mask(v) !== BigInt(v)))
-        rn += ` Some inputs do not fit into ${W} bits and were wrapped on the way into memory — a negative input ` +
-              `becomes 2<sup>${W}</sup> − |v| and therefore sorts to the end.`;
-    document.getElementById("regNote").innerHTML = rn;
+        rn += " Some inputs do not fit into " + W + " bits and were wrapped on the way into memory — a negative input becomes \\(2^{" + WIKit.tex(W, 1) + "} - |v|\\) and therefore sorts to the end.";
+    WIKit.html(document.getElementById("regNote"), rn);
 
     const box = document.getElementById("statusBox");
     box.classList.toggle("err", !!f.halted && /outside|wrapped/.test(f.msg));
-    document.getElementById("statusText").innerHTML = f.msg;
+    WIKit.html(document.getElementById("statusText"), f.msg);
 
     const N = A.length;
     const last = frames[frames.length - 1];
-    document.getElementById("costView").innerHTML = `
-      <tr><td>instructions executed</td><td>${f.count}</td></tr>
-      <tr><td>of these: comparisons (line 8)</td><td>${f.cmps}</td></tr>
-      <tr><td>of these: swaps (lines 9–10)</td><td>${f.swaps}</td></tr>
-      <tr><td>passes completed</td><td>${f.finalized} of ${N}</td></tr>
-      <tr><td>instructions in the whole run</td><td>${last.count}</td></tr>
-      <tr><td>comparisons in the whole run</td><td>N · (N−1) = ${N * Math.max(0, N - 1)}</td></tr>
-      <tr><td>so the cost is</td><td>Θ(N²)</td></tr>`;
+    WIKit.html(document.getElementById("costView"), "\n      <tr><td>instructions executed</td><td>" + f.count + "</td></tr>\n      <tr><td>of these: comparisons (line 8)</td><td>" + f.cmps + "</td></tr>\n      <tr><td>of these: swaps (lines 9–10)</td><td>" + f.swaps + "</td></tr>\n      <tr><td>passes completed</td><td>" + f.finalized + " of " + N + "</td></tr>\n      <tr><td>instructions in the whole run</td><td>" + last.count + "</td></tr>\n      <tr><td>comparisons in the whole run</td><td>\\(N \\cdot(N-1) = " + WIKit.tex(N * Math.max(0, N - 1), 1) + "\\)</td></tr>\n      <tr><td>so the cost is</td><td>\\(\\Theta(N^{2})\\)</td></tr>");
 }
 
 /* ------------------------------------------------------------- stepping */
@@ -708,6 +852,40 @@ function boot() {
 }
 boot();
 
+</script>
+
+<!-- animation kit, settings of this page (_tools/README-animation-kit.md) -->
+<script>
+window.WI_KIT_CONFIG = {
+  "split": {"v": [{"box": ".stage", "minWidth": 1083}]},
+  "url": {"fields": [{"k": "in", "sel": "#presetSel"}, {"k": "word", "sel": "#wSel"}]}
+};
+</script>
+
+
+</main>
+</div>
+<script>
+/* the frame: shadow tree where the browser did not build it; the site's mobile menu; the way back */
+(function () {
+  var h = document.getElementById('wi-frame'), t = h && h.querySelector('template[shadowrootmode]');
+  if (t && !h.shadowRoot) { try { h.attachShadow({ mode: 'open' }).appendChild(t.content); t.remove(); } catch (e) {} }
+  var r = h && h.shadowRoot, btn = r && r.getElementById('menu-toggle');
+  if (btn) {
+    var nav = btn.parentNode, setOpen = function (open) { nav.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+    btn.addEventListener('click', function (e) { e.stopPropagation(); setOpen(!nav.classList.contains('is-open')); });
+    document.addEventListener('click', function () { if (nav.classList.contains('is-open')) setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+  }
+  /* several units use this page: show the one the visitor came from */
+  var us = document.querySelectorAll('.wi-way-unit'), from = '';
+  try { from = new URL(document.referrer).pathname.replace(/(index)?(\.html)?$/, ''); } catch (e) {}
+  if (us.length > 1) {
+    var hit = null; us.forEach(function (a) { if (from && a.getAttribute('data-unit').replace(/(\.html)?$/, '') === from) hit = a; });
+    us.forEach(function (a) { if (hit ? a !== hit : true) a.classList.add('wi-way-more'); });
+    if (!hit) document.querySelector('.wi-way').classList.add('wi-way-list');
+  }
+})();
 </script>
 </body>
 </html>

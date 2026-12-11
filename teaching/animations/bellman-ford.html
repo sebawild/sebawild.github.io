@@ -1,28 +1,27 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en" data-wi-frame="site">
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shortest paths as dynamic programming · Bellman-Ford, step by step</title>
+<link rel="canonical" href="https://www.wild-inter.net/teaching/animations/bellman-ford">
 <link rel="stylesheet" href="/fonts/pagella/stylesheet.css">
 <link rel="stylesheet" href="/fonts/epigrafica/stylesheet.css">
 <link rel="stylesheet" href="/css/animations.css">
+<link rel="stylesheet" href="/assets/animations/frame.css">
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Shortest paths as dynamic programming · Bellman-Ford, step by step</title>
+<script>
+  /* MathJax (see /assets/mathjax/wi-mathjax.js); no speech/braille enrichment: it makes typesetting much slower */
+  window.MathJax = {
+    options: { enableEnrichment: false, enableSpeech: false, enableBraille: false, enableExplorer: false,
+               menuOptions: { settings: { enrich: false, speech: false, braille: false } } }
+  };
+</script>
 <style>
   :root {
-    --wi-bg:#f5ebd9; --wi-panel:#faf6ed; --wi-panel-2:#fcf9f3; --wi-controls:#ecddc5;
-    --wi-border:#b9a793; --wi-border-soft:#d4c5b4; --wi-border-strong:#8d897c;
-    --wi-ink:#46433a; --wi-ink-strong:#38362e; --wi-ink-soft:#6b675c; --wi-ink-faint:#8b8779;
-    --wi-accent:#902015; --wi-accent-dark:#6d180f; --wi-accent-soft:#c28577; --wi-link:#821d13;
-    --wi-active:#cc2f22; --wi-examine:#b07d18; --wi-queue:#2a6a63; --wi-relax:#4a7c3f;
-    --wi-inert:#b6b1a1; --wi-cycle:#2f5c9e;
-    --wi-font-body:texgyrepagella, Palatino, "Palatino Linotype", "Palatino LT STD", "URWPalladioL", "URW Palladio L", serif;
-    --wi-font-head:epigrafica, Optima, "URWClassicoT", "URW Classico", "URW Classico T", sans-serif;
-    --wi-font-mono:var(--wi-font-mono);
-    --wi-radius:4px; --wi-radius-lg:5px;
+    --wi-cycle:#2f5c9e;
   }
   * { box-sizing:border-box; }
-  body { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
+  main.wi-anim { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
          font-size:19px; line-height:1.5; margin:0; padding:20px 26px 48px; }
   h1,h2,h3,.sim-title { font-family:var(--wi-font-head); letter-spacing:.05em; }
   h1 { font-size:1.55rem; color:var(--wi-accent); margin:0; }
@@ -140,14 +139,6 @@
                            color:var(--wi-ink-faint); }
   details.code[open] > summary { border-bottom:1px solid var(--wi-border-soft); color:var(--wi-accent); }
   .codebody { padding:8px 6px 12px; }
-  .cline { display:flex; gap:9px; padding:2px 9px; font-family:var(--wi-font-mono); font-size:.75rem;
-           line-height:1.55; color:var(--wi-ink-strong); border-left:3px solid transparent;
-           white-space:pre; }
-  .cline .ln { color:var(--wi-ink-faint); min-width:1.4em; text-align:right; user-select:none; }
-  .cline.on { background:#f6e6df; border-left-color:var(--wi-active); }
-  .cline .kw { color:var(--wi-accent); }
-  .cline .cm { color:var(--wi-ink-faint); font-style:italic; }
-  .cline .fix { color:var(--wi-relax); }
   .sublabel { font-family:var(--wi-font-head); font-size:.66rem; letter-spacing:.09em;
               text-transform:uppercase; color:var(--wi-ink-faint); padding:10px 12px 3px;
               border-top:1px solid var(--wi-border-soft); margin-top:6px; }
@@ -179,7 +170,7 @@
                  border-radius:var(--wi-radius-lg); padding:11px 15px; font-size:.82rem;
                  color:var(--wi-ink-strong); margin-bottom:14px; }
   @media (max-width:760px) {
-    body { padding:16px 12px 40px; font-size:17px; }
+    main.wi-anim { padding:16px 12px 40px; font-size:17px; }
     .titlebar { flex-direction:column; align-items:flex-start; gap:8px; }
     h1 { font-size:1.3rem; }
     .controls, .opbar { gap:8px 12px; padding:10px 12px; }
@@ -267,22 +258,179 @@
   .drawin { stroke-dasharray:var(--len); animation:arrdraw .36s ease-out both; }
   @media (prefers-reduced-motion:reduce) { * { animation-duration:.001ms !important; } }
 </style>
-<style>
-/* wild-inter.net: re-assert the site type stack over the page's own styles */
-h1, h2, h3, h4, h5, h6, .sim-title, .wi-caption {
-  font-family: var(--wi-font-head);
-  letter-spacing: .05em;
-}
-h1, h2, h3 { color: var(--wi-accent); }
-body { font-family: var(--wi-font-body); }
-</style>
+
+<script src="/assets/mathjax/wi-mathjax.js" data-output="chtml"></script>
+<script defer src="/assets/mathjax/v4/tex-chtml.js"></script>
 <script data-goatcounter="https://wild-inter-net.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<!-- the shared layer of the animation pages: last in <head>, after the page's own styles -->
+<link rel="stylesheet" href="/assets/animations/kit.css">
+<script src="/assets/animations/kit.js"></script>
 </head>
 <body>
+<div id="wi-frame">
+<template shadowrootmode="open">
+<link rel="stylesheet" href="/fonts/fontawesome/fontawesome-all.min.css">
+<link rel="stylesheet" href="/css/main.css">
+<style>
+  :host { display:block; }
+  :host([data-bare]) .wi-site { display:none; }
+  /* the site's header and footer exactly as on every other page of the site (the 800 px column, centered):
+     the logo and the menu stay where they are when a visitor comes from a unit page; only the stage is wide */
+  .wi-site-bottom { margin-top:36px; }
+</style>
+<div class="wi-site wi-site-top js"><header class="site-header">
 
-<div class="wi-topbar">
-  <a class="wi-home" href="https://www.wild-inter.net/">wild-inter.net</a>
+  <div class="wrapper"><a class="site-title" href="/">
+      <img class="site-mark" src="/assets/two-pivots.svg"
+           alt="" width="100" height="100" aria-hidden="true">
+      <span class="site-wordmark">
+        <span class="site-name">Sebastian Wild</span>
+        <span class="site-tagline">Algorithms Group &middot; Universität Marburg</span>
+      </span>
+    </a>
+
+    <nav class="site-nav" aria-label="Main">
+
+      <button type="button" class="menu-icon" id="menu-toggle"
+              aria-expanded="false" aria-controls="site-nav-menu">
+        <svg viewBox="0 0 18 15" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.031C17.335,0,18,0.665,18,1.484L18,1.484z"/>
+          <path fill="currentColor" d="M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0c0-0.82,0.665-1.484,1.484-1.484 h15.031C17.335,6.031,18,6.696,18,7.516L18,7.516z"/>
+          <path fill="currentColor" d="M18,13.516C18,14.335,17.335,15,16.516,15H1.484C0.665,15,0,14.335,0,13.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.031C17.335,12.031,18,12.696,18,13.516L18,13.516z"/>
+        </svg>
+        <span class="visually-hidden">Menu</span>
+      </button>
+
+      <div class="trigger" id="site-nav-menu">
+          <a class="page-link" href="/research/"
+             >Research</a>
+          <a class="page-link" href="/teaching/"
+             >Teaching</a>
+          <a class="page-link" href="/posts/"
+             >Blog</a>
+          <a class="page-link" href="/about/"
+             >About</a>
+      </div>
+
+    </nav>
+
+  </div>
+
+</header>
+
+<script>
+  /* Mobile menu. Without JS the CSS leaves the menu permanently expanded,
+     so navigation still works — see the `.js` guard in _sass/_layout.scss. */
+  (function () {
+    var btn = document.getElementById('menu-toggle');
+    if (!btn) return;
+    var nav = btn.parentNode;
+
+    function setOpen(open) {
+      nav.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    btn.addEventListener('click', function () {
+      setOpen(!nav.classList.contains('is-open'));
+    });
+
+    document.addEventListener('click', function (e) {
+      if (nav.classList.contains('is-open') && !nav.contains(e.target)) setOpen(false);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && nav.classList.contains('is-open')) {
+        setOpen(false);
+        btn.focus();
+      }
+    });
+  })();
+</script>
 </div>
+<slot></slot>
+<div class="wi-site wi-site-bottom"><footer class="site-footer">
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Sebastian Wild</h2>
+
+    <div class="footer-col-wrapper">
+
+      <div class="footer-col footer-col-1">
+        <p>Contact:</p>
+
+        <ul class="link-group">
+          <li><a href="mailto:%77%69%6C%64@%69%6E%66%6F%72%6D%61%74%69%6B.%75%6E%69-%6D%61%72%62%75%72%67.%64%65" title="Contact me">wild at informatik.uni-marburg.de</a></li>
+          <li><a href="mailto:%77%69%6C%64@%6C%69%76%65%72%70%6F%6F%6C.%61%63.%75%6B" title="Contact me">wild at liverpool.ac.uk</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x34EE39A78B149255">PGP</a></li>
+          <li><a href="mailto:%73%65%62%61%77%69%6C%64@%67%6D%61%69%6C.%63%6F%6D" title="Contact me">sebawild at gmail</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x38600ABC14973198">PGP</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://www.uni-marburg.de/de/fb12/arbeitsgruppen/algorith/team/sebastian-wild">Website at UMR</a></li>
+          <li><a href="https://www.liverpool.ac.uk/computer-science/staff/sebastian-wild">Website at UoL</a></li>
+          <li><a href="https://tcs.csc.liv.ac.uk">TCS @ Liverpool</a></li>
+        </ul>
+
+        <p class="footer-note">
+          Retired addresses (no longer read):
+          <span class="retired">wild at uwaterloo.ca</span>,
+          <span class="retired">wild at cs.uni-kl.de</span>.
+        </p>
+      </div>
+
+      <div class="footer-col footer-col-2">
+        <p>Elsewhere:</p>
+
+        <ul class="link-group">
+          <li><a href="https://github.com/sebawild" title="GitHub sebawild"><i class="fab fa-github" aria-hidden="true"></i> GitHub sebawild</a></li>
+          <li><a rel="me" href="https://mathstodon.xyz/@wild" title="Mastodon @wild@mathstodon.xyz"><i class="fab fa-mastodon" aria-hidden="true"></i> @wild@mathstodon.xyz</a></li>
+          <li><a href="https://bsky.app/profile/sebastianwild.bsky.social" title="Bluesky @sebastianwild.bsky.social"><span aria-hidden="true">🦋</span> @sebastianwild</a></li>
+          <li><a href="https://www.linkedin.com/in/sebastian-wild-liverpool/"><i class="fab fa-linkedin" aria-hidden="true"></i> LinkedIn profile</a></li>
+          <li><a href="https://www.youtube.com/c/SebastianWildLectures"><i class="fab fa-youtube" aria-hidden="true"></i> YouTube channel</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://orcid.org/0000-0002-6061-9177" title="ORCID: 0000-0002-6061-9177"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-orcid"/></svg>
+ 0000-0002-6061-9177</a></li>
+          <li><a href="https://scholar.google.de/citations?user=aMyZiK0AAAAJ"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-google-scholar"/></svg>
+ Google Scholar</a></li>
+          <li><a href="https://dblp.uni-trier.de/pers/hd/w/Wild:Sebastian"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-dblp"/></svg>
+ dblp</a></li>
+          <li><a href="https://www.semanticscholar.org/author/3124206"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-semantic-scholar"/></svg>
+ Semantic Scholar</a></li>
+          <li><a href="https://arxiv.org/a/wild_s_2"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-arxiv"/></svg>
+ arXiv</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col footer-col-3">
+        <p>Quick links:</p>
+        <ul class="link-group">
+          <li><a href="/publications/">my publications</a></li>
+          <li><a href="/cv.html">my CV</a></li>
+          <li><a href="/feed.xml">RSS feed</a></li>
+          <li><a href="https://disk.wild-inter.net/sharing/WwXHITc2j">my library</a></li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</footer>
+</div>
+</template>
+<div class="wi-frame-way hide-p">
+  <span class="wi-way"><a class="wi-way-unit" href="/teaching/ea/winter26-27/12-dynamic-programming" data-unit="/teaching/ea/winter26-27/12-dynamic-programming">← Unit 12: Dynamic Programming</a><a class="wi-way-all" href="/teaching/">Teaching</a>
+  </span>
+  <span class="wi-size" title="Size of this page; it is remembered for this page only (unlike the zoom of the browser)">
+    <button type="button" data-wik-size="-" aria-label="Smaller">A−</button><button type="button" data-wik-size="0" data-wik-size-now aria-label="Default size">100 %</button><button type="button" data-wik-size="+" aria-label="Larger">A+</button>
+  </span>
+</div>
+<main class="wi-anim" id="content">
 
 <div class="titlebar">
   <h1 id="h1t">Shortest paths as dynamic programming</h1>
@@ -294,18 +442,18 @@ body { font-family: var(--wi-font-body); }
 
 <p class="subtitle" id="subTpl">
   Every nontrivial shortest path has a <b>last edge</b> — but guessing it makes the subproblems depend on
-  each other cyclically. The cure is a second index: <i>δ</i><sub>≤ℓ</sub>(<i>s</i>,<i>w</i>), the cheapest
-  <i>s</i>-<i>w</i>-walk using <b>at most ℓ edges</b>. Now every subproblem depends only on layer ℓ−1, so the
-  dependency graph is a DAG — the cycles of <i>G</i> have been unrolled into a helix. The grid below
-  <i>is</i> that layered graph: row ℓ, column <i>w</i> holds <i>δ</i><sub>≤ℓ</sub>(<i>s</i>,<i>w</i>), and every
-  edge <i>vw</i> of <i>G</i> appears once per layer, from (ℓ−1,<i>v</i>) to (ℓ,<i>w</i>).
+  each other cyclically. The cure is a second index: \(\delta_{\le\ell}(s,w)\), the cheapest
+  \(s-w\)-walk using <b>at most \(\ell\) edges</b>. Now every subproblem depends only on layer \(\ell-1\), so the
+  dependency graph is a DAG — the cycles of \(G\) have been unrolled into a helix. The grid below
+  <i>is</i> that layered graph: row \(\ell\), column \(w\) holds \(\delta_{\le\ell}(s,w)\), and every
+  edge \(vw\) of \(G\) appears once per layer, from \((\ell-1,v)\) to \((\ell,w)\).
 </p>
 <p class="subtitle" id="subBF" style="display:none">
-  The same computation, done in place. One <code>dist</code> array instead of <i>n</i>+1 layers, and edges
-  scanned <b>forwards</b> out of each vertex rather than backwards into it. The subproblems (ℓ,<i>v</i>) are
-  then no longer solved exactly — after pass ℓ, <code>dist[w]</code> can already be <i>better</i> than
-  <i>δ</i><sub>≤ℓ</sub>(<i>s</i>,<i>w</i>), because an update earlier in the same pass may already have helped.
-  That is harmless: it is never worse, and after <i>n</i>−1 passes it is exact. Switch on the comparison
+  The same computation, done in place. One <code>dist</code> array instead of \(n+1\) layers, and edges
+  scanned <b>forwards</b> out of each vertex rather than backwards into it. The subproblems \((\ell,v)\) are
+  then no longer solved exactly — after pass \(\ell\), <code>dist[w]</code> can already be <i>better</i> than
+  \(\delta_{\le\ell}(s,w)\), because an update earlier in the same pass may already have helped.
+  That is harmless: it is never worse, and after \(n-1\) passes it is exact. Switch on the comparison
   below to watch it run ahead.
 </p>
 
@@ -342,7 +490,7 @@ body { font-family: var(--wi-font-body); }
     </span>
   </div>
   <div class="ctl">
-    <label class="chk" id="cmpWrap" style="display:none"><input type="checkbox" id="cmpChk"> compare with δ≤ℓ</label>
+    <label class="chk" id="cmpWrap" style="display:none"><input type="checkbox" id="cmpChk"> compare with \(\delta_{\le\ell}\)</label>
     <label class="chk"><input type="checkbox" id="allArrChk"> all layer edges</label>
   </div>
 </div>
@@ -350,7 +498,7 @@ body { font-family: var(--wi-font-body); }
 <div class="opbar">
   <span class="opnote" id="srcNote"></span>
   <span class="opnote" style="margin-left:auto">Click a vertex to make it the source; hover one for its
-  current path from <i>s</i>.</span>
+  current path from \(s\).</span>
 </div>
 
 <div class="transport">
@@ -402,7 +550,7 @@ body { font-family: var(--wi-font-body); }
 </div>
 
 <div class="sim-box" style="margin-top:18px">
-  <div class="sim-title"><span id="layTitle">Length layers · δ≤ℓ(s,·)</span><span class="rhs" id="layMeta"></span></div>
+  <div class="sim-title"><span id="layTitle">Length layers · \(\delta_{\le\ell}(s,\cdot)\)</span><span class="rhs" id="layMeta"></span></div>
   <div class="svgscroll"><svg id="laySvg" class="stagesvg"></svg></div>
 </div>
 
@@ -417,7 +565,7 @@ body { font-family: var(--wi-font-body); }
   <div class="codebody" id="extBody"></div>
   <div class="codenote">
     The pseudocode of the lecture stops at <code>HAS_NEGATIVE_CYCLE</code>. Two more passes turn that
-    verdict into a witness, and neither costs more than O(n+m): <code>pred</code> already points backwards
+    verdict into a witness, and neither costs more than \(O(n+m)\): <code>pred</code> already points backwards
     along edges that were improved, so walking it from the improving vertex must eventually re-enter a
     vertex it has seen — and it can only cycle inside a negative cycle. Everything reachable from that
     cycle then has no shortest path at all, since one more lap is always cheaper.
@@ -471,8 +619,8 @@ const el = id => document.getElementById(id);
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const INF = Infinity;
 function fmt(x) {
-  if (x === INF) return "\u221e";
-  if (x === -INF) return "-\u221e";
+  if (x === INF) return "\\(\\infty\\)";
+  if (x === -INF) return "-\\(\\infty\\)";
   return Number.isInteger(x) ? String(x) : (Math.round(x * 1000) / 1000).toString();
 }
 const fmtw = x => Number.isInteger(x) ? String(x) : (Math.round(x * 1000) / 1000).toString();
@@ -808,36 +956,27 @@ function buildTpl() {
        project G onto the x-axis, then repeatedly clone the bottom row and
        let its edges follow it down into the next layer */
     mkPhase("Unfolding");
-    add({ unfold: 0, txt: "Here is <i>G</i> again, in its own layout. To unfold it we first flatten it: " +
-          "vertex <i>i</i> moves to position <i>x</i> = <i>i</i> on a line, edges dragged along.",
+    add({ unfold: 0, txt: "Here is \\(G\\) again, in its own layout. To unfold it we first flatten it: vertex \\(i\\) moves to position \\(x = i\\) on a line, edges dragged along.",
           hl: ["r_head"] });
     add({ unfold: 1, txt: "The same graph, now on a line. Its edges arc over the top \u2014 and the " +
           "cycles among them are exactly what made the last-edge decomposition circular.",
           hl: ["r_head"] });
     for (let l = 1; l <= n; l++)
       add({ unfold: 1 + l, txt: l === 1
-        ? "Clone the row and slide the copy down: the arcs come with it, and each edge <i>vw</i> now runs " +
-          "from <i>v</i> in layer 0 to <i>w</i> in layer 1 \u2014 <b>one edge used, one layer down</b>. " +
-          "The dashed vertical edges of weight 0 are the option of not moving at all."
+        ? "Clone the row and slide the copy down: the arcs come with it, and each edge \\(vw\\) now runs from \\(v\\) in layer 0 to \\(w\\) in layer 1 — <b>one edge used, one layer down</b>. The dashed vertical edges of weight 0 are the option of not moving at all."
         : "Layer " + l + ": clone and slide again. Every arc becomes an edge from layer " + (l - 1) +
           " to layer " + l + "; nothing ever points back up.",
         hl: ["r_head"] });
     add({ unfold: 1 + n, done: true,
-          txt: "That is the whole trick: <i>n</i>+1 copies of <i>V</i>, every edge of <i>G</i> repeated " +
-               "once per layer, all pointing strictly downwards. <b>No cycles left</b> \u2014 a DAG, and " +
-               "a shortest <i>s</i>-<i>w</i>-walk with at most \u2113 edges in <i>G</i> is a path from " +
-               "(0,<i>s</i>) to (\u2113,<i>w</i>) here. The arcs have done their job and go away.",
+          txt: "That is the whole trick: \\(n+1\\) copies of \\(V\\), every edge of \\(G\\) repeated once per layer, all pointing strictly downwards. <b>No cycles left</b> — a DAG, and a shortest \\(s-w\\)-walk with at most \\(\\ell\\) edges in \\(G\\) is a path from \\((0,s)\\) to \\((\\ell,w)\\) here. The arcs have done their job and go away.",
           hl: ["r_head"] });
   }
 
   mkPhase("\u2113 = 0");
-  add({ fillTo: 0, txt: "<b>Subproblems</b> (<i>w</i>,\u2113): the cheapest <i>s</i>-<i>w</i>-walk with " +
-        "<b>at most \u2113 edges</b>. Layer \u2113 depends only on layer \u2113\u22121, so the cyclic " +
-        "dependency of the last-edge decomposition is unrolled into a DAG \u2014 the helix.",
+  add({ fillTo: 0, txt: "<b>Subproblems</b> \\((w,\\ell)\\): the cheapest \\(s-w\\)-walk with <b>at most \\(\\ell\\) edges</b>. Layer \\(\\ell\\) depends only on layer \\(\\ell-1\\), so the cyclic dependency of the last-edge decomposition is unrolled into a DAG — the helix.",
         hl: ["r_head"], hlp: ["t_head"] });
   add({ fillTo: n, row: 0, write: true,
-        txt: "<b>Base case \u2113 = 0</b>: with no edges at all only <i>s</i> itself is reachable, at cost " +
-             "<code>0</code>; everything else is <code>+\u221e</code>.",
+        txt: "<b>Base case \\(\\ell= 0\\)</b>: with no edges at all only \\(s\\) itself is reachable, at cost <code>0</code>; everything else is <code>+∞</code>.",
         hl: ["r_base0", "r_base1"], hlp: ["t_init", "t_src"] });
 
   for (let l = 1; l <= n; l++) {
@@ -846,9 +985,7 @@ function buildTpl() {
       const inherited = delta[l - 1][w], won = deltaFrom[l][w];
       if (gran === 1) {
         add({ fillTo: (l - 1) * n + n + w, row: l, col: w, keep: true,
-              cells: { }, txt: "<b>\u03b4\u2264" + l + "(s," + w + ")</b> starts from the option of " +
-                "<i>not</i> using an \u2113-th edge: <code>\u03b4\u2264" + (l - 1) + "(s," + w + ") = " +
-                fmt(inherited) + "</code>. Now try the incoming edges.",
+              cells: { }, txt: "<b>\\(\\delta_{\\le " + WIKit.tex(l, 1) + "}(s," + WIKit.tex(w, 1) + ")\\)</b> starts from the option of <i>not</i> using an \\(\\ell\\)-th edge: <code>δ≤" + ((l - 1)) + "(s," + w + ") = " + fmt(inherited) + "</code>. Now try the incoming edges.",
               hl: ["r_keep"], hlp: ["t_keep"] });
         let best = inherited;
         adjIn[w].forEach(i => {
@@ -866,19 +1003,17 @@ function buildTpl() {
       }
       add({ fillTo: (l - 1) * n + n + w + 1, row: l, col: w, write: true, edge: won >= 0 ? won : -1,
             good: won >= 0,
-            txt: "<b>\u03b4\u2264" + l + "(s," + w + ") = " + fmt(delta[l][w]) + "</b>" +
-                 (won >= 0
+            txt: "<b>\\(\\delta_{\\le " + WIKit.tex(l, 1) + "}(s," + WIKit.tex(w, 1) + ") = " + WIKit.tex(fmt(delta[l][w]), 1) + "\\)</b>" + ((won >= 0
                    ? " via the last edge <code>" + E[won].u + "\u2192" + w + "</code>."
                    : (delta[l][w] === inherited && delta[l][w] !== INF
                         ? " \u2014 unchanged: no incoming edge beats the walk with \u2264 " + (l - 1) +
                           " edges."
-                        : " \u2014 still unreachable within " + l + " edge" + (l === 1 ? "" : "s") + ".")),
+                        : " \u2014 still unreachable within " + l + " edge" + (l === 1 ? "" : "s") + "."))),
             hl: ["r_min"], hlp: ["t_min"] });
     }
     if (l === n - 1 && n >= 2)
       add({ fillTo: (l - 1) * n + n + n, row: l, ansRow: true,
-            txt: "Layer <b>" + (n - 1) + " = n\u22121</b> is the original problem: without negative cycles a " +
-                 "shortest walk is a path, and a path has at most <i>n</i>\u22121 edges.",
+            txt: "Layer <b>\\(" + WIKit.tex(n - 1, 1) + " = n-1\\)</b> is the original problem: without negative cycles a shortest walk is a path, and a path has at most \\(n-1\\) edges.",
             ans: "\u03b4(s,\u00b7) = [" + delta[n - 1].map(fmt).join(", ") + "]",
             hl: ["r_head"], hlp: ["t_ret"] });
   }
@@ -889,21 +1024,15 @@ function buildTpl() {
   const nc = bad.length ? negCycleByRelaxation() : null;
   add({ fillTo: n * n + n, cmpRow: true, bad: bad, row: n - 1,
         txt: bad.length
-          ? "One more layer changed something: <code>\u03b4\u2264" + n + "(s,w) &lt; \u03b4\u2264" +
-            (n - 1) + "(s,w)</code> for <b>w = " + bad.join(", ") + "</b>. By the Lemma that happens " +
-            "<i>iff</i> a negative cycle is reachable from <i>s</i>." +
-            (nc && nc.verts
+          ? "One more layer changed something: <code>δ≤" + n + "(s,w) &lt; δ≤" + ((n - 1)) + "(s,w)</code> for <b>\\(w =\\) " + bad.join(", ") + "</b>. By the Lemma that happens <i>iff</i> a negative cycle is reachable from \\(s\\)." + ((nc && nc.verts
               ? " Here it is, in blue: <b>" + nc.verts.join(" \u2192 ") + " \u2192 " + nc.verts[0] +
                 "</b>, total weight <code>" +
                 fmt(Math.round(nc.edges.reduce((a2, pr) => a2 + E[edgeIndex(pr[0], pr[1])].c, 0) * 1e6) / 1e6) +
                 "</code>. Going round once more is always cheaper, so every vertex reachable from it has " +
                 "<code>\u2212\u221e</code> distance and no shortest path at all."
               : " A walk keeps getting cheaper the longer you make it, so those distances are " +
-                "<code>\u2212\u221e</code> and no shortest path exists.") +
-            " <i>(Finding the cycle is not part of the algorithm \u2014 see the extension below.)</i>"
-          : "Layer <i>n</i> = " + n + " is identical to layer <i>n</i>\u22121: nothing improves by allowing " +
-            "one more edge, so <b>no negative cycle</b> is reachable from <i>s</i> and layer " + (n - 1) +
-            " holds the true distances.",
+                "<code>\u2212\u221e</code> and no shortest path exists.")) + " <i>(Finding the cycle is not part of the algorithm — see the extension below.)</i>"
+          : "Layer \\(n = " + WIKit.tex(n, 1) + "\\) is identical to layer \\(n-1\\): nothing improves by allowing one more edge, so <b>no negative cycle</b> is reachable from \\(s\\) and layer " + ((n - 1)) + " holds the true distances.",
         ans: bad.length ? null : "\u03b4(s,\u00b7) = [" + delta[n - 1].map(fmt).join(", ") + "]",
         neg: bad.length > 0, negInf: bad.length ? reachableFrom(bad) : null,
         cycle: nc ? nc.edges : null, cycVerts: nc ? nc.verts : null,
@@ -919,9 +1048,7 @@ function buildBF() {
 
   mkPhase("init");
   add({ dist: dist.slice(), pred: pred.slice(), snap: [snap[0]], psnap: [psnap[0]], pass: 0, write: true,
-        txt: "<code>dist[v] \u2190 +\u221e</code> for all <i>v</i>, <code>pred[v] \u2190 null</code>, " +
-             "then <code>dist[" + s + "] \u2190 0</code>. From here on there is a single array: every " +
-             "update is visible to the rest of the same pass.",
+        txt: "<code>dist[v] ← +∞</code> for all \\(v\\), <code>pred[v] ← null</code>, then <code>dist[" + s + "] ← 0</code>. From here on there is a single array: every update is visible to the rest of the same pass.",
         hl: ["r_base0", "r_base1"], hlp: ["b_init", "b_src"] });
 
   for (let l = 1; l <= n - 1; l++) {
@@ -974,8 +1101,7 @@ function buildBF() {
             edge: i, look: !better, cyc: better,
             txt: "<code>" + v + "\u2192" + e.v + "</code>: " +
                  (better
-                   ? "<b>still improves</b> after <i>n</i>\u22121 passes \u2014 impossible for a graph " +
-                     "without negative cycles, since every shortest path has at most <i>n</i>\u22121 edges."
+                   ? "<b>still improves</b> after \\(n-1\\) passes — impossible for a graph without negative cycles, since every shortest path has at most \\(n-1\\) edges."
                    : '<span class="no">no improvement</span>.'),
             hl: ["r_min"], hlp: ["b_chk", "b_ret_neg"] });
       if (better) { neg = i; break; }
@@ -994,16 +1120,8 @@ function buildBF() {
             "<code>pred</code> a shortest-path tree."
           : "An edge still improves \u21d2 <code>return HAS_NEGATIVE_CYCLE</code>." +
             (info && info.verts
-              ? " Following <code>pred</code> backwards from the improving vertex must run into the " +
-                "cycle, and there it is: <b>" + info.verts.join(" \u2192 ") + " \u2192 " +
-                info.verts[0] + "</b>, total weight <code>" +
-                fmt(Math.round(info.edges.reduce((a2, pr) =>
-                  a2 + E[edgeIndex(pr[0], pr[1])].c, 0) * 1e6) / 1e6) + "</code>. Every vertex " +
-                "reachable from it has no shortest path at all: going round once more is always " +
-                "cheaper, so <code>dist = \u2212\u221e</code> for " +
-                (info.negInf.length === n ? "every vertex" : "<b>" + info.negInf.join(", ") + "</b>") +
-                ". <i>(Reporting the cycle and the \u2212\u221e vertices goes beyond the pseudocode, " +
-                "which only returns the verdict.)</i>"
+              ? " Following <code>pred</code> backwards from the improving vertex must run into the cycle, and there it is: <b>" + info.verts.join(" \u2192 ") + " → " + (info.verts[0]) + "</b>, total weight <code>" + (fmt(Math.round(info.edges.reduce((a2, pr) =>
+                  a2 + E[edgeIndex(pr[0], pr[1])].c, 0) * 1e6) / 1e6)) + "</code>. Every vertex reachable from it has no shortest path at all: going round once more is always cheaper, so <code>dist = −∞</code> for " + ((info.negInf.length === n ? "every vertex" : "<b>" + info.negInf.join(", ") + "</b>")) + ". <i>(Reporting the cycle and the \\(-\\infty\\) vertices goes beyond the pseudocode, which only returns the verdict.)</i>"
               : ""),
         ans: neg === null ? "dist = [" + dist.map(fmt).join(", ") + "]" : null,
         hl: ["r_min"], hlp: [neg === null ? "b_ret" : "b_ret_neg"] });
@@ -1125,7 +1243,7 @@ function drawGraph() {
     out.push('<text class="dtxt' + (dv === INF ? " inf" : "") + '" x="' + X + '" y="' + py + '">' + t + "</text>");
     out.push('<circle class="hit" data-v="' + v + '" cx="' + X + '" cy="' + Y + '" r="' + (radius + 6) + '"/>');
   }
-  svg.innerHTML = out.join("");
+  WIKit.html(svg, out.join(""));
   el("graphMeta").textContent = n + " vertices · " + E.length + " edges · source " + s;
 }
 function predPath(pred, v) {
@@ -1248,7 +1366,7 @@ function drawDag() {
     });
     for (let v = 0; v < n; v++)
       dnode(out, gx(v), gy(v), String(v), v === s ? "src" : "", false, "");
-    svg.innerHTML = out.join("");
+    WIKit.html(svg, out.join(""));
     lastAnimCur = cur;
     el("layMeta").textContent = "the graph, before unfolding";
     return;
@@ -1317,7 +1435,7 @@ function drawDag() {
     out.push('<text class="hdrix' + (st.col === v ? " hot" : "") + '" x="' + dnx(v) + '" y="' +
              (dagY0 - DR - 13) + '">' + v + "</text>");
 
-  svg.innerHTML = out.join("");
+  WIKit.html(svg, out.join(""));
   lastAnimCur = cur;
   if (anim) startAnims(svg);
   el("layMeta").textContent = uf === undefined
@@ -1421,7 +1539,7 @@ function drawTable() {
         arrow(st.row, E[st.edge].u, E[st.edge].v, st.good ? "good" : "look");
     }
   }
-  svg.innerHTML = out.join("");
+  WIKit.html(svg, out.join(""));
   el("layMeta").textContent = mode === "tpl"
     ? "rows 0…" + n + " · layer " + (n - 1) + " is the answer"
     : "one row per pass · " + (n - 1) + " passes";
@@ -1441,9 +1559,9 @@ function renderDist() {
       '<td class="v">' + v + "</td><td>" + fmt(dist ? dist[v] : INF) + "</td><td>" +
       (v === s ? "\u2014" : (p >= 0 ? p : "\u2014")) + "</td></tr>");
   }
-  el("distBox").innerHTML = '<table class="dist"><tr><th style="text-align:left">v</th>' +
-    "<th>" + (mode === "tpl" ? "\u03b4\u2264\u2113" : "dist") + "</th><th>pred</th></tr>" +
-    rows.join("") + "</table>";
+  WIKit.html(el("distBox"), '<table class="dist"><tr><th style="text-align:left">v</th>' +
+    "<th>" + (mode === "tpl" ? "\\(\\delta\\le\\ell\\)" : "dist") + "</th><th>pred</th></tr>" +
+    rows.join("") + "</table>");
   [].forEach.call(el("distBox").querySelectorAll("tr[data-v]"), tr => {
     tr.addEventListener("mouseenter", () => { hoverV = Number(tr.dataset.v); drawGraph(); drawLayers(); renderDist(); });
     tr.addEventListener("mouseleave", () => { hoverV = -1; drawGraph(); drawLayers(); renderDist(); });
@@ -1459,96 +1577,112 @@ const K = x => '<span class="kw">' + x + "</span>";
 const C = x => '<span class="cm">' + x + "</span>";
 const F = x => '<span class="fix">' + x + "</span>";
 
-const REC = [
-  { k: "r_head",  t: "\u03b4\u2264\u2113(s,w) =" },
-  { k: "r_base0", t: "    \u221e                                                if \u2113 = 0 and s \u2260 w" },
-  { k: "r_base1", t: "    0                                                if \u2113 = 0 and s = w" },
-  { k: "r_keep",  t: "    min ( { \u03b4\u2264\u2113\u22121(s,w) }                        otherwise" },
-  { k: "r_min",   t: "        \u222a { \u03b4\u2264\u2113\u22121(s,v) + c(vw) : vw \u2208 E } )" }
-];
+const REC_TEX = "\\[ \\class{rk rk-r_head}{\\delta_{\\le \\ell}(s,w)} = \\left\\{ \\begin{array}{ll} \\class{rk rk-r_base0}{\\infty} & \\class{rk rk-r_base0}{\\text{if } \\ell = 0 \\text{ and } s \\ne w} \\\\ \\class{rk rk-r_base1}{0} & \\class{rk rk-r_base1}{\\text{if } \\ell = 0 \\text{ and } s = w} \\\\ \\class{rk rk-r_keep}{\\min\\big( \\{\\, \\delta_{\\le \\ell-1}(s,w) \\,\\}} & \\class{rk rk-r_keep}{\\text{otherwise}} \\\\ \\class{rk rk-r_min}{\\phantom{\\min\\big(} \\cup\\ \\{\\, \\delta_{\\le \\ell-1}(s,v) + c(vw) : vw \\in E \\,\\} \\big)} &  \\end{array} \\right. \\]";
 const TPL = [
-  { k: "t_head", t: K("procedure") + " shortestPathsDP(G, s):" },
-  { k: "t_init", t: "    " + C("// Base case \u2113 = 0:") },
-  { k: "t_init", t: "    \u03b4[0..n][0..n) := +\u221e   " + C("// \u03b4[\u2113][v] will store \u03b4\u2264\u2113(s,v)") },
-  { k: "t_src",  t: "    \u03b4[0][s] := 0" },
-  { k: "t_l",    t: "    " + K("for") + " \u2113 := 1,\u2026,n            " + C("// layer") },
-  { k: "t_w",    t: "        " + K("for") + " w := 0,\u2026,n\u22121        " + C("// vertex") },
-  { k: "t_keep", t: "            \u03b4[\u2113][w] := \u03b4[\u2113\u22121][w]  " + C("// don't use an \u2113th edge") },
-  { k: "t_edge", t: "            " + K("for") + " vw \u2208 E" },
-  { k: "t_min",  t: "                \u03b4[\u2113][w] := min{\u03b4[\u2113][w], \u03b4[\u2113\u22121][v] + c(vw)}" },
-  { k: "t_ret",  t: "    " + K("return") + " \u03b4" }
+  { k: "t_head", t: "**procedure** shortestPathsDP($G$, $s$):" },
+  { k: "t_init", t: "    // Base case $\\ell= 0$:" },
+  { k: "t_init", t: "    $\\delta[0..n][0..n) \\mathrel{:=} +\\infty$   // $\\delta[\\ell][v]$ will store $\\delta_{\\le\\ell}(s,v)$" },
+  { k: "t_src",  t: "    $\\delta[0][s] \\mathrel{:=} 0$" },
+  { k: "t_l",    t: "    **for** $\\ell \\mathrel{:=} 1,\\ldots,n$            // layer" },
+  { k: "t_w",    t: "        **for** $w \\mathrel{:=} 0,\\ldots,n-1$        // vertex" },
+  { k: "t_keep", t: "            $\\delta[\\ell][w] \\mathrel{:=} \\delta[\\ell-1][w]$  // don't use an ℓth edge" },
+  { k: "t_edge", t: "            **for** $vw \\in E$" },
+  { k: "t_min",  t: "                $\\delta[\\ell][w] \\mathrel{:=} \\min \\{\\delta[\\ell][w], \\delta[\\ell-1][v] + c(vw)\\}$" },
+  { k: "t_ret",  t: "    **return** $\\delta$" }
 ];
 const BF = [
-  { k: "b_init", t: K("procedure") + " bellmanFord(G, s):" },
-  { k: "b_init", t: "    dist[0..n) := +\u221e;   pred[0..n) := null" },
-  { k: "b_src",  t: "    dist[s] := 0" },
-  { k: "b_pass", t: "    " + K("for") + " \u2113 := 1,\u2026,n\u22121" },
-  { k: "b_edge", t: "        " + K("for") + " v := 0,\u2026,n\u22121" },
-  { k: "b_edge", t: "            " + K("for") + " (w,c) \u2208 G.adj[v]" },
-  { k: "b_if",   t: "                " + K("if") + " dist[w] > dist[v] + c" },
-  { k: "b_set",  t: "                    dist[w] := dist[v] + c" },
-  { k: "b_pred", t: "                    pred[w] := v   " + C("// remember for backtrace") },
-  { k: "b_chk",  t: "    " + K("for") + " v := 0,\u2026,n\u22121" },
-  { k: "b_chk",  t: "        " + K("for") + " (w,c) \u2208 G.adj[v]" },
-  { k: "b_chk",  t: "            " + K("if") + " dist[w] > dist[v] + c" },
-  { k: "b_ret_neg", t: "                " + K("return") + " HAS_NEGATIVE_CYCLE" },
-  { k: "b_ret",  t: "    " + K("return") + " (dist, pred)" }
+  { k: "b_init", t: "**procedure** bellmanFord($G$, $s$):" },
+  { k: "b_init", t: "    $\\mathit{dist}[0..n) \\mathrel{:=} +\\infty$;   $\\mathit{pred}[0..n) \\mathrel{:=} \\mathit{null}$" },
+  { k: "b_src",  t: "    $\\mathit{dist}[s] \\mathrel{:=} 0$" },
+  { k: "b_pass", t: "    **for** $\\ell \\mathrel{:=} 1,\\ldots,n-1$" },
+  { k: "b_edge", t: "        **for** $v \\mathrel{:=} 0,\\ldots,n-1$" },
+  { k: "b_edge", t: "            **for** $(w,c) \\in G.\\mathit{adj}[v]$" },
+  { k: "b_if",   t: "                **if** $\\mathit{dist}[w] > \\mathit{dist}[v] + c$" },
+  { k: "b_set",  t: "                    $\\mathit{dist}[w] \\mathrel{:=} \\mathit{dist}[v] + c$" },
+  { k: "b_pred", t: "                    $\\mathit{pred}[w] \\mathrel{:=} v$   // remember for backtrace" },
+  { k: "b_chk",  t: "    **for** $v \\mathrel{:=} 0,\\ldots,n-1$" },
+  { k: "b_chk",  t: "        **for** $(w,c) \\in G.\\mathit{adj}[v]$" },
+  { k: "b_chk",  t: "            **if** $\\mathit{dist}[w] > \\mathit{dist}[v] + c$" },
+  { k: "b_ret_neg", t: "                **return** `HAS_NEGATIVE_CYCLE`" },
+  { k: "b_ret",  t: "    **return** $(\\mathit{dist}, \\mathit{pred})$" }
 ];
 
 const EXT = [
-  { t: K("procedure") + " negativeCycle(pred, (v,w)):   " + C("// (v,w) still improved after n\u22121 passes") },
-  { t: "    visited[0..n) := false;   x := w" },
-  { t: "    " + K("while") + " \u00acvisited[x]              " + C("// walk pred back until a vertex repeats") },
-  { t: "        visited[x] := true;   x := pred[x]" },
-  { t: "    C := \u27e8\u27e9;   y := x" },
-  { t: "    " + K("repeat") },
-  { t: "        C := x \u00b7 C;   x := pred[x]" },
-  { t: "    " + K("until") + " x = y" },
-  { t: "    " + K("return") + " C                        " + C("// the vertices of a negative cycle") },
+  { t: "**procedure** negativeCycle($\\mathit{pred}$, $(v,w)$):   // ($v$,$w$) still improved after $n-1$ passes" },
+  { t: "    $\\mathit{visited}[0..n) \\mathrel{:=} \\mathit{false}$;   $x \\mathrel{:=} w$" },
+  { t: "    **while** $\\neg \\mathit{visited}[x]$              // walk $\\mathit{pred}$ back until a vertex repeats" },
+  { t: "        $\\mathit{visited}[x] \\mathrel{:=} \\mathit{true}$;   $x \\mathrel{:=} \\mathit{pred}[x]$" },
+  { t: "    $C \\mathrel{:=} \\langle \\rangle$;   $y \\mathrel{:=} x$" },
+  { t: "    **repeat**" },
+  { t: "        $C \\mathrel{:=} x \\cdot C$;   $x \\mathrel{:=} \\mathit{pred}[x]$" },
+  { t: "    **until** $x = y$" },
+  { t: "    **return** $C$                        // the vertices of a negative cycle" },
   { t: "" },
-  { t: K("procedure") + " markMinusInfinity(G, dist, C):" },
-  { t: "    R := reachableFrom(G, C)         " + C("// one BFS/DFS, sources = all of C") },
-  { t: "    " + K("for") + " v \u2208 R:  dist[v] := \u2212\u221e" }
+  { t: "**procedure** markMinusInfinity($G$, $\\mathit{dist}$, $C$):" },
+  { t: "    $R \\mathrel{:=}$ reachableFrom($G$, $C$)         // one BFS/DFS, sources = all of $C$" },
+  { t: "    **for** $v \\in R$:  $\\mathit{dist}[v] \\mathrel{:=} -\\infty$" }
 ];
 function renderExt() {
-  el("extBody").innerHTML = EXT.map((l, i) =>
-    '<div class="cline">' + (l.t === "" ? '<span class="ln"></span>' :
-    '<span class="ln">' + (i + 1) + "</span>") + "<span>" + l.t + "</span></div>").join("");
+  const box = el("extBody");
+  if (!box.firstChild) WIKit.code(box, EXT.map(l => l.t), { kw: [], hide: EXT.map((l, i) => l.t === "" ? i + 1 : 0).filter(Boolean) });
+}
+
+/* ---------- code panel: built once per mode by the kit (README, "Code panels"); a step only moves the highlight */
+const CODEP = { key: null, rec: null, blocks: {} };
+function codeBuild(key, rec, blocks, box) {
+  if (CODEP.key === key) return false;
+  CODEP.key = key; CODEP.blocks = {};
+  const body = box || el("codeBody"); WIKit.html(body, "");
+  const lab = t => { const d = document.createElement("div"); d.className = "sublabel"; d.textContent = t; return d; };
+  CODEP.rec = null;
+  if (rec) {
+    body.appendChild(lab(rec.label));
+    CODEP.rec = document.createElement("div"); CODEP.rec.className = "wi-rec"; body.appendChild(CODEP.rec);
+    WIKit.html(CODEP.rec, rec.html);
+  }
+  blocks.forEach(b => {
+    const wrap = document.createElement("div");
+    if (b.label) wrap.appendChild(lab(b.label));
+    const code = document.createElement("div"); wrap.appendChild(code);
+    const els = WIKit.code(code, b.lines.map(l => l.t), { kw: [], start: b.start || 1, nonum: b.numbered === false ? true : [],
+                                                          hide: b.hideEmpty ? b.lines.map((l, i) => l.t === "" ? i + 1 : 0).filter(Boolean) : [] });
+    CODEP.blocks[b.name] = { wrap, lines: els.map((d, i) => ({ d, k: b.lines[i].k })) };
+    (b.into || body).appendChild(wrap);
+  });
+  return true;
+}
+function codeMark(recKeys, show, lineKeys) {
+  if (CODEP.rec) WIKit.mark(CODEP.rec, [...recKeys]);
+  for (const n in CODEP.blocks) {
+    const b = CODEP.blocks[n];
+    b.wrap.hidden = show.indexOf(n) < 0;
+    b.lines.forEach(({ d, k }) => d.classList.toggle("cur", lineKeys.has(k)));
+  }
 }
 
 function renderCode() {
   const st = steps[cur] || {};
-  const hl = new Set(st.hl), hlp = new Set(st.hlp);
-  const block = (label, lines, act) => '<div class="sublabel">' + label + "</div>" +
-    lines.map((l, i) => '<div class="cline' + (act.has(l.k) ? " on" : "") + '">' +
-      '<span class="ln">' + (i + 1) + "</span><span>" + l.t + "</span></div>").join("");
-  el("codeBody").innerHTML =
-    block("Step 3 \u00b7 recurrence", REC, hl) +
-    (mode === "tpl" ? block("Step 5 \u00b7 template algorithm", TPL, hlp)
-                    : block("The Bellman-Ford algorithm", BF, hlp));
-  el("codeNote").innerHTML = mode === "tpl"
-    ? "\u0398(n(n+m)) time and \u0398(n\u00b2) space. Note the option of <b>not</b> taking an \u2113-th " +
-      "edge, both in the min and as line 7 of the code: without it the recurrence would compute the " +
-      "cheapest walk with <i>exactly</i> \u2113 edges, and layer n\u22121 would not be the answer."
-    : "\u0398(n) space, O(n(n+m)) time. There is no line corresponding to \u201cdon't take an \u2113-th " +
-      "edge\u201d \u2014 updating <code>dist</code> in place keeps the previous value automatically. " +
-      "The price is that the subproblems (\u2113,v) are no longer solved exactly; the gain is that the " +
-      "answer is reached at least as fast.";
+  codeBuild(mode, { label: "Step 3 \u00b7 recurrence", html: REC_TEX }, [
+    { name: "code", label: mode === "tpl" ? "Step 5 \u00b7 template algorithm" : "The Bellman-Ford algorithm", lines: mode === "tpl" ? TPL : BF }]);
+  codeMark(new Set(st.hl || []), ["code"], new Set(st.hlp || []));
+  WIKit.html(el("codeNote"), mode === "tpl"
+    ? "\\(\\Theta(n(n+m))\\) time and \\(\\Theta(n^{2})\\) space. Note the option of <b>not</b> taking an \\(\\ell\\)-th edge, both in the min and as line 7 of the code: without it the recurrence would compute the cheapest walk with <i>exactly</i> \\(\\ell\\) edges, and layer \\(n-1\\) would not be the answer."
+    : "\\(\\Theta(n)\\) space, \\(O(n(n+m))\\) time. There is no line corresponding to “don't take an \\(\\ell\\)-th edge” — updating <code>dist</code> in place keeps the previous value automatically. The price is that the subproblems \\((\\ell,v)\\) are no longer solved exactly; the gain is that the answer is reached at least as fast.");
 }
 
 /* ---------- transport / render -------------------------------------------- */
 
 function renderPhases() {
   const bar = el("phaseBar");
-  bar.innerHTML = "";
+  WIKit.html(bar, "");
   phases.forEach(p => {
     const span = p.to - p.from + 1;
     const pct = cur > p.to ? 100 : cur < p.from ? 0 : ((cur - p.from + 1) / span) * 100;
     const b = document.createElement("button");
     b.className = "phasebtn" + (cur >= p.from && cur <= p.to ? " on" : (cur > p.to ? " past" : ""));
     b.style.flexGrow = String(Math.max(1, span));
-    b.innerHTML = '<span class="fill' + (pct === 0 ? " empty" : "") + '" style="width:' + pct.toFixed(2) +
-                  '%"></span><span class="lab">' + esc(p.name) + "</span>";
+    WIKit.html(b, '<span class="fill' + (pct === 0 ? " empty" : "") + '" style="width:' + pct.toFixed(2) +
+                  '%"></span><span class="lab">' + esc(p.name) + "</span>");
     b.title = p.name + " \u2014 steps " + (p.from + 1) + "\u2013" + (p.to + 1);
     b.addEventListener("click", () => { stopPlay(); cur = p.from; render(); });
     bar.appendChild(b);
@@ -1558,18 +1692,17 @@ function render() {
   const st = steps[cur] || {};
   drawGraph(); drawLayers(); renderDist(); renderPhases();
   if (window.innerWidth > 760) renderCode();
-  el("statusBox").innerHTML = (st.txt || "") +
+  WIKit.html(el("statusBox"), (st.txt || "") +
     (st.ans ? '<b class="ans">' + esc(st.ans) + "</b>" : "") +
-    (st.neg ? '<b class="bad">negative cycle reachable from s</b>' : "");
+    (st.neg ? '<b class="bad">negative cycle reachable from s</b>' : ""));
   el("phaseName").textContent = phases[st.ph] ? phases[st.ph].name : "";
   el("scrubber").max = String(Math.max(0, steps.length - 1));
   el("scrubber").value = String(cur);
   el("stepNo").textContent = steps.length ? (cur + 1) + " / " + steps.length : "\u2014 / \u2014";
   el("backBtn").disabled = cur <= 0;
   el("stepBtn").disabled = cur >= steps.length - 1;
-  el("srcNote").innerHTML = "Source <b>s = " + s + "</b>. " +
-    (mode === "tpl" ? "Layer n\u22121 = " + (n - 1) + " holds the distances; layer n is the check."
-                    : "n\u22121 = " + (n - 1) + " passes, then one check pass.");
+  WIKit.html(el("srcNote"), "Source <b>\\(s = " + WIKit.tex(s, 1) + "\\)</b>. " + ((mode === "tpl" ? "Layer \\(n-1 = " + WIKit.tex(n - 1, 1) + "\\) holds the distances; layer n is the check."
+                    : "\\(n-1 = " + WIKit.tex(n - 1, 1) + "\\) passes, then one check pass.")));
 }
 const PLAY = "\u25B6\uFE0E", PAUSE = "\u23F8\uFE0E";
 function stepFwd() { if (cur < steps.length - 1) { cur++; render(); } else stopPlay(); }
@@ -1592,7 +1725,7 @@ function setGraph(text, keepSource) {
   n = g.V; E = g.edges; pos = g.pos || circleLayout(g.V);
   if (!keepSource || s >= n) s = 0;
   el("inputText").value = text;
-  const sel = el("srcSel"); sel.innerHTML = "";
+  const sel = el("srcSel"); WIKit.html(sel, "");
   for (let i = 0; i < n; i++) { const o = document.createElement("option"); o.value = i; o.textContent = i; sel.appendChild(o); }
   sel.value = s;
   hoverV = -1;
@@ -1632,8 +1765,8 @@ async function discoverGraphs() {
 function populateGraphs() {
   discoverGraphs().then(list => {
     const sel = el("fileSel");
-    if (!list.length) { sel.innerHTML = '<option value="">— none found —</option>'; return; }
-    sel.innerHTML = '<option value="">— choose a file —</option>';
+    if (!list.length) { WIKit.html(sel, '<option value="">— none found —</option>'); return; }
+    WIKit.html(sel, '<option value="">— choose a file —</option>');
     list.forEach(o => { const x = document.createElement("option"); x.value = o.path; x.textContent = o.label; sel.appendChild(x); });
   });
 }
@@ -1799,10 +1932,57 @@ function hideTip() { el("tooltip").style.display = "none"; }
 function showTip(ev, html) {
   const t = el("tooltip");
   if (!html) { hideTip(); return; }
-  t.innerHTML = html; t.style.display = "block"; moveTip(ev);
+  WIKit.html(t, html); t.style.display = "block"; moveTip(ev);
 }
 
 document.addEventListener("DOMContentLoaded", init);
+</script>
+
+<!-- animation kit, settings of this page (_tools/README-animation-kit.md) -->
+<script>
+window.WI_KIT_CONFIG = {
+  "bar": {"scrub": "#scrubber", "bar": "#phaseBar", "count": "#stepNo"},
+  "split": {"v": [{"box": ".stage", "minWidth": 1083}]},
+  "url": {
+    "fields": [
+      {"k": "mode", "sel": "#modeSeg button", "group": true},
+      {"k": "ex", "sel": "#presetSel"},
+      {"k": "graphs", "sel": "#fileSel"},
+      {"k": "s", "sel": "#srcSel"},
+      {"k": "cmp", "sel": "#cmpChk"},
+      {"k": "allArr", "sel": "#allArrChk"},
+      {"k": "detail", "sel": "#granSeg button", "group": true},
+      {"k": "view", "sel": "#viewSeg button", "group": true}
+    ]
+  },
+  "steady": {"prerun": true}
+};
+</script>
+
+
+</main>
+</div>
+<script>
+/* the frame: shadow tree where the browser did not build it; the site's mobile menu; the way back */
+(function () {
+  var h = document.getElementById('wi-frame'), t = h && h.querySelector('template[shadowrootmode]');
+  if (t && !h.shadowRoot) { try { h.attachShadow({ mode: 'open' }).appendChild(t.content); t.remove(); } catch (e) {} }
+  var r = h && h.shadowRoot, btn = r && r.getElementById('menu-toggle');
+  if (btn) {
+    var nav = btn.parentNode, setOpen = function (open) { nav.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+    btn.addEventListener('click', function (e) { e.stopPropagation(); setOpen(!nav.classList.contains('is-open')); });
+    document.addEventListener('click', function () { if (nav.classList.contains('is-open')) setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+  }
+  /* several units use this page: show the one the visitor came from */
+  var us = document.querySelectorAll('.wi-way-unit'), from = '';
+  try { from = new URL(document.referrer).pathname.replace(/(index)?(\.html)?$/, ''); } catch (e) {}
+  if (us.length > 1) {
+    var hit = null; us.forEach(function (a) { if (from && a.getAttribute('data-unit').replace(/(\.html)?$/, '') === from) hit = a; });
+    us.forEach(function (a) { if (hit ? a !== hit : true) a.classList.add('wi-way-more'); });
+    if (!hit) document.querySelector('.wi-way').classList.add('wi-way-list');
+  }
+})();
 </script>
 </body>
 </html>

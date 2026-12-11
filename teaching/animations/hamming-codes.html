@@ -1,30 +1,28 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en" data-wi-frame="site">
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hamming codes · locating a flipped bit, step by step</title>
+<link rel="canonical" href="https://www.wild-inter.net/teaching/animations/hamming-codes">
 <link rel="stylesheet" href="/fonts/pagella/stylesheet.css">
 <link rel="stylesheet" href="/fonts/epigrafica/stylesheet.css">
 <link rel="stylesheet" href="/css/animations.css">
+<link rel="stylesheet" href="/assets/animations/frame.css">
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Hamming codes · locating a flipped bit, step by step</title>
+<script>
+  /* MathJax (see /assets/mathjax/wi-mathjax.js); no speech/braille enrichment: it makes typesetting much slower */
+  window.MathJax = {
+    options: { enableEnrichment: false, enableSpeech: false, enableBraille: false, enableExplorer: false,
+               menuOptions: { settings: { enrich: false, speech: false, braille: false } } }
+  };
+</script>
 <style>
   :root {
-    --wi-bg:#f5ebd9; --wi-panel:#faf6ed; --wi-panel-2:#fcf9f3; --wi-controls:#ecddc5;
-    --wi-border:#b9a793; --wi-border-soft:#d4c5b4; --wi-border-strong:#8d897c;
-    --wi-ink:#46433a; --wi-ink-strong:#38362e; --wi-ink-soft:#6b675c; --wi-ink-faint:#8b8779;
-    --wi-accent:#902015; --wi-accent-dark:#6d180f; --wi-accent-soft:#c28577; --wi-link:#821d13;
-    --wi-active:#cc2f22; --wi-examine:#b07d18; --wi-queue:#2a6a63; --wi-relax:#4a7c3f;
-    --wi-inert:#b6b1a1;
     /* the three parity checks keep the colors of the lecture slide */
     --wi-c0:#8a5675; --wi-c1:#3d6b3a; --wi-c2:#2f6a8a; --wi-c3:#9a6a1c; --wi-c4:#6a4a8a;
-    --wi-font-body:texgyrepagella, Palatino, "Palatino Linotype", "Palatino LT STD", "URWPalladioL", "URW Palladio L", serif;
-    --wi-font-head:epigrafica, Optima, "URWClassicoT", "URW Classico", "URW Classico T", sans-serif;
-    --wi-font-mono:ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    --wi-radius:4px; --wi-radius-lg:5px;
   }
   * { box-sizing:border-box; }
-  body { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
+  main.wi-anim { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
          font-size:19px; line-height:1.5; margin:0; padding:20px 26px 48px; }
   h1,h2,h3,.sim-title,.wi-caption { font-family:var(--wi-font-head); letter-spacing:.05em; }
   h1 { font-size:1.55rem; color:var(--wi-accent); margin:0; }
@@ -156,11 +154,6 @@
   details.code[open] > summary { border-bottom:1px solid var(--wi-border-soft); color:var(--wi-accent); }
   .codebody { padding:8px 6px 12px; display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
   @media (max-width:900px) { .codebody { grid-template-columns:1fr; } }
-  .cline { display:flex; gap:9px; padding:2px 9px; font-family:var(--wi-font-mono); font-size:.75rem;
-           line-height:1.55; color:var(--wi-ink-strong); border-left:3px solid transparent; }
-  .cline .ln { color:var(--wi-ink-faint); min-width:1.4em; text-align:right; user-select:none; }
-  .cline.on { background:#f6e6df; border-left-color:var(--wi-active); }
-  .cline .kw { color:var(--wi-accent); }
   .sublabel { font-family:var(--wi-font-head); font-size:.66rem; letter-spacing:.09em;
               text-transform:uppercase; color:var(--wi-ink-faint); padding:2px 12px 3px; }
   .codenote { font-size:.72rem; color:var(--wi-ink-faint); padding:8px 15px 0; line-height:1.45;
@@ -192,7 +185,7 @@
                  border-radius:var(--wi-radius-lg); padding:11px 15px; font-size:.82rem;
                  color:var(--wi-ink-strong); margin-bottom:14px; }
   @media (max-width:760px) {
-    body { padding:16px 12px 40px; font-size:17px; }
+    main.wi-anim { padding:16px 12px 40px; font-size:17px; }
     .titlebar { flex-direction:column; align-items:flex-start; gap:8px; }
     h1 { font-size:1.3rem; }
     .controls, .opbar { gap:8px 12px; padding:10px 12px; }
@@ -250,15 +243,181 @@ h1, h2, h3, h4, h5, h6, .sim-title, .wi-caption {
   letter-spacing: .05em;
 }
 h1, h2, h3 { color: var(--wi-accent); }
-body { font-family: var(--wi-font-body); }
+main.wi-anim { font-family: var(--wi-font-body); }
 </style>
+
+<script src="/assets/mathjax/wi-mathjax.js" data-output="chtml"></script>
+<script defer src="/assets/mathjax/v4/tex-chtml.js"></script>
 <script data-goatcounter="https://wild-inter-net.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<!-- the shared layer of the animation pages: last in <head>, after the page's own styles -->
+<link rel="stylesheet" href="/assets/animations/kit.css">
+<script src="/assets/animations/kit.js"></script>
 </head>
 <body>
+<div id="wi-frame">
+<template shadowrootmode="open">
+<link rel="stylesheet" href="/fonts/fontawesome/fontawesome-all.min.css">
+<link rel="stylesheet" href="/css/main.css">
+<style>
+  :host { display:block; }
+  :host([data-bare]) .wi-site { display:none; }
+  /* the site's header and footer exactly as on every other page of the site (the 800 px column, centered):
+     the logo and the menu stay where they are when a visitor comes from a unit page; only the stage is wide */
+  .wi-site-bottom { margin-top:36px; }
+</style>
+<div class="wi-site wi-site-top js"><header class="site-header">
 
-<div class="wi-topbar">
-  <a class="wi-home" href="https://www.wild-inter.net/">wild-inter.net</a>
+  <div class="wrapper"><a class="site-title" href="/">
+      <img class="site-mark" src="/assets/two-pivots.svg"
+           alt="" width="100" height="100" aria-hidden="true">
+      <span class="site-wordmark">
+        <span class="site-name">Sebastian Wild</span>
+        <span class="site-tagline">Algorithms Group &middot; Universität Marburg</span>
+      </span>
+    </a>
+
+    <nav class="site-nav" aria-label="Main">
+
+      <button type="button" class="menu-icon" id="menu-toggle"
+              aria-expanded="false" aria-controls="site-nav-menu">
+        <svg viewBox="0 0 18 15" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.031C17.335,0,18,0.665,18,1.484L18,1.484z"/>
+          <path fill="currentColor" d="M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0c0-0.82,0.665-1.484,1.484-1.484 h15.031C17.335,6.031,18,6.696,18,7.516L18,7.516z"/>
+          <path fill="currentColor" d="M18,13.516C18,14.335,17.335,15,16.516,15H1.484C0.665,15,0,14.335,0,13.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.031C17.335,12.031,18,12.696,18,13.516L18,13.516z"/>
+        </svg>
+        <span class="visually-hidden">Menu</span>
+      </button>
+
+      <div class="trigger" id="site-nav-menu">
+          <a class="page-link" href="/research/"
+             >Research</a>
+          <a class="page-link" href="/teaching/"
+             >Teaching</a>
+          <a class="page-link" href="/posts/"
+             >Blog</a>
+          <a class="page-link" href="/about/"
+             >About</a>
+      </div>
+
+    </nav>
+
+  </div>
+
+</header>
+
+<script>
+  /* Mobile menu. Without JS the CSS leaves the menu permanently expanded,
+     so navigation still works — see the `.js` guard in _sass/_layout.scss. */
+  (function () {
+    var btn = document.getElementById('menu-toggle');
+    if (!btn) return;
+    var nav = btn.parentNode;
+
+    function setOpen(open) {
+      nav.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    btn.addEventListener('click', function () {
+      setOpen(!nav.classList.contains('is-open'));
+    });
+
+    document.addEventListener('click', function (e) {
+      if (nav.classList.contains('is-open') && !nav.contains(e.target)) setOpen(false);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && nav.classList.contains('is-open')) {
+        setOpen(false);
+        btn.focus();
+      }
+    });
+  })();
+</script>
 </div>
+<slot></slot>
+<div class="wi-site wi-site-bottom"><footer class="site-footer">
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Sebastian Wild</h2>
+
+    <div class="footer-col-wrapper">
+
+      <div class="footer-col footer-col-1">
+        <p>Contact:</p>
+
+        <ul class="link-group">
+          <li><a href="mailto:%77%69%6C%64@%69%6E%66%6F%72%6D%61%74%69%6B.%75%6E%69-%6D%61%72%62%75%72%67.%64%65" title="Contact me">wild at informatik.uni-marburg.de</a></li>
+          <li><a href="mailto:%77%69%6C%64@%6C%69%76%65%72%70%6F%6F%6C.%61%63.%75%6B" title="Contact me">wild at liverpool.ac.uk</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x34EE39A78B149255">PGP</a></li>
+          <li><a href="mailto:%73%65%62%61%77%69%6C%64@%67%6D%61%69%6C.%63%6F%6D" title="Contact me">sebawild at gmail</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x38600ABC14973198">PGP</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://www.uni-marburg.de/de/fb12/arbeitsgruppen/algorith/team/sebastian-wild">Website at UMR</a></li>
+          <li><a href="https://www.liverpool.ac.uk/computer-science/staff/sebastian-wild">Website at UoL</a></li>
+          <li><a href="https://tcs.csc.liv.ac.uk">TCS @ Liverpool</a></li>
+        </ul>
+
+        <p class="footer-note">
+          Retired addresses (no longer read):
+          <span class="retired">wild at uwaterloo.ca</span>,
+          <span class="retired">wild at cs.uni-kl.de</span>.
+        </p>
+      </div>
+
+      <div class="footer-col footer-col-2">
+        <p>Elsewhere:</p>
+
+        <ul class="link-group">
+          <li><a href="https://github.com/sebawild" title="GitHub sebawild"><i class="fab fa-github" aria-hidden="true"></i> GitHub sebawild</a></li>
+          <li><a rel="me" href="https://mathstodon.xyz/@wild" title="Mastodon @wild@mathstodon.xyz"><i class="fab fa-mastodon" aria-hidden="true"></i> @wild@mathstodon.xyz</a></li>
+          <li><a href="https://bsky.app/profile/sebastianwild.bsky.social" title="Bluesky @sebastianwild.bsky.social"><span aria-hidden="true">🦋</span> @sebastianwild</a></li>
+          <li><a href="https://www.linkedin.com/in/sebastian-wild-liverpool/"><i class="fab fa-linkedin" aria-hidden="true"></i> LinkedIn profile</a></li>
+          <li><a href="https://www.youtube.com/c/SebastianWildLectures"><i class="fab fa-youtube" aria-hidden="true"></i> YouTube channel</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://orcid.org/0000-0002-6061-9177" title="ORCID: 0000-0002-6061-9177"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-orcid"/></svg>
+ 0000-0002-6061-9177</a></li>
+          <li><a href="https://scholar.google.de/citations?user=aMyZiK0AAAAJ"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-google-scholar"/></svg>
+ Google Scholar</a></li>
+          <li><a href="https://dblp.uni-trier.de/pers/hd/w/Wild:Sebastian"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-dblp"/></svg>
+ dblp</a></li>
+          <li><a href="https://www.semanticscholar.org/author/3124206"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-semantic-scholar"/></svg>
+ Semantic Scholar</a></li>
+          <li><a href="https://arxiv.org/a/wild_s_2"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-arxiv"/></svg>
+ arXiv</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col footer-col-3">
+        <p>Quick links:</p>
+        <ul class="link-group">
+          <li><a href="/publications/">my publications</a></li>
+          <li><a href="/cv.html">my CV</a></li>
+          <li><a href="/feed.xml">RSS feed</a></li>
+          <li><a href="https://disk.wild-inter.net/sharing/WwXHITc2j">my library</a></li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</footer>
+</div>
+</template>
+<div class="wi-frame-way hide-p">
+  <span class="wi-way"><a class="wi-way-unit" href="/teaching/ea/winter26-27/08-clever-codes" data-unit="/teaching/ea/winter26-27/08-clever-codes">← Unit 8: Clever Codes</a><a class="wi-way-all" href="/teaching/">Teaching</a>
+  </span>
+  <span class="wi-size" title="Size of this page; it is remembered for this page only (unlike the zoom of the browser)">
+    <button type="button" data-wik-size="-" aria-label="Smaller">A−</button><button type="button" data-wik-size="0" data-wik-size-now aria-label="Default size">100 %</button><button type="button" data-wik-size="+" aria-label="Larger">A+</button>
+  </span>
+</div>
+<main class="wi-anim" id="content">
 
 <div class="titlebar">
   <h1>Hamming codes &nbsp;·&nbsp; locating a flipped bit</h1>
@@ -266,12 +425,12 @@ body { font-family: var(--wi-font-body); }
 
 <p class="subtitle">
   Several parity bits, each covering a cleverly chosen <b>subset</b> of the positions: check
-  <i>C<sub>j</sub></i> covers exactly those <i>B<sub>i</sub></i> whose index has a 1 in binary digit&nbsp;<i>j</i>.
+  \(C_{j}\) covers exactly those \(B_{i}\) whose index has a 1 in binary digit&nbsp;\(j\).
   If a single bit flips, every check covering it is violated and no other is — so the violated checks,
   read as a binary number, spell out the <b>position of the error</b>, parity bits included.
   <b>Click any bit in the channel to flip it</b> and watch the syndrome point at it.
   Hovering isolates one strand of the picture: a data bit shows the parity bits it feeds, a parity
-  bit shows the data it is computed from, and a <i>C<sub>j</sub></i> shows that check alone.
+  bit shows the data it is computed from, and a \(C_{j}\) shows that check alone.
 </p>
 
 <div class="mobile-note">
@@ -338,7 +497,7 @@ body { font-family: var(--wi-font-body); }
         <span class="item"><span class="sw" style="background:var(--wi-panel-2)"></span> data bit</span>
         <span class="item"><span class="sw" style="background:#f7ded8;border-color:var(--wi-active)"></span> flipped in the channel</span>
         <span class="item"><span class="sw" style="background:#e8f0e2;border-color:var(--wi-relax)"></span> repaired</span>
-        <span class="item">hover a bit, a box below, or a <i>C<sub>j</sub></i> to see only what it touches</span>
+        <span class="item">hover a bit, a box below, or a \(C_{j}\) to see only what it touches</span>
       </div>
     </div>
 
@@ -384,12 +543,12 @@ body { font-family: var(--wi-font-body); }
     <div class="hint">
       One directive per line; <code>#</code> starts a comment.
       <br><br>
-      <b>l</b> <code>3</code> — the block has <i>n</i> = 2<sup><i>l</i></sup> − 1 bits, of which <i>l</i> are
-      parity bits, so the message has <i>k</i> = <i>n</i> − <i>l</i> bits.  <code>l 3</code> is the (7,4) code
+      <b>l</b> <code>3</code> — the block has \(n = 2^{l} - 1\) bits, of which \(l\) are
+      parity bits, so the message has \(k = n - l\) bits.  <code>l 3</code> is the (7,4) code
       of the lecture; <code>n 7</code> works as well.<br>
-      <b>message</b> <code>1011</code> — the <i>k</i> data bits, written <i>D</i><sub><i>k</i>−1</sub> … <i>D</i><sub>0</sub>.
+      <b>message</b> <code>1011</code> — the \(k\) data bits, written \(D_{k-1} \ldots D_{0}\).
       Shorter input is padded with zeros on the left.<br>
-      <b>flip</b> <code>5</code> — a channel error at position <i>i</i>, i.e. bit <i>B<sub>i</sub></i> arrives
+      <b>flip</b> <code>5</code> — a channel error at position \(i\), i.e. bit \(B_{i}\) arrives
       inverted.  Repeat the directive, or list several indices, for several errors.  Position 0 is the extra
       overall parity bit, if there is one.<br>
       <b>extended</b> <code>yes</code> — add one parity bit over the whole block, giving distance 4: any
@@ -941,8 +1100,7 @@ function drawBlock() {
       svg.appendChild(g);
     }
   }
-  el("blockMeta").textContent = "n = " + code.n + (code.ext ? "+1" : "") + ", k = " + code.k
-    + ", d = " + (code.ext ? 4 : 3);
+  WIKit.html(el("blockMeta"), "\\(n = " + WIKit.tex(code.n, 1) + "\\)" + WIKit.esc((code.ext ? "+1" : "")) + ", \\(k = " + WIKit.tex(code.k, 1) + ", d = " + WIKit.tex(code.ext ? 4 : 3, 1) + "\\)");
 }
 
 const fitsLabel = (G, t) => G.cw >= t.length * 6.6 + 3;
@@ -962,7 +1120,7 @@ function busPath(x1, y1, ly, x2, y2) {
 
 const sub = j => String(j).split("").map(d => "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089"[+d]).join("");
 function name(i) {
-  if (i === 0) return "B\u2080";
+  if (i === 0) return "\\(B_{0}\\)";
   if (isPow2(i)) { const j = Math.round(Math.log2(i)); return "P" + sub(j); }
   const t = code.dataPos.indexOf(i);
   return "D" + sub(code.k - 1 - t);
@@ -978,7 +1136,7 @@ function onBitOver(ev) {
   const st = steps[cur].st;
   let inChecks = [];
   for (let j = 0; j < code.l; j++) if (i & (1 << j)) inChecks.push("C" + sub(j));
-  tt.innerHTML = '<span class="tt-h">B' + sub(i) + " \u2014 " + (i === 0 ? "overall parity" : isPow2(i) ? "parity bit " + name(i) : "data bit " + name(i)) + "</span><br>"
+  WIKit.html(tt, '<span class="tt-h">B' + sub(i) + " \u2014 " + (i === 0 ? "overall parity" : isPow2(i) ? "parity bit " + name(i) : "data bit " + name(i)) + "</span><br>"
     + (i > 0 ? '<span class="tt-s">index ' + i + " = " + i.toString(2).padStart(code.l, "0") + "\u2082</span><br>"
              + '<span class="tt-s">in ' + (inChecks.length ? inChecks.join(", ") : "no check") + "</span><br>"
              : '<span class="tt-s">covers the whole block</span><br>')
@@ -986,7 +1144,7 @@ function onBitOver(ev) {
     + '<br><span class="tt-s">' + (i === 0 ? "covers every bit"
         : isPow2(i) ? "computed from the highlighted data bits"
                     : "feeds the highlighted parity bits") + "</span>"
-    + '<br><span class="tt-s">click: flip it in the channel</span>';
+    + '<br><span class="tt-s">click: flip it in the channel</span>');
   tt.style.display = "block"; moveTip(ev);
 }
 function moveTip(ev) {
@@ -1032,7 +1190,7 @@ function renderCodewords() {
     h += '<tr class="' + cls + '" data-m="' + bitsToStr(r.m) + '"><td>' + bitsToStr(r.m) + "</td><td>"
        + esc(codeStr(r.B)) + '</td><td class="d">' + r.d + "</td></tr>";
   });
-  el("cwTab").innerHTML = h;
+  WIKit.html(el("cwTab"), h);
   Array.from(el("cwTab").querySelectorAll("tr[data-m]")).forEach(tr => {
     tr.addEventListener("click", () => {
       msg = tr.getAttribute("data-m").split("").map(Number);
@@ -1047,26 +1205,24 @@ function renderCodewords() {
 
 function renderWord() {
   const st = steps[cur].st;
-  let h = '<div class="kv" style="margin:0 0 4px"><span>message D<sub>' + (code.k - 1) + "</sub>\u2026D<sub>0</sub></span></div>";
+  let h = "<div class=\"kv\" style=\"margin:0 0 4px\"><span>message \\(D_{" + WIKit.tex(code.k - 1, 1) + "}\\ldots D_{0}\\)</span></div>";
   h += '<div class="word">' + bitsToStr(msg) + "</div>";
-  h += '<div class="kv" style="margin:8px 0 4px"><span>sent B<sub>' + code.n + "</sub>\u2026B<sub>1</sub>"
-     + (code.ext ? " B<sub>0</sub>" : "") + "</span></div>";
+  h += "<div class=\"kv\" style=\"margin:8px 0 4px\"><span>sent \\(B_{" + WIKit.tex(code.n, 1) + "}\\ldots B_{1}\\)" + ((code.ext ? " \\(B_{0}\\)" : "")) + "</span></div>";
   h += '<div class="word">' + markWord(codeStr(st.sent), []) + "</div>";
   h += '<div class="kv" style="margin:8px 0 4px"><span>received</span></div>';
   h += '<div class="word">' + markWord(codeStr(st.recv), flips) + "</div>";
   if (st.C) {
     const Cv = synVal(st.C);
     h += '<div class="kv" style="margin:8px 0 4px"><span>syndrome C</span></div>';
-    h += '<div class="word">' + st.C.slice().reverse().map((v, q) =>
-      '<span class="c' + ((code.l - 1 - q) % 5) + '">' + v + "</span>").join("")
-      + '<span style="letter-spacing:0;font-size:.8em;color:var(--wi-ink-faint)">\u2082</span> = ' + Cv + "</div>";
+    h += "<div class=\"word\">" + (st.C.slice().reverse().map((v, q) =>
+      '<span class="c' + ((code.l - 1 - q) % 5) + '">' + v + "</span>").join("")) + "<span style=\"letter-spacing:0;font-size:.8em;color:var(--wi-ink-faint)\">\\(_{2}\\)</span> = " + Cv + "</div>";
   }
   if (st.out) {
     h += '<div class="kv" style="margin:8px 0 4px"><span>decoded message</span></div>';
     h += '<div class="word" style="color:' + (st.msgOK ? "var(--wi-relax)" : "var(--wi-active)") + '">'
        + bitsToStr(st.out) + "</div>";
   }
-  el("wordBox").innerHTML = h;
+  WIKit.html(el("wordBox"), h);
   el("wordMeta").textContent = flips.length ? flips.length + " bit" + (flips.length > 1 ? "s" : "") + " flipped" : "clean channel";
 }
 function markWord(s, fl) {
@@ -1089,60 +1245,50 @@ function renderProps() {
   for (let f = 0; f <= t; f++) ball += binom(n, f);
   const hamOK = Math.pow(2, k) * ball <= Math.pow(2, n);
   const perfect = Math.pow(2, k) * ball === Math.pow(2, n);
-  let h = "<b>(" + n + ", " + k + ")</b> code, distance <b>d = " + d + "</b>: detects up to " + (d - 1)
-        + " flipped bits, corrects up to " + t + ".<br>"
-        + "Overhead " + (n - k) + " bits on " + k + " = <b>" + Math.round(100 * (n - k) / k) + "%</b>"
-        + " (repeating every bit three times would cost 200%).<br><br>"
-        + "<b>Hamming bound</b>: 2<sup>" + k + "</sup> \u00b7 " + ball + " = " + (Math.pow(2, k) * ball)
-        + (perfect ? " = " : hamOK ? " \u2264 " : " > ") + "2<sup>" + n + "</sup> = " + Math.pow(2, n) + ". "
-        + (perfect ? "The balls of radius " + t + " around the codewords tile the whole space exactly \u2014 this code is <b>perfect</b>."
-                   : "The balls of radius " + t + " around the codewords are disjoint but leave room over.")
-        + "<br><b>Singleton bound</b>: n \u2265 k + d \u2212 1, here " + n + " \u2265 " + (k + d - 1) + ".";
-  el("propBox").innerHTML = h;
+  let h = "<b>(" + n + ", " + k + ")</b> code, distance <b>\\(d = " + WIKit.tex(d, 1) + "\\)</b>: detects up to " + ((d - 1)) + " flipped bits, corrects up to " + t + ".<br>Overhead " + ((n - k)) + " bits on " + k + " = <b>" + (Math.round(100 * (n - k) / k)) + "%</b> (repeating every bit three times would cost 200%).<br><br><b>Hamming bound</b>: \\(2^{" + WIKit.tex(k, 1) + "} \\cdot " + WIKit.tex(ball, 1) + " = " + WIKit.tex(Math.pow(2, k) * ball, 1) + "\\)" + ((perfect ? " = " : hamOK ? " \u2264 " : " > ")) + "\\(2^{" + WIKit.tex(n, 1) + "} = " + WIKit.tex(Math.pow(2, n), 1) + "\\). " + ((perfect ? "The balls of radius " + t + " around the codewords tile the whole space exactly \u2014 this code is <b>perfect</b>."
+                   : "The balls of radius " + t + " around the codewords are disjoint but leave room over.")) + "<br><b>Singleton bound</b>: \\(n \\ge k + d - 1\\), here " + n + " ≥ " + ((k + d - 1)) + ".";
+  WIKit.html(el("propBox"), h);
   el("propMeta").textContent = perfect ? "perfect" : "";
 }
 function binom(n, k) { let r = 1; for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1); return Math.round(r); }
 
 /* ---------- the recipes (pseudocode panel) ------------------------------------ */
 
+/* the recipes as code lines in the kit's format (README, "Code panels"): formulas in TeX, built once per code size */
+const texName = i => i === 0 ? "B_0" : isPow2(i) ? "P_{" + Math.round(Math.log2(i)) + "}" : "D_{" + (code.k - 1 - code.dataPos.indexOf(i)) + "}";
+let codeBuilt = null, codeEls = [];
 function renderCode() {
   const on = steps[cur].line;
-  const l = code.l, n = code.n, k = code.k;
+  const n = code.n, k = code.k;
   const dp = code.dataPos, pp = code.parityPos.slice().reverse();
-  const D = t => "D" + sub(k - 1 - t);
+  const D = t => "D_{" + (k - 1 - t) + "}";
+  const word = () => { const a = []; for (let i = n; i >= 1; i--) a.push(texName(i)); return "$" + a.join("") + "$"; };
   const encLines = [
-    ["e1", "1. Given: message " + dp.map((p, t) => D(t)).join("") + " of length k = " + k],
-    ["e2", "2. copy " + dp.map((p, t) => D(t)).join("") + " to " + dp.map(p => "B" + sub(p)).join("")],
-    ["e3", "3. compute " + pp.map(p => "P" + sub(Math.round(Math.log2(p)))).join("") + " = "
-         + pp.map(p => "B" + sub(p)).join("") + " so that C = 0"],
-    ["e4", "4. send " + wordOrder()]
+    ["e1", "1. Given: message $" + dp.map((p, t) => D(t)).join("") + "$ of length $k = " + k + "$"],
+    ["e2", "2. copy $" + dp.map((p, t) => D(t)).join("") + "$ to $" + dp.map(p => "B_{" + p + "}").join("") + "$"],
+    ["e3", "3. compute $" + pp.map(p => "P_{" + Math.round(Math.log2(p)) + "}").join("") + " = "
+         + pp.map(p => "B_{" + p + "}").join("") + "$ so that $C = 0$"],
+    ["e4", "4. send " + word()]
   ];
   const decLines = [
-    ["d1", "1. Given: block " + wordOrder() + " of length n = " + n],
-    ["d2", "2. compute C (as above)"],
-    ["d3", "3. if C = 0 no (detectable) error occurred"],
-    ["d3", "   otherwise, flip B_C (the C-th bit was twisted)"],
-    ["d4", "4. return " + k + "-bit message " + dp.map(p => "B" + sub(p)).join("")]
+    ["d1", "1. Given: block " + word() + " of length $n = " + n + "$"],
+    ["d2", "2. compute $C$ (as above)"],
+    ["d3", "3. if $C = 0$ no (detectable) error occurred"],
+    ["d3", "   otherwise, flip $B_C$ (the $C$-th bit was twisted)"],
+    ["d4", "4. return " + k + "-bit message $" + dp.map(p => "B_{" + p + "}").join("") + "$"]
   ];
-  const box = (title, lines) => {
-    let h = '<div><div class="sublabel">' + title + "</div>";
-    lines.forEach(([id, s], q) => {
-      h += '<div class="cline' + (id === on ? " on" : "") + '"><span class="ln"></span><span>'
-         + esc(s) + "</span></div>";
+  if (codeBuilt !== n + "," + k) {
+    codeBuilt = n + "," + k; codeEls = [];
+    const body = el("codeBody"); WIKit.html(body, "");
+    [["(" + n + ", " + k + ") Hamming code — encoding", encLines], ["(" + n + ", " + k + ") Hamming code — decoding", decLines]].forEach(([title, lines]) => {
+      const blk = document.createElement("div"); body.appendChild(blk);
+      const lab = document.createElement("div"); lab.className = "sublabel"; lab.textContent = title; blk.appendChild(lab);
+      const c = document.createElement("div"); blk.appendChild(c);
+      WIKit.code(c, lines.map(l => l[1]), { kw: [], nonum: true, indent: 3 }).forEach((d, i) => codeEls.push({ d, id: lines[i][0] }));
     });
-    return h + "</div>";
-  };
-  el("codeBody").innerHTML =
-      box("(" + n + ", " + k + ") Hamming code \u2014 encoding", encLines)
-    + box("(" + n + ", " + k + ") Hamming code \u2014 decoding", decLines);
-  el("codeNote").innerHTML =
-    "The two recipes of the lecture, written out for the block size currently selected. The checks are "
-    + "C<sub>j</sub> = \u2295 { B<sub>i</sub> : bit j of i is 1 }, "
-    + code.covers(0).slice(0, 4).map(i => "B" + sub(i)).join(" \u2295 ") + " \u2026 for C<sub>0</sub>"
-    + ". The parity positions are the powers of two because those indices have a single 1 in binary, so each "
-    + "occurs in exactly one check and can be solved for."
-    + (code.ext ? " <b>The extra overall parity bit B<sub>0</sub> is not part of this recipe</b>; it is the variant "
-                + "mentioned at the end, which detects (but cannot correct) any 2-bit error." : "");
+  }
+  codeEls.forEach(({ d, id }) => d.classList.toggle("cur", id === on));
+  WIKit.html(el("codeNote"), "The two recipes of the lecture, written out for the block size currently selected. The checks are \\(C_{j} = \\oplus\\{ B_{i} : \\text{ bit } j \\text{ of } i \\text{ is } 1 \\}\\), " + (code.covers(0).slice(0, 4).map(i => "B" + sub(i)).join(" \u2295 ")) + " … for \\(C_{0}\\). The parity positions are the powers of two because those indices have a single 1 in binary, so each occurs in exactly one check and can be solved for." + ((code.ext ? " <b>The extra overall parity bit \\(B_{0}\\) is not part of this recipe</b>; it is the variant mentioned at the end, which detects (but cannot correct) any 2-bit error." : "")));
 }
 function wordOrder() {
   let a = [];
@@ -1175,24 +1321,24 @@ function renderPhases() {
 
 function render() {
   const s = steps[cur];
-  el("statusBox").innerHTML = s.msg;
+  WIKit.html(el("statusBox"), s.msg);
   el("phaseName").textContent = phases[s.phase] ? phases[s.phase].name : "";
   drawBlock(); renderWord(); renderProps(); renderCodewords(); renderCode(); renderPhases();
   el("scrubber").max = steps.length - 1;
   el("scrubber").value = cur;
   el("backBtn").disabled = cur === 0;
   el("stepBtn").disabled = cur >= steps.length - 1;
-  el("codeNote2").innerHTML = "Sent " + fmtBits(codeStr(s.st.sent)) + ", received " + fmtBits(codeStr(s.st.recv))
-    + (flips.length ? " \u2014 " + flips.length + " flip" + (flips.length > 1 ? "s" : "") : " \u2014 clean");
+  WIKit.html(el("codeNote2"), "Sent " + fmtBits(codeStr(s.st.sent)) + ", received " + fmtBits(codeStr(s.st.recv))
+    + (flips.length ? " \u2014 " + flips.length + " flip" + (flips.length > 1 ? "s" : "") : " \u2014 clean"));
 }
 
 function goto(k) { cur = Math.max(0, Math.min(steps.length - 1, k)); render(); }
 function stepBy(d) { stop(); goto(cur + d); }
-function stop() { if (timer) { clearInterval(timer); timer = null; el("playBtn").innerHTML = "&#x25B6;&#xFE0E;"; } }
+function stop() { if (timer) { clearInterval(timer); timer = null; WIKit.html(el("playBtn"), "&#x25B6;&#xFE0E;"); } }
 function play() {
   if (timer) { stop(); return; }
   if (cur >= steps.length - 1) cur = 0;
-  el("playBtn").innerHTML = "&#x23F8;&#xFE0E;";
+  WIKit.html(el("playBtn"), "&#x23F8;&#xFE0E;");
   timer = setInterval(() => { if (cur >= steps.length - 1) { stop(); return; } goto(cur + 1); }, +el("speed").value);
 }
 
@@ -1388,11 +1534,11 @@ function runSelfTest(show) {
   if (show) {
     const box = document.createElement("div");
     box.className = "sim-box"; box.style.marginTop = "18px";
-    box.innerHTML = '<div class="sim-title"><span>Self test</span><span class="rhs">'
+    WIKit.html(box, '<div class="sim-title"><span>Self test</span><span class="rhs">'
       + res.filter(r => r.ok).length + " / " + res.length + " passed</span></div>"
       + "<table class=\"cw\">" + res.map(r =>
         "<tr><td>" + esc(r.name) + "</td><td>" + esc(r.got) + "</td><td>"
-        + (r.ok ? "\u2713" : "expected " + esc(r.want)) + "</td></tr>").join("") + "</table>";
+        + (r.ok ? "\u2713" : "expected " + esc(r.want)) + "</td></tr>").join("") + "</table>");
     document.body.appendChild(box);
   }
   return res;
@@ -1400,6 +1546,50 @@ function runSelfTest(show) {
 window.runSelfTest = runSelfTest;
 
 document.addEventListener("DOMContentLoaded", init);
+</script>
+
+<!-- animation kit, settings of this page (_tools/README-animation-kit.md) -->
+<script>
+window.WI_KIT_CONFIG = {
+  "bar": {"scrub": "#scrubber", "bar": "#phaseBar", "count": "#stepNo"},
+  "split": {"v": [{"box": ".stage", "minWidth": 1083}]},
+  "url": {
+    "fields": [
+      {"k": "ex", "sel": "#presetSel"},
+      {"k": "msg", "sel": "#inMsg"},
+      {"k": "ext", "sel": "#extChk"},
+      {"k": "block", "sel": "#lSeg button", "group": true}
+    ],
+    "apply": "#applyBtn"
+  },
+  "steady": {"prerun": true}
+};
+</script>
+
+
+</main>
+</div>
+<script>
+/* the frame: shadow tree where the browser did not build it; the site's mobile menu; the way back */
+(function () {
+  var h = document.getElementById('wi-frame'), t = h && h.querySelector('template[shadowrootmode]');
+  if (t && !h.shadowRoot) { try { h.attachShadow({ mode: 'open' }).appendChild(t.content); t.remove(); } catch (e) {} }
+  var r = h && h.shadowRoot, btn = r && r.getElementById('menu-toggle');
+  if (btn) {
+    var nav = btn.parentNode, setOpen = function (open) { nav.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+    btn.addEventListener('click', function (e) { e.stopPropagation(); setOpen(!nav.classList.contains('is-open')); });
+    document.addEventListener('click', function () { if (nav.classList.contains('is-open')) setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+  }
+  /* several units use this page: show the one the visitor came from */
+  var us = document.querySelectorAll('.wi-way-unit'), from = '';
+  try { from = new URL(document.referrer).pathname.replace(/(index)?(\.html)?$/, ''); } catch (e) {}
+  if (us.length > 1) {
+    var hit = null; us.forEach(function (a) { if (from && a.getAttribute('data-unit').replace(/(\.html)?$/, '') === from) hit = a; });
+    us.forEach(function (a) { if (hit ? a !== hit : true) a.classList.add('wi-way-more'); });
+    if (!hit) document.querySelector('.wi-way').classList.add('wi-way-list');
+  }
+})();
 </script>
 </body>
 </html>

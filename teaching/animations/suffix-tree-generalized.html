@@ -1,13 +1,21 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en" data-wi-frame="site">
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generalized Suffix Trees — Drawing Tool</title>
+<link rel="canonical" href="https://www.wild-inter.net/teaching/animations/suffix-tree-generalized">
 <link rel="stylesheet" href="/fonts/pagella/stylesheet.css">
 <link rel="stylesheet" href="/fonts/epigrafica/stylesheet.css">
 <link rel="stylesheet" href="/css/animations.css">
+<link rel="stylesheet" href="/assets/animations/frame.css">
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Generalized Suffix Trees — Drawing Tool</title>
+<script>
+  /* MathJax (see /assets/mathjax/wi-mathjax.js); no speech/braille enrichment: it makes typesetting much slower */
+  window.MathJax = {
+    options: { enableEnrichment: false, enableSpeech: false, enableBraille: false, enableExplorer: false,
+               menuOptions: { settings: { enrich: false, speech: false, braille: false } } }
+  };
+</script>
 <style>
     :root{
         --bg:#f5ebd9; --panel:#faf6ed; --panel-border:#d4c5b4;
@@ -19,9 +27,9 @@
         --d1:#6d180f; --d2:#1d5c80; --d3:#3f6b1e; --d4:#896c1c;
     }
     *{box-sizing:border-box}
-    body{background:var(--bg);color:var(--ink);
-        font-family:var(--wi-font-body)"Segoe UI",Roboto,sans-serif;
-        margin:0;padding:22px 26px 46px;min-height:100vh}
+    main.wi-anim{background:var(--bg);color:var(--ink);
+        font-family:var(--wi-font-body);
+        margin:0;padding:22px 26px 46px;min-height:calc(100 * var(--wi-vh, 1vh))}
     h1{font-size:1.6rem;font-weight:600;margin:0 0 4px;letter-spacing:.3px;color:var(--ink-strong)}
     .subtitle{font-size:.92rem;color:var(--title-muted);margin:0 0 18px;max-width:64em;line-height:1.5}
     .subtitle code{background:#ecddc5;padding:1px 6px;border-radius:3px}
@@ -53,7 +61,7 @@
     .side{display:flex;flex-direction:column;gap:15px}
     .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 
-    #treeWrap{overflow:auto;max-width:100%;max-height:76vh}
+    #treeWrap{overflow:auto;max-width:100%;max-height:calc(76 * var(--wi-vh, 1vh))}
     #treeWrap.zoomable{cursor:grab}
     #treeWrap.zoomable.drag{cursor:grabbing}
     svg .lfbox{fill:#e4eef4;stroke:var(--leaf);stroke-width:1.3}
@@ -88,7 +96,7 @@
         color:var(--ink-strong);line-height:1.5;white-space:pre-wrap}
     .hovertip b{color:var(--heading)}
     .hovertip .hd{color:var(--title-muted);font-size:.7rem;margin-bottom:2px;
-        font-family:var(--wi-font-body)"Segoe UI",Roboto,sans-serif}
+        font-family:var(--wi-font-body)}
     .hovertip .pfx{color:var(--heading);font-weight:700}
     table.nt tr[data-node]{cursor:pointer}
     table.nt tr[data-node]:hover{background:#f3ecd9}
@@ -138,18 +146,179 @@
     .editor-help code{background:#ecddc5;padding:1px 5px;border-radius:3px}
     .err{color:#6d180f;font-weight:600;font-size:.82rem;min-height:18px}
 </style>
-<style>
-/* wild-inter.net: re-assert the site type stack over the page's own styles */
-h1, h2, h3, h4, h5, h6, .sim-title, .wi-caption {
-  font-family: var(--wi-font-head);
-  letter-spacing: .05em;
-}
-h1, h2, h3 { color: var(--wi-accent); }
-body { font-family: var(--wi-font-body); }
-</style>
+
+<script src="/assets/mathjax/wi-mathjax.js" data-output="chtml"></script>
+<script defer src="/assets/mathjax/v4/tex-chtml.js"></script>
 <script data-goatcounter="https://wild-inter-net.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<!-- the shared layer of the animation pages: last in <head>, after the page's own styles -->
+<link rel="stylesheet" href="/assets/animations/kit.css">
+<script src="/assets/animations/kit.js"></script>
 </head>
 <body>
+<div id="wi-frame">
+<template shadowrootmode="open">
+<link rel="stylesheet" href="/fonts/fontawesome/fontawesome-all.min.css">
+<link rel="stylesheet" href="/css/main.css">
+<style>
+  :host { display:block; }
+  :host([data-bare]) .wi-site { display:none; }
+  /* the site's header and footer exactly as on every other page of the site (the 800 px column, centered):
+     the logo and the menu stay where they are when a visitor comes from a unit page; only the stage is wide */
+  .wi-site-bottom { margin-top:36px; }
+</style>
+<div class="wi-site wi-site-top js"><header class="site-header">
+
+  <div class="wrapper"><a class="site-title" href="/">
+      <img class="site-mark" src="/assets/two-pivots.svg"
+           alt="" width="100" height="100" aria-hidden="true">
+      <span class="site-wordmark">
+        <span class="site-name">Sebastian Wild</span>
+        <span class="site-tagline">Algorithms Group &middot; Universität Marburg</span>
+      </span>
+    </a>
+
+    <nav class="site-nav" aria-label="Main">
+
+      <button type="button" class="menu-icon" id="menu-toggle"
+              aria-expanded="false" aria-controls="site-nav-menu">
+        <svg viewBox="0 0 18 15" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.031C17.335,0,18,0.665,18,1.484L18,1.484z"/>
+          <path fill="currentColor" d="M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0c0-0.82,0.665-1.484,1.484-1.484 h15.031C17.335,6.031,18,6.696,18,7.516L18,7.516z"/>
+          <path fill="currentColor" d="M18,13.516C18,14.335,17.335,15,16.516,15H1.484C0.665,15,0,14.335,0,13.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.031C17.335,12.031,18,12.696,18,13.516L18,13.516z"/>
+        </svg>
+        <span class="visually-hidden">Menu</span>
+      </button>
+
+      <div class="trigger" id="site-nav-menu">
+          <a class="page-link" href="/research/"
+             >Research</a>
+          <a class="page-link" href="/teaching/"
+             >Teaching</a>
+          <a class="page-link" href="/posts/"
+             >Blog</a>
+          <a class="page-link" href="/about/"
+             >About</a>
+      </div>
+
+    </nav>
+
+  </div>
+
+</header>
+
+<script>
+  /* Mobile menu. Without JS the CSS leaves the menu permanently expanded,
+     so navigation still works — see the `.js` guard in _sass/_layout.scss. */
+  (function () {
+    var btn = document.getElementById('menu-toggle');
+    if (!btn) return;
+    var nav = btn.parentNode;
+
+    function setOpen(open) {
+      nav.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    btn.addEventListener('click', function () {
+      setOpen(!nav.classList.contains('is-open'));
+    });
+
+    document.addEventListener('click', function (e) {
+      if (nav.classList.contains('is-open') && !nav.contains(e.target)) setOpen(false);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && nav.classList.contains('is-open')) {
+        setOpen(false);
+        btn.focus();
+      }
+    });
+  })();
+</script>
+</div>
+<slot></slot>
+<div class="wi-site wi-site-bottom"><footer class="site-footer">
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Sebastian Wild</h2>
+
+    <div class="footer-col-wrapper">
+
+      <div class="footer-col footer-col-1">
+        <p>Contact:</p>
+
+        <ul class="link-group">
+          <li><a href="mailto:%77%69%6C%64@%69%6E%66%6F%72%6D%61%74%69%6B.%75%6E%69-%6D%61%72%62%75%72%67.%64%65" title="Contact me">wild at informatik.uni-marburg.de</a></li>
+          <li><a href="mailto:%77%69%6C%64@%6C%69%76%65%72%70%6F%6F%6C.%61%63.%75%6B" title="Contact me">wild at liverpool.ac.uk</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x34EE39A78B149255">PGP</a></li>
+          <li><a href="mailto:%73%65%62%61%77%69%6C%64@%67%6D%61%69%6C.%63%6F%6D" title="Contact me">sebawild at gmail</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x38600ABC14973198">PGP</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://www.uni-marburg.de/de/fb12/arbeitsgruppen/algorith/team/sebastian-wild">Website at UMR</a></li>
+          <li><a href="https://www.liverpool.ac.uk/computer-science/staff/sebastian-wild">Website at UoL</a></li>
+          <li><a href="https://tcs.csc.liv.ac.uk">TCS @ Liverpool</a></li>
+        </ul>
+
+        <p class="footer-note">
+          Retired addresses (no longer read):
+          <span class="retired">wild at uwaterloo.ca</span>,
+          <span class="retired">wild at cs.uni-kl.de</span>.
+        </p>
+      </div>
+
+      <div class="footer-col footer-col-2">
+        <p>Elsewhere:</p>
+
+        <ul class="link-group">
+          <li><a href="https://github.com/sebawild" title="GitHub sebawild"><i class="fab fa-github" aria-hidden="true"></i> GitHub sebawild</a></li>
+          <li><a rel="me" href="https://mathstodon.xyz/@wild" title="Mastodon @wild@mathstodon.xyz"><i class="fab fa-mastodon" aria-hidden="true"></i> @wild@mathstodon.xyz</a></li>
+          <li><a href="https://bsky.app/profile/sebastianwild.bsky.social" title="Bluesky @sebastianwild.bsky.social"><span aria-hidden="true">🦋</span> @sebastianwild</a></li>
+          <li><a href="https://www.linkedin.com/in/sebastian-wild-liverpool/"><i class="fab fa-linkedin" aria-hidden="true"></i> LinkedIn profile</a></li>
+          <li><a href="https://www.youtube.com/c/SebastianWildLectures"><i class="fab fa-youtube" aria-hidden="true"></i> YouTube channel</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://orcid.org/0000-0002-6061-9177" title="ORCID: 0000-0002-6061-9177"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-orcid"/></svg>
+ 0000-0002-6061-9177</a></li>
+          <li><a href="https://scholar.google.de/citations?user=aMyZiK0AAAAJ"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-google-scholar"/></svg>
+ Google Scholar</a></li>
+          <li><a href="https://dblp.uni-trier.de/pers/hd/w/Wild:Sebastian"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-dblp"/></svg>
+ dblp</a></li>
+          <li><a href="https://www.semanticscholar.org/author/3124206"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-semantic-scholar"/></svg>
+ Semantic Scholar</a></li>
+          <li><a href="https://arxiv.org/a/wild_s_2"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-arxiv"/></svg>
+ arXiv</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col footer-col-3">
+        <p>Quick links:</p>
+        <ul class="link-group">
+          <li><a href="/publications/">my publications</a></li>
+          <li><a href="/cv.html">my CV</a></li>
+          <li><a href="/feed.xml">RSS feed</a></li>
+          <li><a href="https://disk.wild-inter.net/sharing/WwXHITc2j">my library</a></li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</footer>
+</div>
+</template>
+<div class="wi-frame-way hide-p">
+  <span class="wi-way"><a class="wi-way-unit" href="/teaching/ea/winter26-27/13-text-indexing" data-unit="/teaching/ea/winter26-27/13-text-indexing">← Unit 13: Text Indexing — Searching whole genomes</a><a class="wi-way-all" href="/teaching/">Teaching</a>
+  </span>
+  <span class="wi-size" title="Size of this page; it is remembered for this page only (unlike the zoom of the browser)">
+    <button type="button" data-wik-size="-" aria-label="Smaller">A−</button><button type="button" data-wik-size="0" data-wik-size-now aria-label="Default size">100 %</button><button type="button" data-wik-size="+" aria-label="Larger">A+</button>
+  </span>
+</div>
+<main class="wi-anim" id="content">
 
 <h1>Generalized Suffix Trees</h1>
 <p class="subtitle">The suffixes of <em>several</em> texts in one tree. Each text gets its own end marker
@@ -238,7 +407,7 @@ body { font-family: var(--wi-font-body); }
         <div class="editor-help">
             <p style="margin-top:0"><b>Format.</b> One text per line, at least two; a leading
             <code>text:</code> is optional. Use <code>_</code> for a blank.</p>
-            <p style="margin:6px 0">Each text <span class="mono">T<sub>d</sub></span> is terminated by its own
+            <p style="margin:6px 0">Each text <span class="mono">\(T_{d}\)</span> is terminated by its own
             marker <span class="mono">$<sub>d</sub></span>. Without distinct markers a suffix of one text
             could be a prefix of a suffix of another, and it would not end in a leaf.</p>
             <p style="margin:6px 0">A node whose subtree contains <em>all</em> texts is ringed in red: its
@@ -547,9 +716,8 @@ function render() {
     }
 
     ST.baseW = W; ST.baseH = H;
-    $("treeWrap").innerHTML =
-        `<svg id="treeSvg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ` +
-        `xmlns="http://www.w3.org/2000/svg">${p.join("")}</svg>`;
+    WIKit.html($("treeWrap"), `<svg id="treeSvg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ` +
+        `xmlns="http://www.w3.org/2000/svg">${p.join("")}</svg>`);
     applyZoom();
 
     ST.maps = computeMaps(tree);
@@ -569,11 +737,11 @@ function render() {
 
     renderSide(tree, items, memoDocs);
     renderStrings();
-    $("stageTitle").innerHTML = `<span style="color:var(--heading);font-weight:700">` +
+    WIKit.html($("stageTitle"), `<span style="color:var(--heading);font-weight:700">` +
         (ST.shape === "trie" ? SHAPE_NAMES[0] : SHAPE_NAMES[1]) + `</span>` +
         (ST.multi ? ` &mdash; ${ST.texts.length} texts` : ``) +
         ` &nbsp;<span style="color:var(--title-muted);font-weight:400">` +
-        (ST.lab === "human" ? "human-readable labels" : "as stored") + `</span>`;
+        (ST.lab === "human" ? "human-readable labels" : "as stored") + `</span>`);
 }
 
 /* ---------------------------------------------------------- tree traversal */
@@ -680,7 +848,7 @@ function showNodeTip(id) {
             cap.lines.join("<br>") +
             (cap.total > cap.lines.length ? `<br>&hellip; and ${cap.total - cap.lines.length} more` : ``);
     }
-    $("hoverTip").innerHTML = h;
+    WIKit.html($("hoverTip"), h);
     $("hoverTip").style.display = "block";
 }
 function activateNodeHover(id) {
@@ -746,12 +914,12 @@ function highlightDoc(d) {
 /* -------------------------------------------------- the strings themselves */
 function renderStrings() {
     if (ST.mode === "words") {
-        let h = `<table class="nt"><tr><th>k</th><th>S<sub>k</sub></th></tr>`;
+        let h = "<table class=\"nt\"><tr><th>k</th><th>\\(S_{k}\\)</th></tr>";
         ST.items.forEach((it, k) => {
             h += `<tr><td>${k}</td><td data-node="${ST.itemLeaf[k]}">${esc(it.s)}</td></tr>`;
         });
-        $("strings").innerHTML = h + `</table>` +
-            `<div class="strname" style="margin-top:6px">a leaf stores the index k</div>`;
+        WIKit.html($("strings"), h + `</table>` +
+            `<div class="strname" style="margin-top:6px">a leaf stores the index k</div>`);
         return;
     }
     let h = "";
@@ -766,8 +934,8 @@ function renderStrings() {
              (ST.multi ? `T${"₁₂₃₄₅₆"[d]}` : `T`) + `</div>` +
              `<div class="strwrap"><table class="txt">${idx}</tr>${ch}</tr></table></div>`;
     });
-    $("strings").innerHTML = h +
-        `<div class="strname">a leaf stores the start index of its suffix</div>`;
+    WIKit.html($("strings"), h +
+        `<div class="strname">a leaf stores the start index of its suffix</div>`);
 }
 
 /* ------------------------------------------------------------------ zoom */
@@ -798,8 +966,7 @@ function renderSide(tree, items, memoDocs) {
     let labLen = 0;
     for (const v of nodes) for (const e of v.kids) labLen += (e.len || 1);
 
-    $("cost").innerHTML =
-        `<div class="k">strings</div><div class="v">${items.length}</div>` +
+    WIKit.html($("cost"), `<div class="k">strings</div><div class="v">${items.length}</div>` +
         `<div class="k">leaves</div><div class="v">${leaves}</div>` +
         `<div class="k">internal nodes</div><div class="v">${inner}</div>` +
         `<div class="k">edges</div><div class="v">${nodes.length - 1}</div>` +
@@ -809,7 +976,7 @@ function renderSide(tree, items, memoDocs) {
             ? "one character per edge, so this is the number of edges"
             : "never stored: one character per edge plus the node indices suffice"}</div><div class="v"></div>` +
         `<hr>` +
-        `<div class="k">&sum; string lengths</div><div class="v">${items.reduce((a, x) => a + x.s.length, 0)}</div>`;
+        `<div class="k">&sum; string lengths</div><div class="v">${items.reduce((a, x) => a + x.s.length, 0)}</div>`);
 
     /* legend */
     let lg = `<div class="item"><span style="display:inline-block;width:13px;height:13px;border-radius:50%;` +
@@ -823,19 +990,19 @@ function renderSide(tree, items, memoDocs) {
     if (ST.multi) ST.texts.forEach((t, d) =>
         lg += `<div class="item" data-doc="${d}"><span class="dotsw" style="background:${DOCCOL[d]}"></span> ` +
               `<span class="mono">T${"₁₂₃₄₅₆"[d]} = ${esc(dispStr(t, true))}</span></div>`);
-    $("legend").innerHTML = lg;
+    WIKit.html($("legend"), lg);
 
-    $("note").innerHTML = ST.lab === "human"
+    WIKit.html($("note"), ST.lab === "human"
         ? `The labels here are the strings themselves. A program cannot afford that: the labels of all ` +
           `edges together can be quadratic in the input length.`
         : `Each edge stores <b>one character</b> &mdash; the one needed to pick it among its siblings. ` +
           `The rest of the label is not stored anywhere: every string below the edge continues the same way, ` +
           `the label's length is the difference of the two node indices, and its characters can be read off ` +
-          `the stored strings. Each leaf stores an index into them.`;
+          `the stored strings. Each leaf stores an index into them.`);
     if (ST.multi && ST.markAll)
-        $("note").innerHTML += ` A node ringed in <span style="color:var(--heading)">red</span> has all ` +
+        WIKit.html($("note"), $("note").innerHTML + (` A node ringed in <span style="color:var(--heading)">red</span> has all ` +
             `texts below it, so its path label occurs in every text &mdash; the deepest such node spells ` +
-            `the longest common substring.`;
+            `the longest common substring.`));
 
     /* stored representation */
     let h = `<table class="nt"><tr><th>node</th><th>d</th><th>children</th></tr>`;
@@ -850,7 +1017,7 @@ function renderSide(tree, items, memoDocs) {
         }).join("");
         h += `<tr data-node="${v.id}"><td>${v.id === tree.root ? "root" : "v" + v.id}</td><td>${v.depth}</td><td>${kids}</td></tr>`;
     }
-    $("nodetab").innerHTML = h + `</table>`;
+    WIKit.html($("nodetab"), h + `</table>`);
 }
 
 function load(raw) {
@@ -979,6 +1146,50 @@ function load(raw) {
     $("cbLeafText").onchange = () => { ST.showLeafText = $("cbLeafText").checked; render(); };
     $("ta").value = PRESETS[0].t;
     load($("ta").value);
+})();
+</script>
+
+<!-- animation kit, settings of this page (_tools/README-animation-kit.md) -->
+<script>
+window.WI_KIT_CONFIG = {
+  "split": {"v": [{"box": ".stage", "minWidth": 1042}]},
+  "url": {
+    "fields": [
+      {"k": "in", "sel": "#preset"},
+      {"k": "cbIdx", "sel": "#cbIdx"},
+      {"k": "cbLeafText", "sel": "#cbLeafText"},
+      {"k": "cbAll", "sel": "#cbAll"},
+      {"k": "shape", "sel": "#shapeSeg button", "group": true},
+      {"k": "labels", "sel": "#labSeg button", "group": true},
+      {"k": "orient", "sel": "#orientSeg button", "group": true}
+    ]
+  }
+};
+</script>
+
+
+</main>
+</div>
+<script>
+/* the frame: shadow tree where the browser did not build it; the site's mobile menu; the way back */
+(function () {
+  var h = document.getElementById('wi-frame'), t = h && h.querySelector('template[shadowrootmode]');
+  if (t && !h.shadowRoot) { try { h.attachShadow({ mode: 'open' }).appendChild(t.content); t.remove(); } catch (e) {} }
+  var r = h && h.shadowRoot, btn = r && r.getElementById('menu-toggle');
+  if (btn) {
+    var nav = btn.parentNode, setOpen = function (open) { nav.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+    btn.addEventListener('click', function (e) { e.stopPropagation(); setOpen(!nav.classList.contains('is-open')); });
+    document.addEventListener('click', function () { if (nav.classList.contains('is-open')) setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+  }
+  /* several units use this page: show the one the visitor came from */
+  var us = document.querySelectorAll('.wi-way-unit'), from = '';
+  try { from = new URL(document.referrer).pathname.replace(/(index)?(\.html)?$/, ''); } catch (e) {}
+  if (us.length > 1) {
+    var hit = null; us.forEach(function (a) { if (from && a.getAttribute('data-unit').replace(/(\.html)?$/, '') === from) hit = a; });
+    us.forEach(function (a) { if (hit ? a !== hit : true) a.classList.add('wi-way-more'); });
+    if (!hit) document.querySelector('.wi-way').classList.add('wi-way-list');
+  }
 })();
 </script>
 </body>

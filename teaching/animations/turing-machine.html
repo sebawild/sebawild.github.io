@@ -1,32 +1,30 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en" data-wi-frame="site">
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turing machines · configurations, nondeterminism and the tableau, step by step</title>
+<link rel="canonical" href="https://www.wild-inter.net/teaching/animations/turing-machine">
 <link rel="stylesheet" href="/fonts/pagella/stylesheet.css">
 <link rel="stylesheet" href="/fonts/epigrafica/stylesheet.css">
 <link rel="stylesheet" href="/css/animations.css">
+<link rel="stylesheet" href="/assets/animations/frame.css">
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Turing machines · configurations, nondeterminism and the tableau, step by step</title>
+<script>
+  /* MathJax (see /assets/mathjax/wi-mathjax.js); no speech/braille enrichment: it makes typesetting much slower */
+  window.MathJax = {
+    options: { enableEnrichment: false, enableSpeech: false, enableBraille: false, enableExplorer: false,
+               menuOptions: { settings: { enrich: false, speech: false, braille: false } } }
+  };
+</script>
 <style>
   :root {
-    --wi-bg:#f5ebd9; --wi-panel:#faf6ed; --wi-panel-2:#fcf9f3; --wi-controls:#ecddc5;
-    --wi-border:#b9a793; --wi-border-soft:#d4c5b4; --wi-border-strong:#8d897c;
-    --wi-ink:#46433a; --wi-ink-strong:#38362e; --wi-ink-soft:#6b675c; --wi-ink-faint:#8b8779;
-    --wi-accent:#902015; --wi-accent-dark:#6d180f; --wi-accent-soft:#c28577; --wi-link:#821d13;
-    --wi-active:#cc2f22; --wi-examine:#b07d18; --wi-queue:#2a6a63; --wi-relax:#4a7c3f;
-    --wi-inert:#b6b1a1;
-    --wi-font-body:texgyrepagella, Palatino, "Palatino Linotype", "Palatino LT STD", "URWPalladioL", "URW Palladio L", serif;
-    --wi-font-head:epigrafica, Optima, "URWClassicoT", "URW Classico", "URW Classico T", sans-serif;
-    --wi-font-mono:ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-    --wi-radius:4px; --wi-radius-lg:5px;
     /* the two edge kinds of the slides: blue!50!black for clause triangles, green!50!black for negations */
     --e-clause:#2b3a80; --e-neg:#2f7a2a;
     --s-fill:#f0d7cd;          /* headingscolor!20!backcolor: "fat" vertices of the cover */
     --out-fill:#e6efe0;        /* light green: V \ S in the equivalence tab */
   }
   * { box-sizing:border-box; }
-  body { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
+  main.wi-anim { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
          font-size:19px; line-height:1.5; margin:0; padding:20px 26px 48px; }
   h1,h2,h3,.sim-title,.wi-caption { font-family:var(--wi-font-head); letter-spacing:.05em; }
   h1 { font-size:1.55rem; color:var(--wi-accent); margin:0; }
@@ -161,7 +159,7 @@
                  border-radius:var(--wi-radius-lg); padding:11px 15px; font-size:.82rem;
                  color:var(--wi-ink-strong); margin-bottom:14px; }
   @media (max-width:760px) {
-    body { padding:16px 12px 40px; font-size:17px; }
+    main.wi-anim { padding:16px 12px 40px; font-size:17px; }
     .titlebar { flex-direction:column; align-items:flex-start; gap:8px; }
     h1 { font-size:1.3rem; }
     .controls, .opbar { gap:8px 12px; padding:10px 12px; }
@@ -295,19 +293,179 @@
     * { animation-duration:.001ms !important; transition-duration:.001ms !important; }
   }
 </style>
-<style>
-/* wild-inter.net: re-assert the site type stack over the page's own styles */
-h1, h2, h3, h4, h5, h6, .sim-title, .wi-caption { font-family: var(--wi-font-head); letter-spacing: .05em; }
-h1, h2, h3 { color: var(--wi-accent); }
-body { font-family: var(--wi-font-body); }
-</style>
+
+<script src="/assets/mathjax/wi-mathjax.js" data-output="chtml"></script>
+<script defer src="/assets/mathjax/v4/tex-chtml.js"></script>
 <script data-goatcounter="https://wild-inter-net.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<!-- the shared layer of the animation pages: last in <head>, after the page's own styles -->
+<link rel="stylesheet" href="/assets/animations/kit.css">
+<script src="/assets/animations/kit.js"></script>
 </head>
 <body>
+<div id="wi-frame">
+<template shadowrootmode="open">
+<link rel="stylesheet" href="/fonts/fontawesome/fontawesome-all.min.css">
+<link rel="stylesheet" href="/css/main.css">
+<style>
+  :host { display:block; }
+  :host([data-bare]) .wi-site { display:none; }
+  /* the site's header and footer exactly as on every other page of the site (the 800 px column, centered):
+     the logo and the menu stay where they are when a visitor comes from a unit page; only the stage is wide */
+  .wi-site-bottom { margin-top:36px; }
+</style>
+<div class="wi-site wi-site-top js"><header class="site-header">
 
-<div class="wi-topbar">
-  <a class="wi-home" href="https://www.wild-inter.net/">wild-inter.net</a>
+  <div class="wrapper"><a class="site-title" href="/">
+      <img class="site-mark" src="/assets/two-pivots.svg"
+           alt="" width="100" height="100" aria-hidden="true">
+      <span class="site-wordmark">
+        <span class="site-name">Sebastian Wild</span>
+        <span class="site-tagline">Algorithms Group &middot; Universität Marburg</span>
+      </span>
+    </a>
+
+    <nav class="site-nav" aria-label="Main">
+
+      <button type="button" class="menu-icon" id="menu-toggle"
+              aria-expanded="false" aria-controls="site-nav-menu">
+        <svg viewBox="0 0 18 15" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.031C17.335,0,18,0.665,18,1.484L18,1.484z"/>
+          <path fill="currentColor" d="M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0c0-0.82,0.665-1.484,1.484-1.484 h15.031C17.335,6.031,18,6.696,18,7.516L18,7.516z"/>
+          <path fill="currentColor" d="M18,13.516C18,14.335,17.335,15,16.516,15H1.484C0.665,15,0,14.335,0,13.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.031C17.335,12.031,18,12.696,18,13.516L18,13.516z"/>
+        </svg>
+        <span class="visually-hidden">Menu</span>
+      </button>
+
+      <div class="trigger" id="site-nav-menu">
+          <a class="page-link" href="/research/"
+             >Research</a>
+          <a class="page-link" href="/teaching/"
+             >Teaching</a>
+          <a class="page-link" href="/posts/"
+             >Blog</a>
+          <a class="page-link" href="/about/"
+             >About</a>
+      </div>
+
+    </nav>
+
+  </div>
+
+</header>
+
+<script>
+  /* Mobile menu. Without JS the CSS leaves the menu permanently expanded,
+     so navigation still works — see the `.js` guard in _sass/_layout.scss. */
+  (function () {
+    var btn = document.getElementById('menu-toggle');
+    if (!btn) return;
+    var nav = btn.parentNode;
+
+    function setOpen(open) {
+      nav.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    btn.addEventListener('click', function () {
+      setOpen(!nav.classList.contains('is-open'));
+    });
+
+    document.addEventListener('click', function (e) {
+      if (nav.classList.contains('is-open') && !nav.contains(e.target)) setOpen(false);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && nav.classList.contains('is-open')) {
+        setOpen(false);
+        btn.focus();
+      }
+    });
+  })();
+</script>
 </div>
+<slot></slot>
+<div class="wi-site wi-site-bottom"><footer class="site-footer">
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Sebastian Wild</h2>
+
+    <div class="footer-col-wrapper">
+
+      <div class="footer-col footer-col-1">
+        <p>Contact:</p>
+
+        <ul class="link-group">
+          <li><a href="mailto:%77%69%6C%64@%69%6E%66%6F%72%6D%61%74%69%6B.%75%6E%69-%6D%61%72%62%75%72%67.%64%65" title="Contact me">wild at informatik.uni-marburg.de</a></li>
+          <li><a href="mailto:%77%69%6C%64@%6C%69%76%65%72%70%6F%6F%6C.%61%63.%75%6B" title="Contact me">wild at liverpool.ac.uk</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x34EE39A78B149255">PGP</a></li>
+          <li><a href="mailto:%73%65%62%61%77%69%6C%64@%67%6D%61%69%6C.%63%6F%6D" title="Contact me">sebawild at gmail</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x38600ABC14973198">PGP</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://www.uni-marburg.de/de/fb12/arbeitsgruppen/algorith/team/sebastian-wild">Website at UMR</a></li>
+          <li><a href="https://www.liverpool.ac.uk/computer-science/staff/sebastian-wild">Website at UoL</a></li>
+          <li><a href="https://tcs.csc.liv.ac.uk">TCS @ Liverpool</a></li>
+        </ul>
+
+        <p class="footer-note">
+          Retired addresses (no longer read):
+          <span class="retired">wild at uwaterloo.ca</span>,
+          <span class="retired">wild at cs.uni-kl.de</span>.
+        </p>
+      </div>
+
+      <div class="footer-col footer-col-2">
+        <p>Elsewhere:</p>
+
+        <ul class="link-group">
+          <li><a href="https://github.com/sebawild" title="GitHub sebawild"><i class="fab fa-github" aria-hidden="true"></i> GitHub sebawild</a></li>
+          <li><a rel="me" href="https://mathstodon.xyz/@wild" title="Mastodon @wild@mathstodon.xyz"><i class="fab fa-mastodon" aria-hidden="true"></i> @wild@mathstodon.xyz</a></li>
+          <li><a href="https://bsky.app/profile/sebastianwild.bsky.social" title="Bluesky @sebastianwild.bsky.social"><span aria-hidden="true">🦋</span> @sebastianwild</a></li>
+          <li><a href="https://www.linkedin.com/in/sebastian-wild-liverpool/"><i class="fab fa-linkedin" aria-hidden="true"></i> LinkedIn profile</a></li>
+          <li><a href="https://www.youtube.com/c/SebastianWildLectures"><i class="fab fa-youtube" aria-hidden="true"></i> YouTube channel</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://orcid.org/0000-0002-6061-9177" title="ORCID: 0000-0002-6061-9177"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-orcid"/></svg>
+ 0000-0002-6061-9177</a></li>
+          <li><a href="https://scholar.google.de/citations?user=aMyZiK0AAAAJ"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-google-scholar"/></svg>
+ Google Scholar</a></li>
+          <li><a href="https://dblp.uni-trier.de/pers/hd/w/Wild:Sebastian"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-dblp"/></svg>
+ dblp</a></li>
+          <li><a href="https://www.semanticscholar.org/author/3124206"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-semantic-scholar"/></svg>
+ Semantic Scholar</a></li>
+          <li><a href="https://arxiv.org/a/wild_s_2"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-arxiv"/></svg>
+ arXiv</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col footer-col-3">
+        <p>Quick links:</p>
+        <ul class="link-group">
+          <li><a href="/publications/">my publications</a></li>
+          <li><a href="/cv.html">my CV</a></li>
+          <li><a href="/feed.xml">RSS feed</a></li>
+          <li><a href="https://disk.wild-inter.net/sharing/WwXHITc2j">my library</a></li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</footer>
+</div>
+</template>
+<div class="wi-frame-way hide-p">
+  <span class="wi-way"><a class="wi-way-unit" href="/teaching/advalg/winter26-27/02-complexity-theory" data-unit="/teaching/advalg/winter26-27/02-complexity-theory">← Unit 2: Complexity Theory Recap</a><a class="wi-way-all" href="/teaching/">Teaching</a>
+  </span>
+  <span class="wi-size" title="Size of this page; it is remembered for this page only (unlike the zoom of the browser)">
+    <button type="button" data-wik-size="-" aria-label="Smaller">A−</button><button type="button" data-wik-size="0" data-wik-size-now aria-label="Default size">100 %</button><button type="button" data-wik-size="+" aria-label="Larger">A+</button>
+  </span>
+</div>
+<main class="wi-anim" id="content">
 
 <div class="titlebar">
   <h1>Turing machines &nbsp;·&nbsp; configurations, nondeterminism and the tableau</h1>
@@ -315,8 +473,8 @@ body { font-family: var(--wi-font-body); }
 
 <p class="subtitle">
   A Turing machine is a finite control with a read/write head on an unbounded tape — and a <b>configuration</b>
-  <i>C</i> = <i>α q β</i> is nothing but a <i>word</i>: tape content <i>αβ</i>, current state <i>q</i>, head on the first
-  symbol of <i>β</i>.  The page runs a machine step by step and shows, side by side, the tape picture, the
+  \(C = \alpha q \beta\) is nothing but a <i>word</i>: tape content \(\alpha\beta\), current state \(q\), head on the first
+  symbol of \(\beta\).  The page runs a machine step by step and shows, side by side, the tape picture, the
   configuration string, and the case of the computation relation ⊢ that produced it, while counting time and space.
   For a <b>nondeterministic</b> machine the computation is a tree: pick branches by clicking, or let the page
   find an accepting computation — the sequence of choices is the certificate.
@@ -332,13 +490,13 @@ body { font-family: var(--wi-font-body); }
     <select id="presetSel"></select>
   </div>
   <div class="ctl">
-    <label for="inWord">Input x</label>
+    <label for="inWord">Input \(x\)</label>
     <input type="text" id="inWord" class="str" spellcheck="false" style="font-family:var(--wi-font-mono);width:12em">
     <button id="applyBtn" class="pri">Run</button>
     <button id="randBtn" title="a random word over the input alphabet">Random x</button>
   </div>
   <div class="ctl">
-    <label for="capIn">Time limit T</label>
+    <label for="capIn">Time limit \(T\)</label>
     <input type="number" id="capIn" min="5" max="2000" value="200" title="steps after which the run is cut off (TIMEOUT)">
   </div>
   <div class="ctl">
@@ -389,10 +547,10 @@ body { font-family: var(--wi-font-body); }
     <div class="sim-box" id="tabBox" style="display:none">
       <div class="sim-title"><span>Tableau — rows are time, columns are tape cells</span><span class="rhs" id="tabMeta"></span></div>
       <div class="tabwrap" id="tabWrap"></div>
-      <div class="note-inline">Row <i>t</i> is the configuration <i>C<sub>t</sub></i>; the marked cell carries the head and the state.
-        Each row is determined by the row above and δ alone, cell by cell from its three upper neighbors — this locality is what
-        the Cook–Levin construction encodes as a Boolean formula: variables <i>y<sub>c,i,t</sub></i> (cell <i>i</i> holds <i>c</i> at time <i>t</i>),
-        <i>z<sub>i,t</sub></i> (head at <i>i</i> at time <i>t</i>), <i>x<sub>q,t</sub></i> (state <i>q</i> at time <i>t</i>).</div>
+      <div class="note-inline">Row \(t\) is the configuration \(C_{t}\); the marked cell carries the head and the state.
+        Each row is determined by the row above and \(\delta\) alone, cell by cell from its three upper neighbors — this locality is what
+        the Cook–Levin construction encodes as a Boolean formula: variables \(y_{c,i,t}\) (cell \(i\) holds \(c\) at time \(t\)),
+        \(z_{i,t}\) (head at \(i\) at time \(t\)), \(x_{q,t}\) (state \(q\) at time \(t\)).</div>
     </div>
     <div class="sim-box" id="treeBox" style="display:none">
       <div class="sim-title"><span>Computation tree</span><span class="rhs" id="treeMeta"></span></div>
@@ -401,7 +559,7 @@ body { font-family: var(--wi-font-body); }
         <span class="item"><span class="sw" style="background:#f6e6df;border-color:var(--wi-accent)"></span> current computation</span>
         <span class="item"><span class="sw" style="background:#e8f0e2;border-color:var(--wi-relax)"></span> halts with output 1 (accepts)</span>
         <span class="item"><span class="sw" style="background:var(--wi-controls)"></span> halts otherwise</span>
-        <span class="item"><span class="sw" style="background:#f6d9d3;border-color:var(--wi-active)"></span> dead end: δ(q,a) = ∅</span>
+        <span class="item"><span class="sw" style="background:#f6d9d3;border-color:var(--wi-active)"></span> dead end: \(\delta(q,a) = \emptyset\)</span>
         <span class="item"><span class="sw" style="border:1px dashed var(--wi-border)"></span> cut off (limit)</span>
         <span class="item"><span class="sw" style="background:var(--wi-controls);border:1px dashed var(--wi-active)"></span> ↻ repeats an earlier configuration (cycle)</span>
         <span class="item"><span class="sw" style="border:2.5px solid var(--wi-examine)"></span> branching point (current)</span>
@@ -421,7 +579,7 @@ body { font-family: var(--wi-font-body); }
       <div id="certList"></div>
     </div>
     <div class="sim-box desk-only">
-      <div class="sim-title"><span>Finite control δ</span><span class="rhs" id="deltaMeta"></span></div>
+      <div class="sim-title"><span>Finite control \(\delta\)</span><span class="rhs" id="deltaMeta"></span></div>
       <div id="deltaBox"></div>
       <div class="note-inline" id="deltaNote"></div>
     </div>
@@ -437,9 +595,9 @@ body { font-family: var(--wi-font-body); }
       <div class="err" id="parseErr"></div>
     </div>
     <div class="hint">
-      One transition per line, <code>q a -&gt; q' b D</code> with <i>D</i> ∈ {L, R, N} (read <i>a</i> in state <i>q</i>: write <i>b</i>,
-      move <i>D</i>, go to <i>q'</i>).  The blank □ is written <code>_</code>.  Several lines for the same (<i>q</i>, <i>a</i>) make the
-      machine nondeterministic; a missing line makes δ(<i>q</i>,<i>a</i>) = ∅, a dead end.
+      One transition per line, <code>q a -&gt; q' b D</code> with \(D \in\{L, R, N\}\) (read \(a\) in state \(q\): write \(b\),
+      move \(D\), go to \(q'\)).  The blank □ is written <code>_</code>.  Several lines for the same \((q, a)\) make the
+      machine nondeterministic; a missing line makes \(\delta(q,a) = \emptyset\), a dead end.
       <pre># the machine of the slides
 name: the machine of the slides
 start: q0
@@ -456,13 +614,12 @@ q1 _ -> qhalt _ N</pre>
       <code>name</code>, <code>limit</code> (time limit),
       <code>note</code> (a remark shown at the start of the run).  Lines starting with <code>#</code> are comments.
       <br><br>
-      <b>Conventions, as in the lecture.</b> A configuration <i>α q β</i> ∈ Γ*QΓ<sup>+</sup> is identified with all versions that differ in
-      leading □s of <i>α</i> or trailing □s of <i>β</i>; the page always shows the <b>shortest representative</b> (keeping <i>β</i> ≠ ε).
-      At the boundary (<i>n</i> = 1 moving right, <i>m</i> = 0 moving left) the rule of ⊢ is applied to <i>αqβ</i>□ resp. □<i>αqβ</i>.
-      <i>M</i>(<i>x</i>) = {<i>y</i> : <i>q</i><sub>0</sub><i>x</i> ⊢* <i>q</i><sub>halt</sub><i>y</i>}: the machine produces output only if
-      it halts with nothing left of the head; then <i>y</i> = <i>β</i> ∈ Γ<sup>+</sup>.  <i>M</i> accepts <i>x</i> iff 1 ∈ <i>M</i>(<i>x</i>).
-      time<sub>M</sub>(<i>x</i>) = sup{<i>t</i> : <i>q</i><sub>0</sub><i>x</i> ⊢<sup>t</sup> <i>q</i><sub>halt</sub><i>y</i>} ∪ {0},
-      space<sub>M</sub>(<i>x</i>) = sup{|<i>αβ</i>| : <i>q</i><sub>0</sub><i>x</i> ⊢* <i>αqβ</i>} ∪ {0}.
+      <b>Conventions, as in the lecture.</b> A configuration \(\alpha q \beta\in\Gamma^{*}Q\Gamma^{+}\) is identified with all versions that differ in
+      leading □s of \(\alpha\) or trailing □s of \(\beta\); the page always shows the <b>shortest representative</b> (keeping \(\beta\ne\varepsilon\)).
+      At the boundary (\(n = 1\) moving right, \(m = 0\) moving left) the rule of ⊢ is applied to \(\alpha q\beta\)□ resp. □\(\alpha q\beta\).
+      \(M(x) = \{y : q_{0}x \vdash^{*} q_{\mathrm{halt}}y\}\): the machine produces output only if
+      it halts with nothing left of the head; then \(y = \beta\in\Gamma^{+}\).  \(M\) accepts \(x\) iff \(1 \in M(x)\).
+      \(\mathrm{time}_{M}(x) = \sup\{t : q_{0}x \vdash^{t} q_{\mathrm{halt}}y\} \cup\{0\}, \mathrm{space}_{M}(x) = \sup\{|\alpha\beta| : q_{0}x \vdash^{*} \alpha q\beta\} \cup\{0\}\).
       The <i>Corner cases</i> examples in the machine menu exercise each of these rules.
     </div>
   </div>
@@ -501,7 +658,7 @@ const showSym = c => c === BLANK ? BOX : c;
 /* q0 -> q<sub>0</sub>, qhalt -> q<sub>halt</sub>, qe -> q<sub>e</sub>; other names verbatim */
 function stHtml(q) {
   const m = q.match(/^([A-Za-z])_?\{?([A-Za-z0-9']+)\}?$/);
-  return m ? "<i>" + esc(m[1]) + "</i><sub>" + esc(m[2]) + "</sub>" : "<i>" + esc(q) + "</i>";
+  return m ? "\\(" + WIKit.tex(esc(m[1]), 2) + "_{" + WIKit.tex(esc(m[2]), 1) + "}\\)" : "\\(" + WIKit.tex(esc(q), 2) + "\\)";
 }
 function stSvg(q) {
   const m = q.match(/^([A-Za-z])_?\{?([A-Za-z0-9']+)\}?$/);
@@ -909,17 +1066,14 @@ function add(o) { o.ph = phases.length - 1; steps.push(o); phases[phases.length 
 
 function haltText(c, t) {
   const o = outputOf(c);
-  let txt = " <b>Halting state reached</b> after " + t + " step" + (t === 1 ? "" : "s") + ": δ is not defined on " + stHtml(M.halt) + ". ";
+  let txt = " <b>Halting state reached</b> after " + t + " step" + ((t === 1 ? "" : "s")) + ": \\(\\delta\\) is not defined on " + stHtml(M.halt) + ". ";
   if (o.ok) {
-    txt += "The (shortest) configuration is " + stHtml(M.halt) + "<i>y</i> with <i>y</i> = " + yHtml(o.y) + ", so <i>y</i> ∈ <i>M</i>(<i>x</i>)" +
-           (o.accept ? ' — <span class="ok">1 ∈ M(x): x is accepted</span>.' : o.y === "0" ? ' — <span class="bad">0 ∈ M(x)</span>: this computation does not accept.' : ".");
-    if (o.y === BLANK) txt += " Note: an empty tape gives <i>y</i> = □, not ε, because β ≠ ε is kept.";
-    else if (o.hasBlank) txt += " Note: <i>y</i> contains □ — the definition allows any <i>y</i> ∈ Γ<sup>+</sup>.";
-    if (o.nonSigma) txt += " Note: <i>y</i> uses tape symbols outside Σ.";
+    txt += "The (shortest) configuration is " + stHtml(M.halt) + "\\(y\\) with \\(y =\\) " + yHtml(o.y) + ", so \\(y \\in M(x)\\)" + ((o.accept ? " — <span class=\"ok\">\\(1 \\in M(x)\\): \\(x\\) is accepted</span>." : o.y === "0" ? " — <span class=\"bad\">\\(0 \\in M(x)\\)</span>: this computation does not accept." : "."));
+    if (o.y === BLANK) txt += " Note: an empty tape gives \\(y =\\) □, not \\(\\varepsilon\\), because \\(\\beta\\ne\\varepsilon\\) is kept.";
+    else if (o.hasBlank) txt += " Note: \\(y\\) contains □ — the definition allows any \\(y \\in\\Gamma^{+}\\).";
+    if (o.nonSigma) txt += " Note: \\(y\\) uses tape symbols outside \\(\\Sigma\\).";
   } else {
-    txt += '<span class="bad">No output:</span> the head is not on the first symbol of the content (α = <code>' +
-           esc([...alphaOf(c)].map(showSym).join("")) + "</code> ≠ ε), so the configuration is not of the form " + stHtml(M.halt) + "<i>y</i>. " +
-           "This computation contributes nothing to <i>M</i>(<i>x</i>) and does not count for time<sub>M</sub>(<i>x</i>).";
+    txt += "<span class=\"bad\">No output:</span> the head is not on the first symbol of the content (\\(\\alpha=\\) <code>" + (esc([...alphaOf(c)].map(showSym).join(""))) + "</code> \\(\\ne\\varepsilon\\)), so the configuration is not of the form " + stHtml(M.halt) + "\\(y\\). This computation contributes nothing to \\(M(x)\\) and does not count for \\(\\mathrm{time}_{M}(x)\\).";
   }
   return { txt: txt, o: o };
 }
@@ -931,27 +1085,20 @@ function build() {
   const seen = new Map([[cfgKey(c), 0]]);
   mkPhase(M.det ? "computation" : "start");
   add({ cfg: c, t: 0, fired: null, rule: null, options: applicable(c).length, choice: null, maxSpace: spaceOf(c),
-        txt: (M.note ? '<span class="exnote"><b>This example:</b> ' + esc(M.note) + "</span>" : "") + "<b>Start configuration</b> <i>C</i><sub>0</sub> = " + stHtml(M.start) + "<i>x</i>: the input <code>" + esc(word || "ε") + "</code> is on the tape, " +
-             "the head is on its first symbol, all other cells are blank. " +
-             (word.length ? "" : "For the empty input, " + stHtml(M.start) + "ε is not a configuration (β must be non-empty); its shortest representative is " +
-                                 stHtml(M.start) + "□: the head reads a blank. ") +
-             "The machine now applies δ to (state, symbol under the head) — a step of the computation relation ⊢." });
+        txt: "" + ((M.note ? '<span class="exnote"><b>This example:</b> ' + esc(M.note) + "</span>" : "")) + "<b>Start configuration</b> \\(C_{0} =\\) " + stHtml(M.start) + "\\(x\\): the input <code>" + esc(word || "ε") + "</code> is on the tape, the head is on its first symbol, all other cells are blank. " + ((word.length ? "" : "For the empty input, " + stHtml(M.start) + "\\(\\varepsilon\\) is not a configuration (\\(\\beta\\) must be non-empty); its shortest representative is " + stHtml(M.start) + "□: the head reads a blank. ")) + "The machine now applies \\(\\delta\\) to (state, symbol under the head) — a step of the computation relation ⊢." });
   for (let t = 0; t < limit; t++) {
     const last = steps[steps.length - 1];
     const opts = applicable(c);
     if (c.state === M.halt) {
       const h = haltText(c, t);
       last.final = "halt"; last.txt += h.txt;
-      last.ans = h.o.ok ? "y = " + [...h.o.y].map(showSym).join("") : "halted without output";
+      last.ans = h.o.ok ? "\\(y =\\) " + ([...h.o.y].map(showSym).join("")) : "halted without output";
       break;
     }
     if (!opts.length) {
       last.final = "dead";
-      last.txt += ' <span class="bad">Dead end:</span> δ(' + stHtml(c.state) + ", " + showSym(symAt(c, c.head)) + ") = ∅. " +
-        "This computation stops without reaching " + stHtml(M.halt) + " — it contributes nothing to <i>M</i>(<i>x</i>). " +
-        (M.det ? "<b>Strictly speaking this is not a deterministic TM</b>: there δ must be a total function on (Q∖{q<sub>halt</sub>})×Γ. " +
-                 "Read as a nondeterministic TM with δ(" + stHtml(c.state) + ", " + showSym(symAt(c, c.head)) + ") = ∅, we get M(x) = ∅."
-               : "In a nondeterministic machine that is harmless: only <i>some</i> computation has to accept.");
+      last.txt += " <span class=\"bad\">Dead end:</span> \\(\\delta\\)(" + stHtml(c.state) + ", " + (showSym(symAt(c, c.head))) + ") \\(= \\emptyset\\). This computation stops without reaching " + stHtml(M.halt) + " — it contributes nothing to \\(M(x)\\). " + ((M.det ? "<b>Strictly speaking this is not a deterministic TM</b>: there \\(\\delta\\) must be a total function on \\((Q\\setminus\\{q_{\\mathrm{halt}}\\})\\times\\Gamma\\). Read as a nondeterministic TM with \\(\\delta\\)(" + stHtml(c.state) + ", " + (showSym(symAt(c, c.head))) + ") \\(= \\emptyset\\), we get \\(M(x) = \\emptyset\\)."
+               : "In a nondeterministic machine that is harmless: only <i>some</i> computation has to accept."));
       last.ans = "no successor configuration";
       break;
     }
@@ -968,24 +1115,22 @@ function build() {
     const st = { cfg: c, raw: r.raw, stripped: r.stripped, t: t + 1, fired: opts[ci], rule: r.rule, m: r.m, n: r.n, options: applicable(c).length,
           choice: opts.length > 1 ? ci : null, nopts: opts.length, prevHead: prev.head, wrote: tr.write !== tr.read, maxSpace: maxSpace,
           txt: "<b>Step " + (t + 1) + ":</b> in state " + stHtml(tr.q) + " reading <code>" + showSym(tr.read) + "</code>" +
-               (opts.length > 1 ? " there were " + opts.length + " possible transitions; this computation took option " + (ci + 1) + ": " : ", δ gives ") +
+               (opts.length > 1 ? " there were " + opts.length + " possible transitions; this computation took option " + (ci + 1) + ": " : ", \\(\\delta\\) gives ") +
                "(" + stHtml(tr.to) + ", <code>" + showSym(tr.write) + "</code>, " + tr.dir + "). " +
                (tr.write !== tr.read ? "The head overwrites <code>" + showSym(tr.read) + "</code> with <code>" + showSym(tr.write) + "</code>, " : "The symbol is left as it is, ") +
                (tr.dir === "N" ? "does not move, " : "moves " + (tr.dir === "R" ? "right" : "left") + ", ") + "and the state becomes " + stHtml(tr.to) + ". " +
                "On the configuration string this is " + caseTxt + "." +
                (r.stripped ? " The result has " + (r.raw.lo < c.lo ? "leading" : "") + (r.raw.lo < c.lo && r.raw.hi > c.hi ? " and " : "") +
                              (r.raw.hi > c.hi ? "trailing" : "") + " □s, which are dropped: we use the <b>shortest representative</b>." : "") +
-               (spaceOf(c) > spaceOf(prev) ? " |αβ| grows to " + spaceOf(c) + "." : spaceOf(c) < spaceOf(prev) ? " |αβ| shrinks to " + spaceOf(c) + "." : "") };
+               (spaceOf(c) > spaceOf(prev) ? " \\(|\\alpha\\beta|\\) grows to " + spaceOf(c) + "." : spaceOf(c) < spaceOf(prev) ? " \\(|\\alpha\\beta|\\) shrinks to " + spaceOf(c) + "." : "") };
     add(st);
     const key = cfgKey(c);
     if (seen.has(key) && c.state !== M.halt) {
       const s0 = seen.get(key);
       st.final = "loop";
-      st.txt += ' <span class="bad">Configuration repeats:</span> <i>C</i><sub>' + (t + 1) + "</sub> = <i>C</i><sub>" + s0 + "</sub> (up to position on the tape). " +
-        (M.det ? "A deterministic machine is now caught in a cycle and <b>never halts</b>: no <i>y</i> with " + stHtml(M.start) + "<i>x</i> ⊢* " + stHtml(M.halt) +
-                 "<i>y</i> exists, so <i>M</i>(<i>x</i>) = ∅ and time<sub>M</sub>(<i>x</i>) = sup ∅ ∪ {0} = 0."
-               : "Following the same choices again, this computation can go around the cycle forever.");
-      st.ans = "cycle: C" + (t + 1) + " = C" + s0;
+      st.txt += " <span class=\"bad\">Configuration repeats:</span> \\(C_{" + WIKit.tex(t + 1, 1) + "} = C_{" + WIKit.tex(s0, 1) + "}\\) (up to position on the tape). " + ((M.det ? "A deterministic machine is now caught in a cycle and <b>never halts</b>: no \\(y\\) with " + stHtml(M.start) + "\\(x \\vdash^{*}\\) " + stHtml(M.halt) + "\\(y\\) exists, so \\(M(x) = \\emptyset\\) and \\(\\mathrm{time}_{M}(x) = \\sup\\emptyset\\cup\\{0\\} = 0\\)."
+               : "Following the same choices again, this computation can go around the cycle forever."));
+      st.ans = "cycle: \\(C" + WIKit.tex(t + 1, 1) + " = C" + WIKit.tex(s0, 1) + "\\)";
       break;
     }
     seen.set(key, t + 1);
@@ -993,9 +1138,8 @@ function build() {
   const lastSt = steps[steps.length - 1];
   if (lastSt.final === undefined && c.state !== M.halt && applicable(c).length) {
     lastSt.final = "timeout";
-    lastSt.txt += ' <span class="bad">TIMEOUT</span> after <i>T</i> = ' + limit + " steps: the run is cut off, as the always-terminating simulation " +
-      "<i>M′</i> of the lemma would do. Raise the time limit to see more (this machine may or may not halt).";
-    lastSt.ans = "TIMEOUT after T = " + limit + " steps";
+    lastSt.txt += " <span class=\"bad\">TIMEOUT</span> after \\(T = " + WIKit.tex(limit, 1) + "\\) steps: the run is cut off, as the always-terminating simulation \\(M'\\) of the lemma would do. Raise the time limit to see more (this machine may or may not halt).";
+    lastSt.ans = "TIMEOUT after \\(T = " + WIKit.tex(limit, 1) + "\\) steps";
   }
   plan.length = Math.min(plan.length, steps.length);
   buildTree();
@@ -1010,7 +1154,7 @@ function summarize() {
     const o = last.final === "halt" ? outputOf(last.cfg) : null;
     const known = last.final !== "timeout";
     summary = { outs: o && o.ok ? [o.y] : [], time: o && o.ok ? String(last.t) : known ? "0" : "?", space: (known ? "" : "≥ ") + sp,
-                partial: !known, note: !known ? "not halted within T: M(x) and time are not determined by this run" : "" };
+                partial: !known, note: !known ? "not halted within \\(T\\): M(x) and time are not determined by this run" : "" };
     return;
   }
   const all = treeRawNodes(treeRaw.root);
@@ -1025,7 +1169,7 @@ function summarize() {
     const anc = nd.loopOf, stack = [anc];
     while (stack.length) { const x = stack.pop(); if ((x.status === "acc" || x.status === "rej") && x.out.ok) { inf = true; break; } x.children.forEach(ch => stack.push(ch)); }
   });
-  summary = { outs: [...outs], time: inf ? "∞" : (cut ? "≥ " : "") + tmax, space: (cut ? "≥ " : "") + sp, partial: cut,
+  summary = { outs: [...outs], time: inf ? "\\(\\infty\\)" : (cut ? "≥ " : "") + tmax, space: (cut ? "≥ " : "") + sp, partial: cut,
               note: inf ? "a cycle can be repeated arbitrarily often before halting: halting computations of every length" : cut ? "tree cut off: values are lower bounds" : "" };
 }
 
@@ -1173,7 +1317,7 @@ function drawTape() {
            '<rect class="headbox' + kind + '" x="-26" y="-22" width="52" height="30" rx="4"/>' +
            '<text class="headlab" x="0" y="-7">' + stSvg(c.state) + "</text>" +
            (fork ? '<text class="forkmark" x="38" y="-7">⑂ ' + st.options + "</text>" : "") + "</g>");
-  svg.innerHTML = out.join("");
+  WIKit.html(svg, out.join(""));
 }
 
 /* ---------- configuration string, rule, counters ------------------------- */
@@ -1182,18 +1326,14 @@ function renderCfg() {
   const st = steps[cur] || {}, c = st.cfg;
   const a = alphaOf(c), b = betaOf(c);
   const bHtml = b.length ? '<span class="hd">' + esc(showSym(b[0])) + "</span>" + esc([...b.slice(1)].map(showSym).join("")) : "";
-  el("cfgBox").innerHTML = '<span class="lab">C<sub>' + st.t + "</sub> =</span>" +
-    '<span class="al">' + (a.length ? esc([...a].map(showSym).join("")) : "") + "</span>" +
-    '<span class="st">' + stHtml(c.state) + "</span>" +
-    '<span class="be">' + bHtml + "</span>" +
-    (a.length ? "" : '<span class="lab" style="margin-left:10px">(α = ε)</span>');
+  WIKit.html(el("cfgBox"), "<span class=\"lab\">\\(C_{" + WIKit.tex(st.t, 1) + "} =\\)</span><span class=\"al\">" + ((a.length ? esc([...a].map(showSym).join("")) : "")) + "</span><span class=\"st\">" + stHtml(c.state) + "</span><span class=\"be\">" + bHtml + "</span>" + ((a.length ? "" : "<span class=\"lab\" style=\"margin-left:10px\">\\((\\alpha= \\varepsilon)\\)</span>")));
   const rb = el("ruleBox");
   const show = x => esc([...x].map(showSym).join(""));
   const rawStr = r => { let a = "", b = ""; for (let p = r.lo; p < r.head; p++) a += symAt(r, p); for (let p = r.head; p <= r.hi; p++) b += symAt(r, p);
                         return show(a) + " " + stHtml(r.state) + " " + show(b); };
   if (st.fired === null || st.fired === undefined) {
-    rb.innerHTML = '<span class="lab" style="font-family:var(--wi-font-body);color:var(--wi-ink-faint)">' +
-      (st.t === 0 ? "The first step follows from δ(" + stHtml(c.state) + ", " + showSym(symAt(c, c.head)) + ")." : "") + "</span>";
+    WIKit.html(rb, '<span class="lab" style="font-family:var(--wi-font-body);color:var(--wi-ink-faint)">' +
+      (st.t === 0 ? "The first step follows from \\(\\delta\\)(" + stHtml(c.state) + ", " + (showSym(symAt(c, c.head))) + ")." : "") + "</span>");
   } else {
     const tr = M.delta[st.fired], prev = steps[cur - 1].cfg;
     const pa = alphaOf(prev), pb = betaOf(prev);
@@ -1203,19 +1343,11 @@ function renderCfg() {
     let rhs = "<code>" + rawStr(st.raw) + "</code>";
     if (st.stripped) rhs += ' = <code>' + show(a) + " " + stHtml(c.state) + " " + show(b) + '</code> <span class="lab">(shortest)</span>';
     const caseName = { N: "case (N)", R: "case (R)", L: "case (L)", R1: "(R), n = 1: pad □", L0: "(L), m = 0: pad □" }[st.rule];
-    rb.innerHTML = '<span class="case">' + caseName + "</span> δ(" + stHtml(tr.q) + ", " + showSym(tr.read) + ") " + (M.det ? "=" : "∋") +
-      " (" + stHtml(tr.to) + ", " + showSym(tr.write) + ", " + tr.dir + "),&nbsp; m = " + st.m + ", n = " + st.n + ":&nbsp; " + lhs + " ⊢ " + rhs;
+    WIKit.html(rb, "<span class=\"case\">" + caseName + "</span> \\(\\delta\\)(" + stHtml(tr.q) + ", " + showSym(tr.read) + ") " + ((M.det ? "=" : "∋")) + " (" + stHtml(tr.to) + ", " + showSym(tr.write) + ", " + tr.dir + "),&nbsp; \\(m = " + WIKit.tex(st.m, 1) + ", n = " + WIKit.tex(st.n, 1) + "\\):&nbsp; " + lhs + " ⊢ " + rhs);
   }
   const S = summary;
-  el("cntBox").innerHTML = "<span>this computation: <b>t = " + st.t + "</b></span>" +
-    "<span>|αβ| = <b>" + spaceOf(c) + "</b></span>" +
-    "<span>max |αβ| so far = <b>" + st.maxSpace + "</b></span>" +
-    '<span style="flex-basis:100%;height:0"></span>' +
-    "<span>" + (M.det ? "" : "all computations: ") + "<i>M</i>(<i>x</i>) = <b>" + (S.partial && !S.outs.length ? "?" : "{" + [...S.outs].sort().map(y => [...y].map(showSym).join("")).join(", ") + "}" + (S.partial ? " ∪ …" : "")) + "</b></span>" +
-    "<span>time<sub>M</sub>(<i>x</i>) = <b>" + S.time + "</b></span>" +
-    "<span>space<sub>M</sub>(<i>x</i>) = <b>" + S.space + "</b></span>" +
-    (S.note ? '<span class="lab" style="font-size:.78rem">(' + S.note + ")</span>" : "");
-  el("tapeMeta").textContent = "|x| = " + word.length + " · |Σ| = " + M.sigma.length + " · |Γ| = " + M.gamma.length + " · |Q| = " + M.states.length;
+  WIKit.html(el("cntBox"), "<span>this computation: <b>\\(t = " + WIKit.tex(st.t, 1) + "\\)</b></span><span>\\(|\\alpha\\beta| =\\) <b>" + spaceOf(c) + "</b></span><span>\\(\\max|\\alpha\\beta|\\) so far = <b>" + st.maxSpace + "</b></span><span style=\"flex-basis:100%;height:0\"></span><span>" + ((M.det ? "" : "all computations: ")) + "\\(M(x) =\\) <b>" + ((S.partial && !S.outs.length ? "?" : "{" + [...S.outs].sort().map(y => [...y].map(showSym).join("")).join(", ") + "}" + (S.partial ? " ∪ …" : ""))) + "</b></span><span>\\(\\mathrm{time}_{M}(x) =\\) <b>" + S.time + "</b></span><span>\\(\\mathrm{space}_{M}(x) =\\) <b>" + S.space + "</b></span>" + ((S.note ? '<span class="lab" style="font-size:.78rem">(' + S.note + ")</span>" : "")));
+  WIKit.html(el("tapeMeta"), "\\(|x| = " + WIKit.tex(word.length, 1) + "\\) · \\(|\\sum| = " + WIKit.tex(M.sigma.length, 1) + "\\) · \\(|\\Gamma| = " + WIKit.tex(M.gamma.length, 1) + "\\) · \\(|Q| = " + WIKit.tex(M.states.length, 1) + "\\)");
 }
 
 /* ---------- tableau ------------------------------------------------------- */
@@ -1224,7 +1356,7 @@ function renderTableau() {
   el("tabBox").style.display = showTab ? "" : "none";
   if (!showTab) return;
   const lo = tapeLo + 1, hi = tapeHi - 1;
-  const rows = ['<table class="tableau"><thead><tr><th class="t">t</th>'];
+  const rows = ["<table class=\"tableau\"><thead><tr><th class=\"t\">\\(t\\)</th>"];
   for (let p = lo; p <= hi; p++) rows.push("<th>" + p + "</th>");
   rows.push("<th></th></tr></thead><tbody>");
   steps.forEach((s, k) => {
@@ -1239,7 +1371,7 @@ function renderTableau() {
     rows.push("<th></th></tr>");
   });
   rows.push("</tbody></table>");
-  el("tabWrap").innerHTML = rows.join("");
+  WIKit.html(el("tabWrap"), rows.join(""));
   el("tabMeta").textContent = steps.length + " rows × " + (hi - lo + 1) + " cells";
   const now = el("tabWrap").querySelector("tr.now");
   if (now && now.scrollIntoView) now.scrollIntoView({ block: "nearest" });
@@ -1282,7 +1414,7 @@ function drawTree() {
              '<circle class="thit" data-n="' + nd.id + '" cx="' + X(nd) + '" cy="' + Y(nd) + '" r="' + (TR + 4) + '"/></g>');
     out.push('<text class="tdepth" x="' + (TXPAD - 24) + '" y="' + Y(nd) + '">' + (nd.x === Math.min(...tree.flat.filter(z => z.row === nd.row).map(z => z.x)) ? "t=" + r.depth : "") + "</text>");
   });
-  svg.innerHTML = out.join("");
+  WIKit.html(svg, out.join(""));
   const acc = tree.flat.filter(n => n.ref.status === "acc").length, dead = tree.flat.filter(n => n.ref.status === "dead").length,
         rej = tree.flat.filter(n => n.ref.status === "rej").length, cut = tree.flat.filter(n => n.ref.status === "cut").length, loops = tree.flat.filter(n => n.ref.status === "loop").length;
   el("treeMeta").textContent = tree.count + " configurations · " + acc + " accepting, " + rej + " other halting, " + dead + " dead ends" + (loops ? ", " + loops + " cycles" : "") + (cut ? ", " + cut + " cut off" : "");
@@ -1300,7 +1432,7 @@ function renderCert() {
     chips.push('<span class="c' + (k > cur ? " fut" : "") + (k === cur ? " now" : "") + '" data-k="' + k + '" title="step ' + s.t + ': option ' + (s.choice + 1) + " of " + s.nopts + '">' +
                (s.choice + 1) + "</span>");
   });
-  el("certList").innerHTML = chips.length ? '<div class="cert">' + chips.join("") + "</div>" : '<span class="empty">This computation makes no choices.</span>';
+  WIKit.html(el("certList"), chips.length ? '<div class="cert">' + chips.join("") + "</div>" : '<span class="empty">This computation makes no choices.</span>');
   const last = steps[steps.length - 1];
   el("certMeta").textContent = chips.length + " choice" + (chips.length === 1 ? "" : "s") + (last.final === "halt" ? (outputOf(last.cfg).accept ? " · accepting" : " · not accepting") : "");
 }
@@ -1322,25 +1454,25 @@ function renderDelta() {
               "</td><td>" + t.dir + '</td><td class="st">' + stHtml(t.to) + "</td></tr>");
   });
   rows.push('<tr class="halt">' + (M.det ? "" : "<td></td>") + '<td class="st">' + stHtml(M.halt) + '</td><td>—</td><td colspan="4">— terminate the computation —</td></tr></tbody></table>');
-  el("deltaBox").innerHTML = rows.join("");
+  WIKit.html(el("deltaBox"), rows.join(""));
   el("deltaMeta").textContent = M.delta.length + " transitions · " + (M.det ? "deterministic" : "nondeterministic");
-  el("deltaNote").innerHTML = M.det
+  WIKit.html(el("deltaNote"), M.det
     ? "Highlighted: the transition applied in this step; lightly: the one that applies next."
-    : "Highlighted: the transition applied in this step; lightly: the transitions applicable now — <b>click one</b> to take it in the next step.";
+    : "Highlighted: the transition applied in this step; lightly: the transitions applicable now — <b>click one</b> to take it in the next step.");
 }
 
 /* ---------- transport / render pass ------------------------------------- */
 
 function renderPhases() {
   const bar = el("phaseBar");
-  bar.innerHTML = "";
+  WIKit.html(bar, "");
   phases.forEach(p => {
     const span = p.to - p.from + 1;
     const pct = cur > p.to ? 100 : cur < p.from ? 0 : ((cur - p.from + 1) / span) * 100;
     const b = document.createElement("button");
     b.className = "phasebtn" + (cur >= p.from && cur <= p.to ? " on" : (cur > p.to ? " past" : ""));
     b.style.flexGrow = String(Math.max(1, span));
-    b.innerHTML = '<span class="fill' + (pct === 0 ? " empty" : "") + '" style="width:' + pct.toFixed(2) + '%"></span><span class="lab">' + esc(p.name) + "</span>";
+    WIKit.html(b, '<span class="fill' + (pct === 0 ? " empty" : "") + '" style="width:' + pct.toFixed(2) + '%"></span><span class="lab">' + esc(p.name) + "</span>");
     b.title = p.name + " — steps " + (p.from + 1) + "–" + (p.to + 1);
     b.addEventListener("click", () => { stopPlay(); cur = p.from; render(); });
     bar.appendChild(b);
@@ -1353,11 +1485,9 @@ function renderFork() {
   if (M.det || st.final || opts.length < 2) { box.style.display = "none"; return; }
   const next = steps[cur + 1] ? steps[cur + 1].fired : opts[Math.min(plan[st.t] || 0, opts.length - 1)];
   box.style.display = "";
-  box.innerHTML = '<span class="fw-h">⑂ Branching point</span> δ(' + stHtml(st.cfg.state) + ", " + showSym(symAt(st.cfg, st.cfg.head)) + ") has <b>" + opts.length +
-    "</b> possible continuations — the computation splits here. Next step takes:" +
-    '<span class="fw-opts">' + opts.map((k, i) => { const t = M.delta[k];
+  WIKit.html(box, "<span class=\"fw-h\">⑂ Branching point</span> \\(\\delta\\)(" + stHtml(st.cfg.state) + ", " + (showSym(symAt(st.cfg, st.cfg.head))) + ") has <b>" + opts.length + "</b> possible continuations — the computation splits here. Next step takes:<span class=\"fw-opts\">" + (opts.map((k, i) => { const t = M.delta[k];
       return '<button class="fw-opt' + (k === next ? " on" : "") + '" data-k="' + k + '" title="take this transition">' + (i + 1) + ": (" + stHtml(t.to) + ", " +
-             esc(showSym(t.write)) + ", " + t.dir + ")</button>"; }).join("") + "</span>";
+             esc(showSym(t.write)) + ", " + t.dir + ")</button>"; }).join("")) + "</span>");
 }
 
 function render() {
@@ -1366,7 +1496,7 @@ function render() {
   compressTree();
   drawTape(); renderCfg(); renderTableau(); drawTree(); renderCert(); renderPhases();
   if (window.innerWidth > 760) renderDelta();
-  el("statusBox").innerHTML = (st.txt || "") + (st.ans ? '<b class="ans">' + st.ans + "</b>" : "");
+  WIKit.html(el("statusBox"), (st.txt || "") + (st.ans ? '<b class="ans">' + st.ans + "</b>" : ""));
   el("phaseName").textContent = phases[st.ph] ? phases[st.ph].name : "";
   el("scrubber").max = String(Math.max(0, steps.length - 1));
   el("scrubber").value = String(cur);
@@ -1375,8 +1505,8 @@ function render() {
   el("stepBtn").disabled = cur >= steps.length - 1;
   el("ntmCtl").style.display = M.det ? "none" : "";
   const nch = steps.filter(s => s.choice !== null && s.choice !== undefined).length;
-  el("modeNote").innerHTML = "<b>" + esc(M.name || "machine") + "</b> on <code>" + esc(word || "ε") + "</code> — " +
-    (M.det ? "deterministic: exactly one computation." : "nondeterministic: this computation makes " + nch + " choice" + (nch === 1 ? "" : "s") + ".");
+  WIKit.html(el("modeNote"), "<b>" + esc(M.name || "machine") + "</b> on <code>" + esc(word || "ε") + "</code> — " +
+    (M.det ? "deterministic: exactly one computation." : "nondeterministic: this computation makes " + nch + " choice" + (nch === 1 ? "" : "s") + "."));
 }
 
 const PLAY = "\u25B6\uFE0E", PAUSE = "\u23F8\uFE0E";
@@ -1399,14 +1529,14 @@ function moveTip(ev) {
   const y = Math.min(ev.clientY + 16, window.innerHeight - t.offsetHeight - 10);
   t.style.left = x + "px"; t.style.top = y + "px";
 }
-function showTip(html, ev) { const t = el("tooltip"); t.innerHTML = html; t.style.display = "block"; moveTip(ev); }
+function showTip(html, ev) { const t = el("tooltip"); WIKit.html(t, html); t.style.display = "block"; moveTip(ev); }
 function hideTip() { el("tooltip").style.display = "none"; }
 
 function tipCell(pos) {
   const c = steps[cur].cfg, sym = symAt(c, pos);
   const inside = pos >= c.lo && pos <= c.hi;
-  let h = '<span class="tt-h">cell ' + pos + "</span><br>" + (inside ? "symbol <code>" + esc(showSym(sym)) + "</code>" : "blank — outside the shortest representative αβ");
-  if (inside) h += "<br>" + (pos < c.head ? "in α" : pos === c.head ? "under the head — first symbol of β" : "in β");
+  let h = '<span class="tt-h">cell ' + pos + "</span><br>" + (inside ? "symbol <code>" + esc(showSym(sym)) + "</code>" : "blank — outside the shortest representative \\(\\alpha\\beta\\)");
+  if (inside) h += "<br>" + (pos < c.head ? "in \\(\\alpha\\)" : pos === c.head ? "under the head — first symbol of \\(\\beta\\)" : "in \\(\\beta\\)");
   /* history of this cell: when was it written? */
   let writes = 0; for (let k = 1; k <= cur; k++) if (steps[k].wrote && steps[k].prevHead === pos) writes++;
   h += "<br><span class='tt-s'>rewritten " + writes + " time" + (writes === 1 ? "" : "s") + " so far</span>";
@@ -1415,10 +1545,10 @@ function tipCell(pos) {
 function tipNode(nd) {
   const r = nd.ref, c = r.cfg;
   const show = s => esc([...s].map(showSym).join(""));
-  let h = '<span class="tt-h">t = ' + r.depth + "</span><br><code>" + show(alphaOf(c)) + " " + stHtml(c.state) + " " + show(betaOf(c)) + "</code><br>";
-  h += r.status === "acc" ? "halts with y = 1 — accepting" : r.status === "rej" ? (r.out.ok ? "halts with y = " + yHtml(r.out.y) : "halts with α ≠ ε: not of the form q_halt y, no output") :
-       r.status === "loop" ? "repeats the configuration at t = " + r.loopOf.depth + ": a cycle" :
-       r.status === "dead" ? "dead end: δ = ∅" : r.status === "cut" ? "cut off by the limit" : "";
+  let h = "<span class=\"tt-h\">\\(t = " + WIKit.tex(r.depth, 1) + "\\)</span><br><code>" + (show(alphaOf(c))) + " " + stHtml(c.state) + " " + (show(betaOf(c))) + "</code><br>";
+  h += r.status === "acc" ? "halts with \\(y = 1\\) — accepting" : r.status === "rej" ? (r.out.ok ? "halts with \\(y =\\) " + yHtml(r.out.y) : "halts with \\(\\alpha\\ne\\varepsilon\\): not of the form \\(q_{\\mathrm{halt}} y\\), no output") :
+       r.status === "loop" ? "repeats the configuration at \\(t = " + WIKit.tex(r.loopOf.depth, 1) + "\\): a cycle" :
+       r.status === "dead" ? "dead end: \\(\\delta= \\emptyset\\)" : r.status === "cut" ? "cut off by the limit" : "";
   if (nd.skipped) h += "<br><span class='tt-s'>" + nd.skipped + " deterministic step" + (nd.skipped === 1 ? "" : "s") + " before this node</span>";
   h += "<br><span class='tt-s'>click: follow this branch</span>";
   return h;
@@ -1447,7 +1577,7 @@ function chooseTransition(k) {
 /* ---------- input --------------------------------------------------------- */
 
 function fillPresets() {
-  const s = el("presetSel"); s.innerHTML = "";
+  const s = el("presetSel"); WIKit.html(s, "");
   const groups = {};
   Object.keys(PRESETS).forEach(k => {
     const g = PRESETS[k].group || "Examples";
@@ -1473,7 +1603,7 @@ function loadMachine(text, fromPreset) {
 }
 function setWord(w) {
   const bad = [...w].filter(ch => !M.sigma.includes(ch));
-  if (bad.length) { el("parseErr").textContent = "Input symbols must be from Σ = {" + M.sigma.join(", ") + "}; found " + bad.join(", ") + "."; return; }
+  if (bad.length) { WIKit.html(el("parseErr"), "Input symbols must be from \\(\\Sigma=\\) {" + WIKit.esc(M.sigma.join(", ")) + "}; found " + WIKit.esc(bad.join(", ")) + "."); return; }
   el("parseErr").textContent = "";
   word = w; plan = []; build(); cur = 0; el("inWord").value = word; render();
 }
@@ -1493,7 +1623,7 @@ function init() {
   el("loadBtn").addEventListener("click", () => loadMachine(el("inputText").value, false));
   el("findBtn").addEventListener("click", () => {
     const p = findAccepting();
-    if (!p) { el("modeNote").innerHTML += ' <span class="bad">No accepting computation within the time limit — x ∉ L(M) (as far as the search reached).</span>'; return; }
+    if (!p) { WIKit.html(el("modeNote"), el("modeNote").innerHTML + (' <span class="bad">No accepting computation within the time limit — x ∉ L(M) (as far as the search reached).</span>')); return; }
     plan = p; build(); cur = 0; render();
   });
   el("firstBtn").addEventListener("click", () => { plan = []; build(); cur = 0; render(); });
@@ -1549,6 +1679,49 @@ function init() {
 }
 
 document.addEventListener("DOMContentLoaded", init);
+</script>
+
+<!-- animation kit, settings of this page (_tools/README-animation-kit.md) -->
+<script>
+window.WI_KIT_CONFIG = {
+  "bar": {"scrub": "#scrubber", "bar": "#phaseBar", "count": "#stepNo"},
+  "split": {"v": [{"box": ".stage", "minWidth": 1083}]},
+  "url": {
+    "fields": [
+      {"k": "m", "sel": "#presetSel"},
+      {"k": "word", "sel": "#inWord"},
+      {"k": "capIn", "sel": "#capIn"},
+      {"k": "tab", "sel": "#tabChk"}
+    ]
+  },
+  "steady": {"prerun": true}
+};
+</script>
+
+
+</main>
+</div>
+<script>
+/* the frame: shadow tree where the browser did not build it; the site's mobile menu; the way back */
+(function () {
+  var h = document.getElementById('wi-frame'), t = h && h.querySelector('template[shadowrootmode]');
+  if (t && !h.shadowRoot) { try { h.attachShadow({ mode: 'open' }).appendChild(t.content); t.remove(); } catch (e) {} }
+  var r = h && h.shadowRoot, btn = r && r.getElementById('menu-toggle');
+  if (btn) {
+    var nav = btn.parentNode, setOpen = function (open) { nav.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+    btn.addEventListener('click', function (e) { e.stopPropagation(); setOpen(!nav.classList.contains('is-open')); });
+    document.addEventListener('click', function () { if (nav.classList.contains('is-open')) setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+  }
+  /* several units use this page: show the one the visitor came from */
+  var us = document.querySelectorAll('.wi-way-unit'), from = '';
+  try { from = new URL(document.referrer).pathname.replace(/(index)?(\.html)?$/, ''); } catch (e) {}
+  if (us.length > 1) {
+    var hit = null; us.forEach(function (a) { if (from && a.getAttribute('data-unit').replace(/(\.html)?$/, '') === from) hit = a; });
+    us.forEach(function (a) { if (hit ? a !== hit : true) a.classList.add('wi-way-more'); });
+    if (!hit) document.querySelector('.wi-way').classList.add('wi-way-list');
+  }
+})();
 </script>
 </body>
 </html>

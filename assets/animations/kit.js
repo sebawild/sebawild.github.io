@@ -765,14 +765,16 @@
 
   /* ── size: the page's own zoom, remembered per page ────────────────────
      Only for pages inside the shared layout (main.wi-anim). In the presentation view the page is scaled so
-     that it fills the window (CFG.fit: the window width in px at which the page is shown at 100 %, default
+     that it fills the window (fit, in the settings or the front matter: the window width in px at which the page is shown at 100 %, default
      1300; false: no scaling); A− / A+ change the size, in the normal view (buttons with data-wik-size in the
      frame) and on the remote. The two views remember their size separately, per page, on this device. */
   var STAGE = $('main.wi-anim'), FRAME = $('#wi-frame'), SIZES = [0.7, 0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6, 1.8, 2, 2.25, 2.5, 3];
   function sizeKey(p) { return 'wik.size.' + (p ? 'p' : 'n') + ':' + W.location.pathname; }
   function sizeStored(p) { try { var v = parseFloat(W.localStorage.getItem(sizeKey(p))); return isFinite(v) && v >= 0.5 && v <= 4 ? v : null; } catch (e) { return null; } }
   function sizeFit() {
-    var w = CFG.fit === false ? 0 : (+CFG.fit || 1300);
+    /* the settings first, else the front matter (data-wi-fit, which the early size code above reads too) */
+    var a = D.documentElement.getAttribute('data-wi-fit'), f = CFG.fit !== undefined ? CFG.fit : a;
+    var w = f === false || f === 'false' ? 0 : (+f || 1300);
     return w ? clamp(Math.floor(screenWidth(D.documentElement.clientWidth) / w * 20) / 20, 1, 2.5) : 1;
   }
   function sizeFor(p) { var v = sizeStored(p); return v != null ? v : (p ? sizeFit() : 1); }

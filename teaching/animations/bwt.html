@@ -105,6 +105,12 @@
   /* --- stage: picture | splitter | explanation and code --- */
   .stage { display:grid; grid-template-columns:minmax(0, var(--lf, 60fr)) 18px minmax(300px, var(--rf, 40fr)); gap:0; align-items:start; }
   @media (max-width:980px) { .stage { grid-template-columns:1fr; gap:16px; } .stage > .splitter { display:none !important; } }
+  /* a horizontal bar under a drawing: drag it to change the drawing's height */
+  .hsplit { height:14px; margin:2px 0 -4px; cursor:row-resize; touch-action:none; display:flex; align-items:center; }
+  .hsplit::before { content:""; height:4px; flex:1; margin:0 34%; border-radius:2px; background:var(--wi-border-soft); transition:background .15s; }
+  .hsplit:hover::before, .hsplit.drag::before, .hsplit:focus-visible::before { background:var(--wi-accent-soft); }
+  .hsplit:focus-visible { outline:none; }
+  body.present .hsplit { display:none; }
   .splitter { align-self:stretch; min-height:200px; cursor:col-resize; touch-action:none; display:flex; justify-content:center; }
   .splitter::before { content:""; width:4px; margin:30px 0; border-radius:2px; background:var(--wi-border-soft); transition:background .15s; }
   .splitter:hover::before, .splitter.drag::before, .splitter:focus-visible::before { background:var(--wi-accent-soft); }
@@ -450,6 +456,8 @@
         <span class="seg"><button id="lnkAround" onclick="setWhyRouting('around')">around the matrix</button><button id="lnkAlong" onclick="setWhyRouting('along')">along the row</button></span>
       </div>
       <div class="svg-wrap" id="mainWrap"><svg id="mainSvg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      <div class="hsplit" id="mainSplit" role="separator" aria-orientation="horizontal" tabindex="0"
+           title="Drag to change the height of the drawing; it is scaled to fit (double-click: back to the default)"></div>
     </div>
     <div class="duo" id="sideDuo">
       <div class="sim-box">
@@ -494,6 +502,8 @@
           <span class="stepno" id="midWLab" style="min-width:4ch"></span></span>
       </div>
       <div class="svg-wrap" id="compWrap" style="max-height:calc(66 * var(--wi-vh, 1vh))"><svg id="compSvg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      <div class="hsplit" id="compSplit" role="separator" aria-orientation="horizontal" tabindex="0"
+           title="Drag to change the height of the drawing; it is scaled to fit (double-click: back to the default)"></div>
     </div>
   </div>
   <div class="splitter" id="splitterComp" role="separator" aria-orientation="vertical" tabindex="0"></div>
@@ -1126,9 +1136,13 @@ let hoverChar=null;      // "why" view: the character being pointed at
 let pinChar=null;        // "why" view: the character fixed by a click
 let hoverRun=-1;         // "why it compresses": the run being pointed at
 
+/* a height set with the bar under a drawing (by the id of its box); the drawing is then scaled to fit it */
+const wrapH={};
 function sizeSvg(svg,W,H,maxS,shrink){
   const wrap=svg.parentElement, avail=(wrap&&wrap.clientWidth)||0;
   let s=avail>0 ? Math.min(maxS||1.35, Math.max(shrink?0.4:1, (avail-2)/W)) : 1;
+  const hSet=wrap&&wrapH[wrap.id];
+  if(hSet&&avail>0) s=Math.max(0.4, Math.min(3, (avail-2)/W, (hSet-2)/H));
   svg.style.width=(W*s)+'px'; svg.style.height=(H*s)+'px';
 }
 function visibleCols(n){
@@ -1650,7 +1664,7 @@ function renderWhy(){
   document.getElementById('bView').textContent=dstr(M.B);
   document.getElementById('sMeta').textContent=S.length+' characters';
   document.getElementById('bMeta').textContent=M.B.length+' characters';
-  WIKit.html(document.getElementById('mainTitle'), "F and B, with the occurrence \\(\\operatorname{rank} \\langle i\\rangle\\) of each character");
+  WIKit.html(document.getElementById('mainTitle'), "F and B, with the occurrence rank \\(\\langle i\\rangle\\) of each character");
   let note='<span class="note">Each thin line joins the i-th <code>c</code> in F to the i-th <code>c</code> in B. '+
            'Following those links from the row that ends in <code>$</code> spells out S.</span>';
   if(pick!==null){
@@ -1918,6 +1932,13 @@ const relayout=()=>{ if(model){ render(false); if(steps.length&&(mode==='fwd'||m
 WI.vsplit(document.getElementById('splitter'), document.getElementById('stageSteps'), {def:0.6, min:0.3, max:0.8, onChange:relayout});
 WI.vsplit(document.getElementById('splitterComp'), document.getElementById('stageComp'), {def:0.62, min:0.3, max:0.8, onChange:relayout});
 WI.vsplit(document.getElementById('duoSplit'), document.getElementById('sideDuo'), {vars:['--df','--ef'], def:0.55, min:0.25, max:0.8, onChange:relayout});
+['main','comp'].forEach(k=>{
+  const wrap=document.getElementById(k+'Wrap');
+  WI.hsplit(document.getElementById(k+'Split'), wrap, {min:140, onChange:h=>{
+    wrapH[wrap.id]=h; wrap.style.height = h===null ? '' : h.toFixed(0)+'px'; wrap.style.maxHeight = h===null ? '' : 'none';
+    relayout();
+  }});
+});
 WI.present({onChange:relayout});
 document.getElementById('mainInput').addEventListener('keydown',e=>{ if(e.key==='Enter') loadFromInput(); });
 let rzT=null;

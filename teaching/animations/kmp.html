@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en" data-wi-frame="site">
+<!DOCTYPE html><html lang="en" data-wi-frame="site" data-wi-fit="1500">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -98,7 +98,7 @@
   .phasebtn.past .fill { border-right-color:transparent; }
 
   /* --- stage: picture | splitter | explanation and code --- */
-  .stage { display:grid; grid-template-columns:minmax(0, var(--lf, 60fr)) 18px minmax(300px, var(--rf, 40fr)); gap:0; align-items:start; }
+  .stage { display:grid; grid-template-columns:minmax(0, var(--lf, 70fr)) 18px minmax(300px, var(--rf, 30fr)); gap:0; align-items:start; }
   @media (max-width:980px) { .stage { grid-template-columns:1fr; gap:16px; } .splitter { display:none !important; } }
   .splitter { align-self:stretch; min-height:200px; cursor:col-resize; touch-action:none; display:flex; justify-content:center; }
   .splitter::before { content:""; width:4px; margin:30px 0; border-radius:2px; background:var(--wi-border-soft); transition:background .15s; }
@@ -124,7 +124,22 @@
   .chip.hot b { color:var(--wi-accent); }
 
   /* the picture of the current step */
-  #view { overflow-x:auto; overflow-y:hidden; padding-bottom:4px; }
+  #mapView { overflow-x:auto; overflow-y:hidden; padding-bottom:4px; }
+  /* the automaton: its own panel, scaled to the panel's width (fit) or by − / + */
+  #autoView { overflow-x:auto; overflow-y:hidden; padding-bottom:2px; }
+  #autoView svg.aut { display:block; margin:0 auto; }
+  .aut-note { text-transform:none; letter-spacing:.02em; font-family:var(--wi-font-body); font-size:1.15em; color:var(--wi-ink-soft); margin-left:6px; }
+  .zoomctl { display:flex; align-items:center; gap:6px; flex:none; text-transform:none; letter-spacing:.02em; font-family:var(--wi-font-body);
+             font-size:1.15em; color:var(--wi-ink-soft); }
+  .zoomctl label { display:flex; align-items:center; gap:4px; cursor:pointer; }
+  .zoomctl button { padding:0 8px; min-width:26px; line-height:1.45; font-size:1em; }
+  #autPct { display:inline-block; min-width:3.3em; text-align:center; font-family:var(--wi-font-mono); font-size:.92em; }
+  /* below the automaton: the mapping | what happens, cost (separator from the kit, from 1500 px); narrower: stacked, what happens first */
+  .row2 { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; align-items:start; min-width:0; }
+  .info { display:flex; flex-direction:column; gap:14px; min-width:0; }
+  @media (max-width:1499px) { .row2 > .info { order:-1; } }
+  /* the code is alone in its column: it may take the height of the window */
+  .col-side .codescroll { max-height:calc(calc(100 * var(--wi-vh, 1vh)) - 110px); }
   .block { margin-bottom:18px; }
   .block:last-child { margin-bottom:0; }
   /* no text-transform here: several headings contain formulas (γ(j) = m − max{…}) whose case matters */
@@ -464,21 +479,32 @@
 
 <div class="stage" id="stageBox">
   <div class="col-main">
-    <div class="sim-box">
-      <div id="view"></div>
+    <div class="sim-box aut-box" data-wik-panel="automaton">
+      <div class="sim-title"><span>Failure-link automaton <span class="aut-note" id="autNote"></span></span>
+        <span class="zoomctl"><label title="Scale the automaton to the width of the panel"><input type="checkbox" id="autFit" checked> fit</label>
+          <button type="button" id="autOut" title="Smaller" aria-label="Smaller">&minus;</button><span id="autPct">100%</span><button type="button" id="autIn" title="Larger" aria-label="Larger">+</button></span></div>
+      <div id="autoView" class="kview"></div>
+    </div>
+    <div class="row2">
+      <div class="sim-box map-box" data-wik-panel="mapping">
+        <div class="sim-title"><span id="mapTitle">Pattern and failure links</span></div>
+        <div id="mapView" class="kview"></div>
+      </div>
+      <div class="info">
+        <div class="sim-box">
+          <div class="sim-title"><span>What happens</span><span class="rhs" id="phaseName"></span></div>
+          <div class="status" id="log"></div>
+        </div>
+        <div class="sim-box hide-p">
+          <div class="sim-title"><span>Cost</span></div>
+          <div class="cost" id="cost"></div>
+        </div>
+      </div>
     </div>
   </div>
   <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" tabindex="0"
-       title="Drag to share the width between the picture and the code (double-click: back to the default)"></div>
+       title="Drag to share the width between the pictures and the code (double-click: back to the default)"></div>
   <div class="col-side">
-    <div class="sim-box">
-      <div class="sim-title"><span>What happens</span><span class="rhs" id="phaseName"></span></div>
-      <div class="status" id="log"></div>
-    </div>
-    <div class="sim-box hide-p">
-      <div class="sim-title"><span>Cost</span></div>
-      <div class="cost" id="cost"></div>
-    </div>
     <div class="codebox">
       <div class="sim-title"><span>Pseudocode</span><span class="rhs">the line being executed is highlighted</span></div>
       <div class="codescroll" id="code-container"></div>
@@ -544,7 +570,7 @@ remembered in this browser for all these pages. Hovering a cell of the table hig
    A page calls App.init({ pseudo, compute, render, fields, lines, phase }):
      pseudo   the code sections shown in the code panel
      compute  () → array of steps; a step is { desc, code:{sec,lines}, cost:[…], … }
-     render   (step) → draws the step into #view
+     render   (step) → draws the step into #autoView (the automaton) and #mapView (the rest)
      fields   ids of the inputs that define an example (and go into the link)
      lines    the fields given as plain lines in "Input as text" (in order)
      phase    (step) → null or { key, names:[long, …, short], title }: consecutive
@@ -634,12 +660,12 @@ function applyFixW(){
   $$('[data-fixw]').forEach(e => { const r = FIXW[e.dataset.fixw]; if (r) { e.style.minWidth = r[0] + 'px'; e.style.minHeight = r[1] + 'px'; } });
 }
 function stabiliseHeights(){
-  const boxes = [$('#log'), $('#cost'), $('#view')];
+  const boxes = [$('#log'), $('#cost'), $('#autoView'), $('#mapView')];
   boxes.forEach(b => { b.style.minHeight = ''; });
-  const [log, cost, view] = boxes;
+  const [log, cost] = boxes;
   const N = STEPS.length, stride = Math.max(1, Math.ceil(N / 400));
   FIXW = {};
-  const mx = [0, 0, 0];
+  const mx = boxes.map(() => 0);
   const measure = s => {
     log.innerHTML = s.desc || ''; renderCost(s.cost);
     try { PAGE.render(s); } catch (e) { /* ignore while measuring */ }
@@ -660,7 +686,7 @@ function show(){
   ANIMATE = IDX === SHOWN + 1; SHOWN = IDX;
   $('#log').innerHTML = s.desc || '';
   renderCost(s.cost);
-  try { PAGE.render(s); } catch (e) { $('#view').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; }
+  try { PAGE.render(s); } catch (e) { $('#mapView').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; }
   applyFixW();
   highlightCode(s.code);
   const N = STEPS.length;
@@ -807,7 +833,7 @@ function stopPlay(){
 function togglePlay(){ if (playTimer) stopPlay(); else { if (IDX >= STEPS.length - 1) App.goto(0); startPlay(); } }
 
 /* ── splitter between the picture and the side column ─────────────── */
-const SPLIT = { f: 0.6, def: 0.6 };
+const SPLIT = { f: 0.7, def: 0.7 };   /* the code alone on the right */
 let splitTimer = null;
 function setSplit(f){
   SPLIT.f = clamp(f, 0.3, 0.8);
@@ -981,7 +1007,7 @@ function placeLanes(root = document){
     });
   });
 }
-const showNewStates = () => $$('#view .qnew').forEach(e => e.classList.remove('qnew'));
+const showNewStates = () => $$('.kview .qnew').forEach(e => e.classList.remove('qnew'));
 
 /* Follow the transition just taken: a token travels along the hot edge of the automaton in el, the source
    state is lit while it travels and the target (already drawn as the current state) lights up on arrival.
@@ -1079,11 +1105,13 @@ function syncAutControls(){
 
 /* ── hover: a table cell and the edge it stands for light up together ── */
 function initEdgeHover(){
-  const view = $('#view');
+  /* the table (mapping panel) and the automaton (its own panel) light up together */
   const key = el => el && el.closest && el.closest('[data-from][data-to]');
-  const mark = (k, on) => $$(`#view [data-from="${k.dataset.from}"][data-to="${k.dataset.to}"]`).forEach(e => e.classList.toggle('hl', on));
-  view.addEventListener('mouseover', ev => { const k = key(ev.target); if (k) mark(k, true); });
-  view.addEventListener('mouseout', ev => { const k = key(ev.target); if (k && !(ev.relatedTarget && k.contains(ev.relatedTarget))) mark(k, false); });
+  const mark = (k, on) => $$(`.kview [data-from="${k.dataset.from}"][data-to="${k.dataset.to}"]`).forEach(e => e.classList.toggle('hl', on));
+  $$('.kview').forEach(view => {
+    view.addEventListener('mouseover', ev => { const k = key(ev.target); if (k) mark(k, true); });
+    view.addEventListener('mouseout', ev => { const k = key(ev.target); if (k && !(ev.relatedTarget && k.contains(ev.relatedTarget))) mark(k, false); });
+  });
 }
 
 /* ── geometry helpers ── */
@@ -1565,21 +1593,23 @@ function renderPre(s){
   const ftab = table(['q'].concat(Array.from({ length: m + 1 }, (_, k) => k)),
     [{ head: 'fail[q]', cells: fcells }],
     { caption: 'fail[q] = length of the longest prefix of P[0..q) that is a suffix of P[1..q)' });
-  $('#view').innerHTML =
-    `<div class="block"><h3>pattern, with j (red) and the state x</h3>${grid(rows)}</div>` +
-    `<div class="block"><h3>failure links</h3>${ftab}</div>` +
-    `<div class="block"><h3>failure-link automaton built so far</h3>` +
+  setPanels('built so far', 'Pattern and failure links');
+  $('#autoView').innerHTML =
     failAutomaton(P, fail, s.j == null ? -1 : s.j, null, { hotLabel: 'j', x: s.x, xedge: s.xedge, grow: s.grow, finalFail: failureLinks(P) }) +
     `<div class="legend"><span style="color:var(--accent)">red = state j, whose failure link is being set</span>` +
     `<span><i class="x"></i>green = the failure state <span class="mono">x</span> and the edge it follows</span>` +
-    `<span><em>× red dashed = failure link</em></span></div></div>` +
+    `<span><em>× red dashed = failure link</em></span></div>`;
+  applyAutZoom();
+  $('#mapView').innerHTML =
+    `<div class="block"><h3>pattern, with j (red) and the state x</h3>${grid(rows)}</div>` +
+    `<div class="block"><h3>failure links</h3>${ftab}</div>` +
     `<div class="block"><h3>why this is linear: x goes up once per position, and can only come down again</h3>` +
     bar(s.up, m, 'total increase of x  (once per iteration of the for loop)', s.advance === 'up') +
     bar(s.down, m, 'total decrease of x  (all the while-loop steps together)', s.advance === 'down') +
     `<div style="font-size:.75rem;color:var(--muted)">x never drops below −1, so the second can never overtake the first:
      at most m steps of the while loop in total, hence at most 2m symbol comparisons.</div></div>`;
   /* x moves along the green edge: a green token follows it */
-  if (s.xedge) travelEdge($('#view'), s.xedge.from, s.xedge.to, Math.min(550, 0.75 * +$('#sSpeed').value), () => {},
+  if (s.xedge) travelEdge($('#autoView'), s.xedge.from, s.xedge.to, Math.min(550, 0.75 * +$('#sSpeed').value), () => {},
                           { sel: 'path[data-x]', green: true });
 }
 
@@ -1626,17 +1656,56 @@ function renderMatch(s){
     (a mismatch at q = 0 even increases both), and neither can pass n. So the sum i + (i−q) grows by at least one
     per iteration and stays below 2n: at most 2n iterations, hence at most 2n character comparisons.</div></div>`;
 
-  $('#view').innerHTML =
-    `<div class="block"><h3>failure-link automaton (× = failure link, consumes no character)</h3>` +
-    failAutomaton(P, fail, s.q, s.edge, { hotLabel: 'q' }) + '</div>' +
+  setPanels('', 'Alignments with the text');
+  $('#autoView').innerHTML = failAutomaton(P, fail, s.q, s.edge, { hotLabel: 'q' }) +
+    `<div class="legend"><span><em>× red dashed = failure link, consumes no character</em></span></div>`;
+  applyAutZoom();
+  $('#mapView').innerHTML =
     `<div class="block"><h3>alignments — one row per guess</h3>${gridWithLane(rows, lane)}` +
     `<div class="legend"><span>(x) = known to match because of the failure link, never compared again</span>` +
     `<span style="color:var(--accent)">× = mismatch</span></div></div>` + prog;
-  placeLanes($('#view'));
-  if (s.edge) travelEdge($('#view'), s.edge.from, s.edge.to, Math.min(550, 0.75 * +$('#sSpeed').value), showNewStates);
+  placeLanes($('#mapView'));
+  if (s.edge) travelEdge($('#autoView'), s.edge.from, s.edge.to, Math.min(550, 0.75 * +$('#sSpeed').value), showNewStates);
 }
+/* ── the automaton's zoom: fit = scaled to the width of its panel (between 35 % and 160 %), else − / + ── */
+const AUTZ = { fit: true, z: 1 };
+function applyAutZoom(){
+  const box = $('#autoView'), svg = box && box.querySelector('svg.aut'); if (!svg) return;
+  const W = svg.viewBox.baseVal.width, H = svg.viewBox.baseVal.height;   /* W depends only on the number of states */
+  const s = AUTZ.fit ? Math.max(0.35, Math.min(1.6, (box.clientWidth - 4) / W)) : AUTZ.z;
+  AUTZ.z = Math.round(s * 100) / 100;
+  svg.setAttribute('width', Math.round(W * s)); svg.setAttribute('height', Math.round(H * s));
+  $('#autPct').textContent = Math.round(s * 100) + '%';
+}
+let autTimer = null;
+function autRelayout(){ applyAutZoom(); clearTimeout(autTimer); autTimer = setTimeout(() => { stabiliseHeights(); show(); }, 150); }
+function setPanels(note, mapTitle){ $('#autNote').textContent = note; $('#mapTitle').textContent = mapTitle; }
+function initAutZoom(){
+  const fit = $('#autFit');
+  fit.addEventListener('change', () => { AUTZ.fit = fit.checked; autRelayout(); });
+  const by = d => { AUTZ.fit = false; fit.checked = false; AUTZ.z = Math.max(0.3, Math.min(2.5, Math.round((AUTZ.z + d) * 10) / 10)); autRelayout(); };
+  $('#autOut').addEventListener('click', () => by(-0.1));
+  $('#autIn').addEventListener('click', () => by(+0.1));
+  /* the panel's width changes (window, separators, presentation view): fit again */
+  let w0 = 0;
+  if (window.ResizeObserver) new ResizeObserver(es => { const w = Math.round(es[0].contentRect.width);
+    if (Math.abs(w - w0) > 2) { w0 = w; if (AUTZ.fit) autRelayout(); } }).observe($('#autoView'));
+}
+initAutZoom();
+/* the presentation view: the code box ends at the bottom of the window (the page does not scroll there) */
+function fitCodeRoom(){
+  const cs = document.querySelector('.col-side .codescroll'); if (!cs) return;
+  if (!(document.body.classList.contains('present') && matchMedia('(min-width:981px)').matches)) { cs.style.maxHeight = ''; return; }
+  const top = cs.getBoundingClientRect().top + (window.scrollY || 0);
+  cs.style.maxHeight = Math.max(200, Math.floor(window.innerHeight - top - 14)) + 'px';
+}
+let fitRoomRaf = 0;
+const fitCodeRoomSoon = () => { cancelAnimationFrame(fitRoomRaf); fitRoomRaf = requestAnimationFrame(() => requestAnimationFrame(fitCodeRoom)); };
+window.addEventListener('resize', fitCodeRoomSoon);
+new MutationObserver(fitCodeRoomSoon).observe(document.body, { attributes: true, attributeFilter: ['class', 'style'] });
+window.addEventListener('load', fitCodeRoomSoon);
 function render(s){
-  if (!s.P) { $('#view').innerHTML = ''; return; }
+  if (!s.P) { $('#autoView').innerHTML = $('#mapView').innerHTML = ''; return; }
   s.stage === 'pre' ? renderPre(s) : renderMatch(s);
 }
 
@@ -1653,6 +1722,7 @@ App.init({ pseudo: PSEUDO, compute, render, fields: ['T', 'P', 'stage'], lines: 
 <!-- animation kit, settings of this page (_tools/README-animation-kit.md) -->
 <script>
 window.WI_KIT_CONFIG = {
+  "split": {"v": [{"box": ".row2", "minWidth": 1500, "def": 0.67}]},
   "steady": {"prerun": true}
 };
 </script>

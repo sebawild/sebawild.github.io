@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en" data-wi-frame="site">
+<!DOCTYPE html><html lang="en" data-wi-frame="site" data-wi-fit="1650">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -91,9 +91,15 @@
   .phasebtn.past { color:var(--wi-ink-soft); }
   .phasebtn.past .fill { border-right-color:transparent; }
 
-  .stage { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr); gap:18px; align-items:start; }
+  /* columns: [graph, layers] | [what happened, distances] | [code]. From 1500 px the three stand side by side, from 1083 px the first two with
+     the code under them over the full width (as before), below that one column. The separators come from the kit (split). */
+  .stage3 { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; align-items:start; }
+  .stage { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr); gap:18px; align-items:start; min-width:0; }
   @media (max-width:1080px) { .stage { grid-template-columns:1fr; } }
-  .col-side { display:flex; flex-direction:column; gap:14px; }
+  .col-main, .col-side, .col-code { display:flex; flex-direction:column; gap:14px; min-width:0; }
+  .col-code details.code { margin-top:0 !important; }
+  .col-main .sim-box + .sim-box { margin-top:0 !important; }
+
   .sim-box { background:var(--wi-panel); border:1px solid var(--wi-border-soft);
              border-radius:var(--wi-radius-lg); padding:12px 15px; }
   .sim-box + .sim-box { margin-top:14px; }
@@ -522,8 +528,9 @@
   </div>
 </div>
 
+<div class="stage3">
 <div class="stage">
-  <div>
+  <div class="col-main">
     <div class="sim-box">
       <div class="sim-title"><span>The graph</span><span class="rhs" id="graphMeta"></span></div>
       <div class="svgscroll"><svg id="graphSvg" class="stagesvg"></svg></div>
@@ -534,8 +541,11 @@
         <span class="item"><span class="sw" style="background:var(--wi-panel-2);border-color:var(--wi-accent)"></span> tree edge (pred)</span>
       </div>
     </div>
+    <div class="sim-box" id="layBox" data-wik-panel="length-layers">
+      <div class="sim-title"><span id="layTitle">Length layers · \(\delta_{\le\ell}(s,\cdot)\)</span><span class="rhs" id="layMeta"></span></div>
+      <div class="svgscroll"><svg id="laySvg" class="stagesvg"></svg></div>
+    </div>
   </div>
-
   <div class="col-side">
     <div class="sim-box">
       <div class="sim-title"><span>What just happened</span><span class="rhs" id="phaseName"></span></div>
@@ -548,19 +558,14 @@
     </div>
   </div>
 </div>
-
-<div class="sim-box" style="margin-top:18px">
-  <div class="sim-title"><span id="layTitle">Length layers · \(\delta_{\le\ell}(s,\cdot)\)</span><span class="rhs" id="layMeta"></span></div>
-  <div class="svgscroll"><svg id="laySvg" class="stagesvg"></svg></div>
-</div>
-
-<details class="code desk-only" id="codeBox" open style="margin-top:18px">
+<div class="col-code">
+<details class="code desk-only" id="codeBox" open>
   <summary>Recurrence &amp; pseudocode</summary>
   <div class="codebody" id="codeBody"></div>
   <div class="codenote" id="codeNote"></div>
 </details>
 
-<details class="code desk-only" id="extBox" style="margin-top:14px">
+<details class="code desk-only" id="extBox">
   <summary>Extension: reporting the cycle, not just detecting it</summary>
   <div class="codebody" id="extBody"></div>
   <div class="codenote">
@@ -572,6 +577,8 @@
     <b>This is what the page draws in blue; it is not part of the algorithm you were asked to know.</b>
   </div>
 </details>
+</div>
+</div>
 
 <details class="editor">
   <summary>Input</summary>
@@ -623,6 +630,8 @@ function fmt(x) {
   if (x === -INF) return "-\\(\\infty\\)";
   return Number.isInteger(x) ? String(x) : (Math.round(x * 1000) / 1000).toString();
 }
+/* the same for labels inside the drawings (SVG text cannot hold a typeset formula) */
+const fmtS = x => x === INF ? "\u221e" : x === -INF ? "\u2212\u221e" : fmt(x);
 const fmtw = x => Number.isInteger(x) ? String(x) : (Math.round(x * 1000) / 1000).toString();
 
 /* ---------- presets (algs4 data, verbatim; coordinates added here) -------- */
@@ -1236,7 +1245,7 @@ function drawGraph() {
     if (st.cycle && st.cycle.some(pr => pr[0] === v || pr[1] === v)) k = "cyc";
     out.push('<circle class="vtx ' + k + '" cx="' + X + '" cy="' + Y + '" r="' + radius + '"/>');
     out.push('<text class="vlab" x="' + X + '" y="' + (Y + 1) + '">' + v + "</text>");
-    const dv = dist ? dist[v] : INF, t = fmt(dv), tw = Math.max(20, t.length * 7 + 8);
+    const dv = dist ? dist[v] : INF, t = fmtS(dv), tw = Math.max(20, t.length * 7 + 8);
     const py = Y - radius - 10;
     out.push('<rect class="dpill' + (dv === INF ? " inf" : "") + (st.upd === v ? " upd" : "") + '" x="' +
              (X - tw / 2) + '" y="' + (py - 8) + '" width="' + tw + '" height="16" rx="4"/>');
@@ -1421,7 +1430,7 @@ function drawDag() {
       if (uf === undefined && st.row === l && st.col === v) k = "cur";
       if (uf === undefined && st.row === l + 1 && curEdge >= 0 && E[curEdge].u === v) k = "from";
       if (!k && inTrace(trace, l, v)) k = "onpath";
-      const lab = (uf !== undefined) ? String(v) : (shown ? fmt(delta[l][v]) : "");
+      const lab = (uf !== undefined) ? String(v) : (shown ? fmtS(delta[l][v]) : "");
       /* circle and label move as one: flattening slides each node in from where
          it sat in G, a new layer slides in from the row above */
       let mv = "";
@@ -1508,12 +1517,12 @@ function drawTable() {
       if (inTrace(trace, l, v)) k += " path";
       out.push('<rect class="' + k + '" x="' + x + '" y="' + y + '" width="' + CW + '" height="' + CHt + '" rx="3"/>');
       if (shown) {
-        const t = fmt(val);
+        const t = fmtS(val);
         out.push('<text class="cellval' + (val === INF ? " inf" : "") + '" x="' + lcx(v) + '" y="' +
                  (lcy(l) + (cmpDelta && mode !== "tpl" ? -4 : 0)) + '">' + t + "</text>");
         if (cmpDelta && mode !== "tpl" && delta[l] && delta[l][v] !== val)
           out.push('<text class="cellsub" x="' + lcx(v) + '" y="' + (lcy(l) + 8) + '">\u03b4\u2264' + l +
-                   "=" + fmt(delta[l][v]) + "</text>");
+                   "=" + fmtS(delta[l][v]) + "</text>");
       }
       out.push('<rect class="hit" data-l="' + l + '" data-v="' + v + '" x="' + x + '" y="' + y +
                '" width="' + CW + '" height="' + CHt + '"/>');
@@ -1942,7 +1951,7 @@ document.addEventListener("DOMContentLoaded", init);
 <script>
 window.WI_KIT_CONFIG = {
   "bar": {"scrub": "#scrubber", "bar": "#phaseBar", "count": "#stepNo"},
-  "split": {"v": [{"box": ".stage", "minWidth": 1083}]},
+  "split": {"v": [{"box": ".stage", "minWidth": 1083}, {"box": ".stage3", "minWidth": 1500, "def": 0.58}]},
   "url": {
     "fields": [
       {"k": "mode", "sel": "#modeSeg button", "group": true},

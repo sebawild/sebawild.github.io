@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en" data-wi-frame="site">
+<!DOCTYPE html><html lang="en" data-wi-frame="site" data-wi-fit="1500">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -244,6 +244,13 @@
   }
   @media (prefers-reduced-motion:reduce) { * { animation-duration:.001ms !important; transition-duration:.001ms !important; } }
 
+  /* from 1500 px: the side column holds two columns (separator from the kit), the code gets the full height */
+  .col-side { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; align-items:start; }
+  .side-a, .side-b { display:flex; flex-direction:column; gap:14px; min-width:0; }
+  @media (min-width:1500px) {
+    .stage { grid-template-columns:minmax(0, var(--lf, 50fr)) 18px minmax(300px, var(--rf, 50fr)); }
+    .side-b .codescroll { max-height:calc(calc(100 * var(--wi-vh, 1vh)) - 150px); }
+  }
 </style>
 
 <script src="/assets/mathjax/wi-mathjax.js" data-output="chtml"></script>
@@ -470,6 +477,7 @@
   <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" tabindex="0"
        title="Drag to share the width between the picture and the code (double-click: back to the default)"></div>
   <div class="col-side">
+    <div class="side-a">
     <div class="sim-box">
       <div class="sim-title"><span>What happens</span><span class="rhs" id="phaseName"></span></div>
       <div class="status" id="log"></div>
@@ -478,11 +486,14 @@
       <div class="sim-title"><span>Cost</span></div>
       <div class="cost" id="cost"></div>
     </div>
+    </div>
+    <div class="side-b">
     <div class="codebox">
       <div class="sim-title"><span>Pseudocode</span><span class="rhs">the line being executed is highlighted</span></div>
       <div class="codescroll" id="code-container"></div>
     </div>
-  </div>
+    </div>
+</div>
 </div>
 
 <details class="editor hide-p">
@@ -799,7 +810,20 @@ function stopPlay(){
 function togglePlay(){ if (playTimer) stopPlay(); else { if (IDX >= STEPS.length - 1) App.goto(0); startPlay(); } }
 
 /* ── splitter between the picture and the side column ─────────────── */
-const SPLIT = { f: 0.6, def: 0.6 };
+const SPLIT = { f: 0.6, get def(){ return matchMedia('(min-width:1500px)').matches ? 0.5 : 0.6; } };   /* the default of the CSS */
+SPLIT.f = SPLIT.def;
+/* three columns in the presentation view: the code box ends at the bottom of the window (the page does not scroll there) */
+function fitCodeRoom(){
+  const cs = document.querySelector('.side-b .codescroll'); if (!cs) return;
+  if (!(document.body.classList.contains('present') && matchMedia('(min-width:1500px)').matches)) { cs.style.maxHeight = ''; return; }
+  const top = cs.getBoundingClientRect().top + (window.scrollY || 0);
+  cs.style.maxHeight = Math.max(200, Math.floor(window.innerHeight - top - 14)) + 'px';
+}
+let fitRoomRaf = 0;
+const fitCodeRoomSoon = () => { cancelAnimationFrame(fitRoomRaf); fitRoomRaf = requestAnimationFrame(() => requestAnimationFrame(fitCodeRoom)); };
+window.addEventListener('resize', fitCodeRoomSoon);
+new MutationObserver(fitCodeRoomSoon).observe(document.body, { attributes: true, attributeFilter: ['class', 'style'] });
+document.addEventListener('DOMContentLoaded', fitCodeRoomSoon); window.addEventListener('load', fitCodeRoomSoon);
 let splitTimer = null;
 function setSplit(f){
   SPLIT.f = clamp(f, 0.3, 0.8);
@@ -1577,6 +1601,7 @@ App.init({ pseudo: PSEUDO, compute, render, fields: ['T', 'P', 'sigma', 'mode'],
 <!-- animation kit, settings of this page (_tools/README-animation-kit.md) -->
 <script>
 window.WI_KIT_CONFIG = {
+  "split": {"v": [{"box": ".col-side", "minWidth": 1500, "def": 0.4}]},
   "steady": {"prerun": true}
 };
 </script>

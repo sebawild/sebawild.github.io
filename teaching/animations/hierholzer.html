@@ -1,30 +1,30 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en" data-wi-frame="site" data-wi-fit="1500">
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hierholzer’s algorithm · Euler walks, step by step</title>
+<link rel="canonical" href="https://www.wild-inter.net/teaching/animations/hierholzer">
 <link rel="stylesheet" href="/fonts/pagella/stylesheet.css">
 <link rel="stylesheet" href="/fonts/epigrafica/stylesheet.css">
 <link rel="stylesheet" href="/css/animations.css">
+<link rel="stylesheet" href="/assets/animations/frame.css">
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Space-efficient Hierholzer · Eulerian cycles, step by step</title>
+<script>
+  /* MathJax (see /assets/mathjax/wi-mathjax.js); no speech/braille enrichment: it makes typesetting much slower.
+     GTFrontier is the macro of the slides. */
+  window.MathJax = {
+    tex: { macros: { GTFrontier: "{\\class{gt-active}{\\mathit{frontier}}}" } },
+    options: { enableEnrichment: false, enableSpeech: false, enableBraille: false, enableExplorer: false,
+               menuOptions: { settings: { enrich: false, speech: false, braille: false } } }
+  };
+</script>
 <style>
   :root {
-    --wi-bg:#f5ebd9; --wi-panel:#faf6ed; --wi-panel-2:#fcf9f3; --wi-controls:#ecddc5;
-    --wi-border:#b9a793; --wi-border-soft:#d4c5b4; --wi-border-strong:#8d897c;
-    --wi-ink:#46433a; --wi-ink-strong:#38362e; --wi-ink-soft:#6b675c; --wi-ink-faint:#8b8779;
-    --wi-accent:#902015; --wi-accent-dark:#6d180f; --wi-accent-soft:#c28577; --wi-link:#821d13;
-    --wi-active:#cc2f22; --wi-examine:#b07d18; --wi-queue:#2a6a63; --wi-relax:#4a7c3f;
-    --wi-inert:#b6b1a1;
-    --wi-font-body:texgyrepagella, Palatino, "Palatino Linotype", "Palatino LT STD", "URWPalladioL", "URW Palladio L", serif;
-    --wi-font-head:epigrafica, Optima, "URWClassicoT", "URW Classico", "URW Classico T", sans-serif;
-    --wi-font-mono:ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    --wi-radius:4px; --wi-radius-lg:5px;
-    /* page-specific tints, derived from the palette */
+    /* page-specific tints next to the shared tokens of /css/animations.css */
     --hot:#f6e6df; --search-soft:#e1ece9; --emit-soft:#f3e7cc;
   }
   * { box-sizing:border-box; }
-  body { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
+  main.wi-anim { background:var(--wi-bg); color:var(--wi-ink); font-family:var(--wi-font-body);
          font-size:19px; line-height:1.5; margin:0; padding:20px 26px 48px; }
   h1,h2,h3,.sim-title,.wi-caption { font-family:var(--wi-font-head); letter-spacing:.05em; }
   h1 { font-size:1.55rem; color:var(--wi-accent); margin:0; }
@@ -164,20 +164,10 @@
   .tagSky { color:var(--wi-queue); font-weight:700; }
 
   /* --- pseudocode --- */
-  .code { padding:2px 0 4px; }
-  .cl { display:grid; grid-template-columns:1.7em 1fr; font-size:.8rem; line-height:1.6;
-        padding:0 9px 0 0; border-left:3px solid transparent; color:var(--wi-ink-strong);
-        transition:background .18s,border-color .18s; }
-  .cl .no { color:var(--wi-ink-faint); font-family:var(--wi-font-mono); font-size:.72rem; text-align:right;
-            padding-right:7px; user-select:none; padding-top:.18em; }
-  .cl.hot { background:var(--hot); border-left-color:var(--wi-active); }
-  .cl.hot .no { color:var(--wi-active); }
-  .cl.call { background:rgba(246,230,223,.5); border-left-color:var(--wi-accent-soft); }
-  .cl.blank { line-height:.7; }
-  .cl b { color:var(--wi-accent); font-weight:700; }
-  .cl .fn { font-style:normal; }
-  .cl .cm { color:var(--wi-ink-faint); font-style:italic; font-size:.94em; }
-  .cl .txt { white-space:pre-wrap; }
+  /* --- pseudocode: set by the kit; the page adds the caller line of NextExit and small capitals --- */
+  .wi-code > .l.call { background:rgba(246,230,223,.5); border-left-color:var(--wi-accent-soft); }
+  .wi-code .sc { font-variant:small-caps; letter-spacing:.02em; }
+  .gt-active { color:var(--wi-active); }
   .cnote { font-size:.72rem; color:var(--wi-ink-faint); margin:8px 0 0; line-height:1.45;
            border-top:1px solid var(--wi-border-soft); padding-top:7px; }
 
@@ -225,6 +215,7 @@
   .cell.reserved, .lst.out .cell.reserved { border-color:var(--wi-accent); border-style:dashed; background:var(--hot);
           opacity:1; color:var(--wi-accent); font-weight:700; }
   .cell.peek { box-shadow:0 0 0 2px rgba(42,106,99,.45); }
+  .cell.alt { box-shadow:0 0 0 2px rgba(176,125,24,.5); }
   .cell .rmark { position:absolute; top:-8px; right:-6px; font-size:.6rem; color:var(--wi-accent); font-weight:700;
           background:var(--wi-panel); padding:0 1px; line-height:1; }
   .link { color:var(--wi-queue); font-size:.76rem; padding:0 3px; user-select:none; opacity:.7; }
@@ -242,8 +233,8 @@
         border:1.3px solid var(--wi-ink-soft); border-radius:3px; background:var(--wi-panel-2);
         padding:0 5px 1px; line-height:1.2; transition:background .2s,border-color .2s; }
   .eb .k { font-size:.58rem; color:var(--wi-accent); font-variant-numeric:tabular-nums; align-self:flex-start; }
-  .eb .e { font-size:.82rem; color:var(--wi-ink-strong); white-space:nowrap; font-variant-numeric:tabular-nums; }
-  .eb.last { border-color:var(--wi-accent); border-width:2px; background:var(--hot); }
+  .eb .e { font-size:.82rem; color:var(--wi-ink-strong); white-space:nowrap; font-variant-numeric:tabular-nums; height:1.2em; }
+  .eb.last { border-color:var(--wi-accent); box-shadow:0 0 0 .7px var(--wi-accent); background:var(--hot); }   /* not a wider border: the row would grow */
   .eb.last .e { color:var(--wi-accent); font-weight:700; }
   .eb.empty { border-style:dashed; border-color:var(--wi-border-soft); background:transparent; }
   .eb.empty .k { color:var(--wi-inert); }
@@ -272,8 +263,91 @@
   .fail { color:var(--wi-active); font-weight:700; }
   .thead { color:var(--wi-ink-strong); font-weight:700; }
 
+
+  /* --- tabs --- */
+  .tabs { display:flex; gap:0; margin:6px 0 14px; border-bottom:1px solid var(--wi-border); flex-wrap:wrap; }
+  .tabs button { font-family:var(--wi-font-head); letter-spacing:.04em; font-size:.88rem; background:transparent;
+                 color:var(--wi-ink-soft); border:1px solid transparent; border-bottom:0; border-radius:var(--wi-radius) var(--wi-radius) 0 0;
+                 padding:7px 16px 6px; margin-bottom:-1px; cursor:pointer; }
+  .tabs button:hover { color:var(--wi-ink-strong); background:var(--wi-panel); }
+  .tabs button.on, .tabs button.on:hover { color:var(--wi-accent); background:var(--wi-bg); border-color:var(--wi-border); font-weight:bold; }
+  section.tabpane[hidden] { display:none; }
+
+  /* --- tab "stack version" --- */
+  .cstage { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(330px,1fr); gap:0 18px; align-items:start; }
+  @media (max-width:999px) {
+    .cstage { display:flex; flex-direction:column; gap:14px; }
+    .cstage > .col { display:contents; }
+    #cLeft > .sim-box:first-child { order:1; } #cRight > .sim-box:first-child { order:2; }
+    #cLeft > .sim-box { order:3; } #cRight > .sim-box { order:4; }
+  }
+  .gwrap.cg { height:340px; }
+  svg#cGraph { display:block; }
+  .cdeg { font-family:var(--wi-font-body); font-size:13px; font-style:italic; stroke:var(--wi-bg); stroke-width:3.2px; paint-order:stroke;
+          stroke-linejoin:round; pointer-events:none; }
+  .glue { display:flex; flex-wrap:wrap; align-items:center; gap:3px 0; min-height:2.3em; }
+  .gv { display:inline-flex; align-items:center; justify-content:center; min-width:1.75em; height:1.75em; padding:0 4px; border-radius:.9em;
+        border:1.4px solid var(--wi-ink-strong); background:var(--wi-panel-2); font-size:.86rem; color:var(--wi-ink-strong); }
+  .gv.top { border-color:var(--wi-accent); border-width:2.4px; background:var(--hot); font-weight:700; color:var(--wi-accent); }
+  .gv.out { border-style:dashed; border-color:var(--wi-border-strong); background:transparent; color:var(--wi-ink-soft); }
+  .gl { display:inline-block; width:15px; height:4px; border-radius:2px; }
+  .gbar { display:inline-block; width:0; height:2.1em; border-left:3px solid var(--wi-accent); margin:0 7px; border-radius:2px; }
+  .walks { margin-top:9px; min-height:1.5em; }
+  /* a box that keeps the height of its fullest state: an invisible copy of that state lies under the live content */
+  .keep { display:grid; }
+  span.keep { display:inline-grid; justify-items:end; }
+  td .keep { justify-items:center; }
+  .keep > * { grid-area:1 / 1; min-width:0; }
+  .cstage .sim-title { min-height:1.75em; }
+  .keep > .ghost { visibility:hidden; pointer-events:none; }
+  svg#cGraph .earrow { transition:fill .22s; }
+  .wrow { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; font-size:.86rem; line-height:1.6; }
+  .wname { font-family:var(--wi-font-head); font-size:.74rem; letter-spacing:.06em; text-transform:uppercase; font-weight:bold; min-width:4.2em; }
+  .wseq { font-weight:700; letter-spacing:.06em; }
+  .cell sub.eid { font-size:.62em; color:var(--wi-ink-faint); margin-left:2px; align-self:flex-end; }
+  table.st td.ends { font-size:.8em; color:var(--wi-ink-soft); }
+  table.st tr.jrow td { border:none; color:var(--wi-accent); font-size:.8em; height:1.3em; }
+  /* phones: the example list of tab 2 may not be wider than the screen */
+  @media (max-width:600px) { select#presets { max-width:100%; min-width:0; width:100%; } .controls .ctl { min-width:0; max-width:100%; } }
+
+  /* --- tab "undirected: the skeleton" --- */
+  @media (max-width:999px) {
+    #kLeft > .sim-box:first-child { order:1; } #kRight > .sim-box:first-child { order:2; }
+    #kLeft > .sim-box { order:3; } #kRight > .sim-box { order:4; }
+  }
+  svg#kGraph { display:block; }
+  .kc-red { color:#902015; font-weight:700; } .kc-green { color:#4a7c3f; font-weight:700; }
+  .kc-amber { color:#96690f; font-weight:700; } .kc-blue { color:#27528a; font-weight:700; }
+  .kstrip { display:flex; flex-wrap:wrap; align-items:flex-end; gap:5px 0; min-height:2.9em; }
+  .kstrip .gv { transition:background .2s, border-color .2s, opacity .2s; }
+  .kstrip .gv.first { border-color:var(--wi-accent); border-width:2.2px; font-weight:700; color:var(--wi-accent); }
+  .kstrip .gv.now { background:var(--hot); }
+  .kstrip .gv.det { border-color:#27528a; color:#27528a; }
+  .kstrip .off { visibility:hidden; }
+  /* a link of a walk; a small label can sit on top of it */
+  .ksl { position:relative; display:inline-flex; flex-direction:column; align-items:center; justify-content:flex-end; width:19px; height:2.6em; }
+  .ksl > .bar { display:block; width:100%; height:4px; border-radius:2px; background:#902015; margin-bottom:calc(.875em - 2px); }
+  .ksl.det > .bar { background:#27528a; }
+  .ksl.done > .bar { background:repeating-linear-gradient(90deg, #46433a 0 5px, transparent 5px 8px); }
+  .ksl.now > .bar { box-shadow:0 0 0 3px rgba(176,125,24,.38); }
+  .ksl .wl { position:absolute; left:50%; top:-.15em; transform:translateX(-50%); font-size:.68rem; color:var(--wi-ink-soft); white-space:nowrap; font-style:italic; }
+  .ksl.now .wl { color:#96690f; font-weight:700; }
+  .kstrip .ktag { align-self:flex-end; margin:0 6px .35em 0; font-size:.74rem; color:var(--wi-ink-soft); }
+  table.kstate { border-collapse:collapse; width:100%; font-size:.9rem; }
+  table.kstate th { text-align:left; vertical-align:top; font-weight:400; padding:3px 12px 3px 0; white-space:nowrap; width:1%; }
+  table.kstate td { padding:3px 0; vertical-align:top; color:var(--wi-ink-strong); font-variant-numeric:tabular-nums; }
+  table.kstate tr + tr th, table.kstate tr + tr td { border-top:1px solid var(--wi-border-soft); }
+  table.kstate .faint { color:var(--wi-ink-faint); }
+  table.kstate td .keep { justify-items:start; }
+  table.kstate th .keep { justify-items:start; } table.kstate th .keep > * { min-width:max-content; }
+  #kStage .sim-title { min-height:1.75em; }
+  .kodd { font-family:var(--wi-font-body); font-size:13px; font-style:italic; fill:#96690f; stroke:var(--wi-bg); stroke-width:3.2px; paint-order:stroke;
+          stroke-linejoin:round; pointer-events:none; }
+  .kold { font-family:var(--wi-font-body); font-size:13px; fill:var(--wi-ink-soft); stroke:var(--wi-bg); stroke-width:3.2px; paint-order:stroke;
+          stroke-linejoin:round; pointer-events:none; }
+
   @media (max-width:760px) {
-    body { padding:16px 12px 40px; font-size:17px; }
+    main.wi-anim { padding:16px 12px 40px; font-size:17px; }
     .titlebar { flex-direction:column; align-items:flex-start; gap:8px; }
     h1 { font-size:1.3rem; }
     .controls { gap:8px 12px; padding:10px 12px; }
@@ -285,32 +359,362 @@
   @media (prefers-reduced-motion:reduce) {
     * { animation-duration:.001ms !important; transition-duration:.001ms !important; }
   }
+  @media (max-width:1499px) {   /* one column on the right: the panels in their original order */
+    #cRight > .side-a, #cRight > .side-b { display:contents; }
+    #cRight [data-ord="1"] { order:1; }
+    #cRight [data-ord="2"] { order:2; }
+    #cRight [data-ord="3"] { order:3; }
+  }
+  @media (max-width:1499px) {   /* one column on the right: the panels in their original order */
+    #col-right > .side-a, #col-right > .side-b { display:contents; }
+    #col-right [data-ord="1"] { order:1; }
+    #col-right [data-ord="2"] { order:2; }
+    #col-right [data-ord="3"] { order:3; }
+  }
+  @media (max-width:1499px) {   /* one column on the right: the panels in their original order */
+    #kRight > .side-a, #kRight > .side-b { display:contents; }
+    #kRight [data-ord="1"] { order:1; }
+    #kRight [data-ord="2"] { order:2; }
+    #kRight [data-ord="3"] { order:3; }
+  }
+  /* from 1500 px three columns on every tab: the right column splits (separators from the kit) */
+  .side-a, .side-b { display:flex; flex-direction:column; gap:14px; min-width:0; }
+  @media (min-width:1000px) { #cRight, #col-right, #kRight { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; align-items:start; } }
+  @media (min-width:1500px) {
+    .cstage { grid-template-columns:minmax(0,0.8fr) minmax(620px,1.2fr); }
+    .stage { grid-template-columns:minmax(0, var(--left, 0.8fr)) 14px minmax(620px, 1.2fr); }
+  }
+  @media (max-width:999px) {   /* one column: the panels keep their order (graph, what just happened, the left ones, the right ones) */
+    .cstage #cRight [data-ord="1"], .cstage #kRight [data-ord="1"] { order:2; }
+    .cstage #cRight [data-ord="2"], .cstage #kRight [data-ord="2"] { order:5; }
+    .cstage #cRight [data-ord="3"], .cstage #kRight [data-ord="3"] { order:6; }
+  }
 </style>
-<style>
-/* wild-inter.net: re-assert the site type stack over the page's own styles */
-h1, h2, h3, h4, h5, h6, .sim-title, .wi-caption {
-  font-family: var(--wi-font-head);
-  letter-spacing: .05em;
-}
-h1, h2, h3 { color: var(--wi-accent); }
-body { font-family: var(--wi-font-body); }
-</style>
+
+<script src="/assets/mathjax/wi-mathjax.js" data-output="chtml"></script>
+<script defer src="/assets/mathjax/v4/tex-chtml.js"></script>
+<script data-goatcounter="https://wild-inter-net.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<!-- the shared layer of the animation pages: last in <head>, after the page's own styles -->
+<link rel="stylesheet" href="/assets/animations/kit.css">
+<script src="/assets/animations/kit.js"></script>
 </head>
 <body>
+<div id="wi-frame">
+<template shadowrootmode="open">
+<link rel="stylesheet" href="/fonts/fontawesome/fontawesome-all.min.css">
+<link rel="stylesheet" href="/css/main.css">
+<style>
+  :host { display:block; }
+  :host([data-bare]) .wi-site { display:none; }
+  /* the site's header and footer exactly as on every other page of the site (the 800 px column, centered):
+     the logo and the menu stay where they are when a visitor comes from a unit page; only the stage is wide */
+  .wi-site-bottom { margin-top:36px; }
+</style>
+<div class="wi-site wi-site-top js"><header class="site-header">
 
-<div class="wi-topbar">
-  <a class="wi-home" href="https://www.wild-inter.net/">wild-inter.net</a>
+  <div class="wrapper"><a class="site-title" href="/">
+      <img class="site-mark" src="/assets/two-pivots.svg"
+           alt="" width="100" height="100" aria-hidden="true">
+      <span class="site-wordmark">
+        <span class="site-name">Sebastian Wild</span>
+        <span class="site-tagline">Algorithms Group &middot; Universität Marburg</span>
+      </span>
+    </a>
+
+    <nav class="site-nav" aria-label="Main">
+
+      <button type="button" class="menu-icon" id="menu-toggle"
+              aria-expanded="false" aria-controls="site-nav-menu">
+        <svg viewBox="0 0 18 15" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.031C17.335,0,18,0.665,18,1.484L18,1.484z"/>
+          <path fill="currentColor" d="M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0c0-0.82,0.665-1.484,1.484-1.484 h15.031C17.335,6.031,18,6.696,18,7.516L18,7.516z"/>
+          <path fill="currentColor" d="M18,13.516C18,14.335,17.335,15,16.516,15H1.484C0.665,15,0,14.335,0,13.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.031C17.335,12.031,18,12.696,18,13.516L18,13.516z"/>
+        </svg>
+        <span class="visually-hidden">Menu</span>
+      </button>
+
+      <div class="trigger" id="site-nav-menu">
+          <a class="page-link" href="/research/"
+             >Research</a>
+          <a class="page-link" href="/teaching/"
+             >Teaching</a>
+          <a class="page-link" href="/posts/"
+             >Blog</a>
+          <a class="page-link" href="/about/"
+             >About</a>
+      </div>
+
+    </nav>
+
+  </div>
+
+</header>
+
+<script>
+  /* Mobile menu. Without JS the CSS leaves the menu permanently expanded,
+     so navigation still works — see the `.js` guard in _sass/_layout.scss. */
+  (function () {
+    var btn = document.getElementById('menu-toggle');
+    if (!btn) return;
+    var nav = btn.parentNode;
+
+    function setOpen(open) {
+      nav.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    btn.addEventListener('click', function () {
+      setOpen(!nav.classList.contains('is-open'));
+    });
+
+    document.addEventListener('click', function (e) {
+      if (nav.classList.contains('is-open') && !nav.contains(e.target)) setOpen(false);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && nav.classList.contains('is-open')) {
+        setOpen(false);
+        btn.focus();
+      }
+    });
+  })();
+</script>
 </div>
+<slot></slot>
+<div class="wi-site wi-site-bottom"><footer class="site-footer">
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Sebastian Wild</h2>
+
+    <div class="footer-col-wrapper">
+
+      <div class="footer-col footer-col-1">
+        <p>Contact:</p>
+
+        <ul class="link-group">
+          <li><a href="mailto:%77%69%6C%64@%69%6E%66%6F%72%6D%61%74%69%6B.%75%6E%69-%6D%61%72%62%75%72%67.%64%65" title="Contact me">wild at informatik.uni-marburg.de</a></li>
+          <li><a href="mailto:%77%69%6C%64@%6C%69%76%65%72%70%6F%6F%6C.%61%63.%75%6B" title="Contact me">wild at liverpool.ac.uk</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x34EE39A78B149255">PGP</a></li>
+          <li><a href="mailto:%73%65%62%61%77%69%6C%64@%67%6D%61%69%6C.%63%6F%6D" title="Contact me">sebawild at gmail</a>
+            &nbsp;⋅&nbsp;
+            <a href="http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x38600ABC14973198">PGP</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://www.uni-marburg.de/de/fb12/arbeitsgruppen/algorith/team/sebastian-wild">Website at UMR</a></li>
+          <li><a href="https://www.liverpool.ac.uk/computer-science/staff/sebastian-wild">Website at UoL</a></li>
+          <li><a href="https://tcs.csc.liv.ac.uk">TCS @ Liverpool</a></li>
+        </ul>
+
+        <p class="footer-note">
+          Retired addresses (no longer read):
+          <span class="retired">wild at uwaterloo.ca</span>,
+          <span class="retired">wild at cs.uni-kl.de</span>.
+        </p>
+      </div>
+
+      <div class="footer-col footer-col-2">
+        <p>Elsewhere:</p>
+
+        <ul class="link-group">
+          <li><a href="https://github.com/sebawild" title="GitHub sebawild"><i class="fab fa-github" aria-hidden="true"></i> GitHub sebawild</a></li>
+          <li><a rel="me" href="https://mathstodon.xyz/@wild" title="Mastodon @wild@mathstodon.xyz"><i class="fab fa-mastodon" aria-hidden="true"></i> @wild@mathstodon.xyz</a></li>
+          <li><a href="https://bsky.app/profile/sebastianwild.bsky.social" title="Bluesky @sebastianwild.bsky.social"><span aria-hidden="true">🦋</span> @sebastianwild</a></li>
+          <li><a href="https://www.linkedin.com/in/sebastian-wild-liverpool/"><i class="fab fa-linkedin" aria-hidden="true"></i> LinkedIn profile</a></li>
+          <li><a href="https://www.youtube.com/c/SebastianWildLectures"><i class="fab fa-youtube" aria-hidden="true"></i> YouTube channel</a></li>
+        </ul>
+
+        <ul class="link-group">
+          <li><a href="https://orcid.org/0000-0002-6061-9177" title="ORCID: 0000-0002-6061-9177"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-orcid"/></svg>
+ 0000-0002-6061-9177</a></li>
+          <li><a href="https://scholar.google.de/citations?user=aMyZiK0AAAAJ"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-google-scholar"/></svg>
+ Google Scholar</a></li>
+          <li><a href="https://dblp.uni-trier.de/pers/hd/w/Wild:Sebastian"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-dblp"/></svg>
+ dblp</a></li>
+          <li><a href="https://www.semanticscholar.org/author/3124206"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-semantic-scholar"/></svg>
+ Semantic Scholar</a></li>
+          <li><a href="https://arxiv.org/a/wild_s_2"><svg class="ai-icon" aria-hidden="true" focusable="false"><use href="/assets/academicons.svg#ai-arxiv"/></svg>
+ arXiv</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col footer-col-3">
+        <p>Quick links:</p>
+        <ul class="link-group">
+          <li><a href="/publications/">my publications</a></li>
+          <li><a href="/cv.html">my CV</a></li>
+          <li><a href="/feed.xml">RSS feed</a></li>
+          <li><a href="https://disk.wild-inter.net/sharing/WwXHITc2j">my library</a></li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</footer>
+</div>
+</template>
+<div class="wi-frame-way hide-p">
+  <span class="wi-way"><a class="wi-way-all" href="/teaching/">← Teaching</a>
+  </span>
+  <span class="wi-size" title="Size of this page; it is remembered for this page only (unlike the zoom of the browser)">
+    <button type="button" data-wik-size="-" aria-label="Smaller">A−</button><button type="button" data-wik-size="0" data-wik-size-now aria-label="Default size">100 %</button><button type="button" data-wik-size="+" aria-label="Larger">A+</button>
+  </span>
+</div>
+<main class="wi-anim" id="content">
 
 <div class="titlebar">
-  <h1>Space-efficient Hierholzer &nbsp;·&nbsp; Eulerian cycles, step by step</h1>
+  <h1>Hierholzer&rsquo;s algorithm &nbsp;·&nbsp; Euler walks, step by step</h1>
 </div>
 
+<div class="tabs" role="tablist">
+  <button id="tabClassic" role="tab" data-tab="classic">Stack version: gluing closed walks</button>
+  <button id="tabSpace" role="tab" data-tab="space" class="on">Space-efficient, digraphs: no stack</button>
+  <button id="tabSkel" role="tab" data-tab="skeleton">Space-efficient, undirected: the skeleton</button>
+</div>
+
+<section class="tabpane" id="secClassic" hidden>
 <p class="subtitle">
-  An Eulerian cycle of a directed graph in <i>O</i>(<i>m</i>) time and <i>O</i>(<i>n</i>&#8201;lg&#8201;<i>m</i>) bits of
+  Hierholzer&rsquo;s algorithm as an <b>edge-centric depth-first search</b>: it marks edges instead of vertices, and the stack is always an
+  edge-simple walk. The walk goes on until it is <b>stuck</b>; then vertices are popped, and every pop writes the edge that led there to the
+  largest free place of \(\mathit{euler}\)[&nbsp;]. As soon as a popped-back vertex still has an unused edge, a new closed walk starts from it
+  and is thereby <b>glued into</b> the walk found so far. The coloured walks below are exactly these runs of pushes.
+  The same edgeDFS finds Euler walks in <b>digraphs</b>; only the degree test before it differs. The example list has both kinds.
+</p>
+
+<div class="controls">
+  <div class="ctl">
+    <label for="cPresets">Example</label>
+    <select id="cPresets"></select>
+  </div>
+  <div class="ctl">
+    <span class="lbl">Detail</span>
+    <span class="seg">
+      <button id="cGranFine" class="on" title="Every step of the listing">Every step</button>
+      <button id="cGranCoarse" title="One snapshot per push or pop">One per push / pop</button>
+    </span>
+  </div>
+  <div class="ctl">
+    <label for="cLabels">Vertices</label>
+    <select id="cLabels" title="How the vertices are named">
+      <option value="zero">0 … n−1</option>
+      <option value="one">1 … n</option>
+      <option value="letters">a, b, c, …</option>
+    </select>
+  </div>
+  <input type="hidden" id="cGpin" value="">
+</div>
+
+<div class="transport">
+  <div class="transport-row">
+    <span class="ctl" style="gap:6px">
+      <button id="resetBtn" class="icon" title="Back to the first step  (Home)" aria-label="Back to the first step">&#x21BA;</button>
+      <button id="backBtn" class="icon" title="One step back  (←)" aria-label="One step back">&#x23EE;&#xFE0E;</button>
+      <button id="stepBtn" class="icon pri" title="One step forward  (→)" aria-label="One step forward">&#x23ED;&#xFE0E;</button>
+      <button id="playBtn" class="icon" title="Play / pause  (Space)" aria-label="Play">&#x25B6;&#xFE0E;</button>
+    </span>
+    <span class="progress">
+      <input type="range" id="scrubber" min="0" max="0" value="0" aria-label="Step">
+      <div class="phasebar" id="phaseBar"></div>
+    </span>
+    <span class="stepno" id="stepNo">— / —</span>
+    <span class="ctl" style="gap:6px">
+      <span class="lbl">Delay</span>
+      <input type="range" id="cDelay" min="80" max="1600" value="700" style="width:88px" title="time per step">
+      <span class="stepno" id="cDelayVal">700ms</span>
+    </span>
+  </div>
+</div>
+
+<div class="cstage" id="cStage">
+  <div class="col" id="cLeft">
+    <div class="sim-box">
+      <div class="sim-title"><span>Graph</span><span class="rhs" id="cGmeta"></span></div>
+      <div class="gwrap cg" id="cGwrap"><svg id="cGraph" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      <div class="legend" id="cLegend"></div>
+    </div>
+    <div class="sim-box">
+      <div class="sim-title"><span>One walk, growing in the middle</span><span class="rhs keep" id="cGlueMetaKeep"><span id="cGlueMeta"></span></span></div>
+      <div class="keep" id="cGlueKeep"><div class="glue" id="cGlueLive"></div></div>
+      <div class="keep walks" id="cWalksKeep"><div id="cWalksLive"></div></div>
+      <p class="tnote">Left of the bar: the stack, bottom to top. Right of it: the vertices already popped, in the order of \(\mathit{euler}\)[&nbsp;]. Read together they are one walk; a new closed walk is spliced in at the bar.</p>
+    </div>
+    <div class="sim-box">
+      <div class="sim-title"><span>Adjacency lists and <i style="text-transform:none">nextEdge</i></span><span class="rhs">entries the iterator has passed are struck out</span></div>
+      <div class="adjscroll" id="cAdj" style="max-height:330px"></div>
+    </div>
+  </div>
+  <div class="col" id="cRight">
+    <div class="side-a">
+    <div data-ord="1" class="sim-box">
+      <div class="sim-title"><span>What just happened</span><span class="rhs keep" id="cPhaseKeep"><span id="cPhaseName"></span></span></div>
+      <div class="status">
+        <div class="keep" id="cRegsKeep"><div class="regs" id="cRegs"></div></div>
+        <div class="keep" id="cNarrKeep"><div class="narr" id="cNarrLive"></div></div>
+      </div>
+    </div>
+    <div data-ord="3" class="sim-box">
+      <div class="sim-title"><span>Output and edge marks</span><span class="rhs" id="cArrMeta"></span></div>
+      <div class="arrays" id="cArrays"></div>
+    </div>
+    </div>
+    <div class="side-b">
+    <div data-ord="2" class="sim-box">
+      <div class="sim-title"><span>Algorithm</span><span class="rhs">the current step is highlighted</span></div>
+      <div class="code" id="cCode"></div>
+      <p class="cnote" id="cCodeNote"></p>
+    </div>
+    </div>
+  </div>
+</div>
+
+<details class="editor" id="cInpanel">
+  <summary>Input</summary>
+  <div class="editor-body">
+    <div>
+      <textarea id="cText" spellcheck="false"></textarea>
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="cDirected"> directed edges (digraph)</label>
+        <button class="pri" id="cLoad">Load graph</button>
+      </div>
+      <div class="row">
+        <span class="lbl">Neighbour order</span>
+        <select id="cOrder">
+          <option value="given">as listed in the input</option>
+          <option value="sorted">sorted by neighbour</option>
+        </select>
+      </div>
+      <div class="err" id="cErr"></div>
+    </div>
+    <div class="hint">
+      The <code>algs4</code> <code>Graph</code> / <code>Digraph</code> format: <code>V</code> and <code>E</code>, then one line <code>v w</code> per
+      edge (\(v \to w\) if &ldquo;directed edges&rdquo; is ticked), optionally followed by <code>V</code> lines of <code>x y</code> coordinates for the drawing, as written by the
+      graph editor. Vertices are 0-based in the file. Each edge \(vw\) is entered into adj[\(v\)] and adj[\(w\)] (digraph: into adj[\(v\)] only) in the order
+      of the input lines, unless &ldquo;sorted by neighbour&rdquo; is chosen; that order decides which walk is found.
+      Parallel edges and loops are allowed.
+      <br><br>
+      The listing assumes a connected graph. It starts at vertex 0 or, if exactly two vertices have odd degree, at the one with
+      the smaller number \((x)\). In a digraph, &ldquo;connected&rdquo; ignores directions, and \(x\) is the vertex with one
+      more out-edge than in-edges.
+      <br><br>
+      <b>Edge ids.</b> Edge \(e\) is the \(e\)-th edge line of the input, counted from 0. adj[\(v\)] stores pairs
+      \((w, e)\), shown as \(w\) with a small \(e\); both copies of an undirected edge carry the same id, so parallel
+      edges are told apart.
+    </div>
+  </div>
+</details>
+</section>
+
+<section class="tabpane" id="secSpace">
+
+<p class="subtitle">
+  The stack of the classic algorithm can grow to \(m\) entries. This variant finds an Eulerian cycle of a directed graph in \(O(m)\) time and \(O(n \lg m)\) bits of
   working space, with no stack. The walk explores by crossing <b>in-edges backwards</b> and grows an in-tree towards
-  <i>v</i><sub>0</sub> on the way; a vertex whose in-edges are all used <b>emits</b> its out-edges, its tree edge last &mdash;
-  and the edges come out as an Eulerian cycle, in order. Drag the splitters to rearrange the page.
+  \(v_{0}\) on the way; a vertex whose in-edges are all used <b>emits</b> its out-edges, its tree edge last &mdash;
+  and the edges come out as an Eulerian cycle, in order. Much is left open: the start vertex, the order of every list of
+  in-edges and of out-edges, and so which of several non-tree edges leaves first; every choice gives an Eulerian cycle
+  (try another start vertex or neighbour order under <i>Input</i>). Drag the splitters to rearrange the page.
   <span class="cite">Ziad Ismaili Alaoui, Detlef Plump, Sebastian Wild. <i>SOSA 2026</i>.
   <a href="https://www.wild-inter.net/publications/ismaili-alaoui-plump-wild-2026">paper</a> ·
   <a href="https://arxiv.org/abs/2508.05251">arXiv:2508.05251</a></span>
@@ -341,8 +745,9 @@ body { font-family: var(--wi-font-body); }
     </span>
   </div>
   <div class="ctl">
-    <label class="chk"><input type="checkbox" id="onebased" checked> vertices 1…<i>n</i></label>
+    <label class="chk"><input type="checkbox" id="onebased" checked> vertices 1…\(n\)</label>
   </div>
+  <input type="hidden" id="gpin" value="">
 </div>
 
 <div class="transport">
@@ -359,7 +764,7 @@ body { font-family: var(--wi-font-body); }
     </span>
     <span class="stepno" id="stepcount">— / —</span>
     <span class="ctl" style="gap:6px">
-      <span class="lbl">Speed</span>
+      <span class="lbl">Delay</span>
       <input type="range" id="speed" min="80" max="1600" value="700" style="width:88px" title="time per step">
       <span class="stepno" id="speedval">700ms</span>
     </span>
@@ -382,28 +787,32 @@ body { font-family: var(--wi-font-body); }
       <div class="sim-title"><span>Incidence lists and their iterators</span><span class="rhs">entries are edges, shown by their other endpoint</span></div>
       <div class="adjscroll" id="adj"></div>
       <div class="hgutter" id="g-adj" title="Drag to resize (double-click: default)"></div>
-      <p class="tnote" style="margin-top:4px"><i>itIn</i>[<i>v</i>] sweeps <span style="color:var(--wi-queue)"><i>N</i><sub>in</sub>(<i>v</i>)</span>, <i>itOut</i>[<i>v</i>] sweeps <i>N</i><sub>out</sub>(<i>v</i>). The caret &#9650; marks the edge an iterator returns next, or &perp; once it is exhausted; it is drawn strong for the iterator the current step works with.</p>
+      <p class="tnote" style="margin-top:4px">\(\mathit{itIn}[v]\) sweeps <span style="color:var(--wi-queue)">\(N_{\text{in}}(v)\)</span>, \(\mathit{itOut}[v]\) sweeps \(N_{\text{out}}(v)\). The caret &#9650; marks the edge an iterator returns next, or \(\bot\) once it is exhausted; it is drawn strong for the iterator the current step works with.</p>
     </div>
   </div>
 
   <div class="vgutter" id="g-cols" title="Drag to resize the columns (double-click: default)"></div>
 
   <div class="col" id="col-right">
-    <div class="sim-box">
+    <div class="side-a">
+    <div data-ord="1" class="sim-box">
       <div class="sim-title"><span>What just happened</span><span class="rhs" id="phasename"></span></div>
       <div class="status">
-        <div class="regs" id="regs"></div>
-        <div class="narr" id="narr"></div>
+        <div class="keep" id="regsKeep"><div class="regs" id="regs"></div></div>
+        <div class="keep" id="narrKeep"><div class="narr" id="narr"></div></div>
       </div>
     </div>
-    <div class="sim-box">
+    <div data-ord="3" class="sim-box">
+      <div class="sim-title"><span>Working memory</span><span class="rhs">five entries per vertex, \(O(n \lg m)\) bits</span></div>
+      <div class="arrays" id="arrays"></div>
+    </div>
+    </div>
+    <div class="side-b">
+    <div data-ord="2" class="sim-box">
       <div class="sim-title"><span>Algorithm</span><span class="rhs">the current step is highlighted</span></div>
       <div class="code" id="code"></div>
-      <p class="cnote"><i>N</i><sub>in</sub>(<i>v</i>) and <i>N</i><sub>out</sub>(<i>v</i>) are the incoming and outgoing incidence lists of <i>v</i>, holding <em>edges</em>; tail(<i>e</i>) and head(<i>e</i>) are the endpoints of <i>e</i>. An iterator supports hasNext and next (return the current edge, then advance).</p>
+      <p class="cnote">\(N_{\text{in}}(v)\) and \(N_{\text{out}}(v)\) are the incoming and outgoing incidence lists of \(v\), holding <em>edges</em>; tail\((e)\) and head\((e)\) are the endpoints of \(e\). An iterator supports hasNext and next (return the current edge, then advance).</p>
     </div>
-    <div class="sim-box">
-      <div class="sim-title"><span>Working memory</span><span class="rhs">five entries per vertex, <i>O</i>(<i>n</i>&#8201;lg&#8201;<i>m</i>) bits</span></div>
-      <div class="arrays" id="arrays"></div>
     </div>
   </div>
 </div>
@@ -422,6 +831,7 @@ body { font-family: var(--wi-font-body); }
         <select id="order">
           <option value="given">as listed in the input</option>
           <option value="sorted">sorted by neighbour</option>
+          <option value="reversed">as listed, backwards</option>
         </select>
       </div>
       <div class="err" id="gerr"></div>
@@ -434,7 +844,7 @@ body { font-family: var(--wi-font-body); }
       lists, unless &ldquo;sorted by neighbour&rdquo; is chosen.
       <br><br>
       The graph must be Eulerian: strongly connected (on the vertices with edges), and
-      <i>d</i><sup>+</sup>(<i>v</i>)&nbsp;=&nbsp;<i>d</i><sup>&#8722;</sup>(<i>v</i>) at every vertex.
+      \(d^{+}(v) = d^{-}(v)\) at every vertex.
       Parallel edges and self-loops are fine.
     </div>
   </div>
@@ -451,10 +861,146 @@ body { font-family: var(--wi-font-body); }
   </div>
 </details>
 
+</section>
+
+<section class="tabpane" id="secSkel" hidden>
+<p class="subtitle">
+  The directed version tells used edges from unused ones by the positions of its iterators alone. In an <b>undirected</b> graph every edge
+  stands in two lists and may have been used from its other end, so that trick is not available in general.
+  A different idea still gets by with \(O(n)\) stored edges, however many edges the graph has.
+  <b>1.&nbsp;Skeleton.</b> A spanning tree \(T\), plus a few edges \(P\) that repair the parities, is a small Eulerian graph that touches
+  every vertex; its Euler tour \(S\) has at most \(2n - 2\) edges. All other edges form closed walks, and each of them
+  has to be spliced into \(S\) somewhere.
+  <b>2.&nbsp;Rounds.</b> Follow \(S\). At every new vertex, read its edges to vertices not passed yet. Whatever now closes a walk through the
+  current vertex is written out right there, as a detour; everything else waits, and it can always be chosen as a <b>forest</b>, so
+  fewer than \(n\) edges wait at any time.
+  Both steps use one lemma: <b>every graph \(H\) contains a forest \(F\) such that all degrees in \(H - F\) are even</b>
+  (take a DFS forest of \(H\); bottom-up, a tree edge joins \(F\) exactly if the degrees below it sum to an odd number).
+  <span class="cite">Elena Grigorescu, Ziad Ismaili Alaoui, Tamio-Vesa Nakajima, Shayan Shirazi Mofrad, Sebastian Wild.
+  <i>Space-Efficient Hierholzer for Undirected Graphs.</i>
+  <a href="https://www.wild-inter.net/publications/undirected-hierholzer">paper</a> ·
+  <a href="https://arxiv.org/abs/2608.19081">arXiv:2608.19081</a></span>
+</p>
+
+<div class="controls">
+  <div class="ctl">
+    <label for="kPresets">Example</label>
+    <select id="kPresets"></select>
+  </div>
+  <div class="ctl">
+    <span class="lbl">Rounds</span>
+    <span class="seg">
+      <button id="kNaive" class="on" data-rounds="vertex" title="One round per vertex: the simple version">One vertex each</button>
+      <button id="kBatch" data-rounds="batch" title="Several vertices per round, until n different edges are read: this gives linear time">Batches</button>
+    </span>
+  </div>
+  <div class="ctl">
+    <span class="lbl">Detail</span>
+    <span class="seg">
+      <button id="kGranFine" class="on" title="Every step of the listing">Every step</button>
+      <button id="kGranCoarse" title="One snapshot per round">One per round</button>
+    </span>
+  </div>
+  <input type="hidden" id="kGpin" value="">
+</div>
+
+<div class="transport">
+  <div class="transport-row">
+    <span class="ctl" style="gap:6px">
+      <button id="kReset" class="icon" title="Back to the first step  (Home)" aria-label="Back to the first step">&#x21BA;</button>
+      <button id="kBack" class="icon" title="One step back  (←)" aria-label="One step back">&#x23EE;&#xFE0E;</button>
+      <button id="kStep" class="icon pri" title="One step forward  (→)" aria-label="One step forward">&#x23ED;&#xFE0E;</button>
+      <button id="kPlay" class="icon" title="Play / pause  (Space)" aria-label="Play">&#x25B6;&#xFE0E;</button>
+    </span>
+    <span class="progress">
+      <input type="range" id="kScrub" min="0" max="0" value="0" aria-label="Step">
+      <div class="phasebar" id="kPhase"></div>
+    </span>
+    <span class="stepno" id="kStepNo">— / —</span>
+    <span class="ctl" style="gap:6px">
+      <span class="lbl">Delay</span>
+      <input type="range" id="kDelay" min="80" max="2400" value="900" style="width:88px" title="time per step">
+      <span class="stepno" id="kDelayVal">900ms</span>
+    </span>
+  </div>
+</div>
+
+<div class="cstage" id="kStage">
+  <div class="col" id="kLeft">
+    <div class="sim-box">
+      <div class="sim-title"><span>Graph</span><span class="rhs" id="kGmeta"></span></div>
+      <div class="gwrap cg" id="kGwrap"><svg id="kGraph" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      <div class="legend" id="kLegend"></div>
+    </div>
+    <div class="sim-box">
+      <div class="sim-title"><span>The skeleton <i style="text-transform:none">S</i>, cut into <i style="text-transform:none">W</i><sub>1</sub>, …, <i style="text-transform:none">W<sub>n</sub></i></span><span class="rhs keep" id="kSkelMetaKeep"><span id="kSkelMeta"></span></span></div>
+      <div class="kstrip" id="kSkel"></div>
+    </div>
+    <div class="sim-box">
+      <div class="sim-title"><span>Output: the Euler tour</span><span class="rhs keep" id="kOutMetaKeep"><span id="kOutMeta"></span></span></div>
+      <div class="kstrip" id="kOut"></div>
+      <p class="tnote">Links: <span class="kc-red">skeleton pieces \(W_{i}\)</span> and <span class="kc-blue">detours \(C_{i}\)</span>, in the order in which they are written.</p>
+    </div>
+  </div>
+  <div class="col" id="kRight">
+    <div class="side-a">
+    <div data-ord="1" class="sim-box">
+      <div class="sim-title"><span>What just happened</span><span class="rhs keep" id="kPhaseKeep"><span id="kPhaseName"></span></span></div>
+      <div class="status">
+        <div class="keep" id="kRegsKeep"><div class="regs" id="kRegs"></div></div>
+        <div class="keep" id="kNarrKeep"><div class="narr" id="kNarr"></div></div>
+      </div>
+    </div>
+    <div data-ord="3" class="sim-box">
+      <div class="sim-title"><span>Working memory in the rounds</span><span class="rhs keep" id="kMemKeep"><span id="kMem"></span></span></div>
+      <table class="kstate">
+        <tr><th><span class="kc-green">\(F\)</span></th><td><div class="keep" id="kFKeep"><div id="kF"></div></div></td></tr>
+        <tr><th><span class="keep" id="kNLabKeep"><span class="kc-amber" id="kNLab"></span></span></th><td><div class="keep" id="kNKeep"><div id="kN"></div></div></td></tr>
+        <tr><th><span class="keep" id="kCLabKeep"><span class="kc-blue" id="kCLab"></span></span></th><td><div class="keep" id="kCKeep"><div id="kC"></div></div></td></tr>
+      </table>
+      <p class="tnote">Kept at any time: the skeleton (at most \(2n - 2\) edges), the forest \(F\) (at most \(n - 1\)) and the edges
+      just read. On a graph this small that is most of it; the point is that the bound does not grow with \(m\).</p>
+    </div>
+    </div>
+    <div class="side-b">
+    <div data-ord="2" class="sim-box">
+      <div class="sim-title"><span>Algorithm</span><span class="rhs">the current step is highlighted</span></div>
+      <div class="code" id="kCode"></div>
+    </div>
+    </div>
+  </div>
+</div>
+
+<details class="editor" id="kInpanel">
+  <summary>Input</summary>
+  <div class="editor-body">
+    <div>
+      <textarea id="kText" spellcheck="false"></textarea>
+      <div class="row">
+        <button class="pri" id="kLoad">Load graph</button>
+      </div>
+      <div class="err" id="kErr"></div>
+    </div>
+    <div class="hint">
+      The <code>algs4</code> <code>Graph</code> format: <code>V</code> and <code>E</code>, then one line <code>v w</code> per edge, optionally
+      followed by <code>V</code> lines of <code>x y</code> coordinates for the drawing, as written by the graph editor. Vertices are 0-based in
+      the file and shown as letters (A = 0, B = 1, …), so that they are not mixed up with the numbers 1, …, \(n\) that the algorithm hands out.
+      The graph must be connected with all degrees even; parallel edges and loops are allowed.
+      <br><br>
+      The depth-first searches follow the order of the input lines, and the skeleton starts at vertex A.
+      <br><br>
+      <b>Batches.</b> One round per vertex can cost quadratic time, because the waiting forest is searched again in every round.
+      Reading several vertices per round, until \(n\) different edges have come together, gives \(O(m)\) time. Then parallel
+      copies of an edge have to be bundled, so that a batch stays small: an odd number of copies travels as one edge.
+    </div>
+  </div>
+</details>
+</section>
+
 <script>
 
 /* ══════════════════════════════════════════════════════════════════════
-   Space-Efficient Hierholzer — interactive walkthrough
+   Tab 2: Space-Efficient Hierholzer — interactive walkthrough
    Ismaili Alaoui, Plump & Wild, SOSA 2026 (arXiv:2508.05251)
 
    Sections
@@ -485,6 +1031,7 @@ function buildGraph(n, edgeList, order, pos) {
             inAdj[v].sort((a, b) => edges[a].u - edges[b].u || a - b);
         }
     }
+    if (order === 'reversed') for (let v = 0; v < n; v++) { outAdj[v].reverse(); inAdj[v].reverse(); }
     return { n, edges, outAdj, inAdj, pos: pos || null };
 }
 const dOut = (G, v) => G.outAdj[v].length;
@@ -677,11 +1224,11 @@ function generateFrames(G, v0) {
     };
 
     snap([1, 2, 3, 4, 5, 6],
-        `Initialise: every vertex gets two iterators, standing at the front of <i>N</i><sub>in</sub>(<i>v</i>) and <i>N</i><sub>out</sub>(<i>v</i>); nothing is visited, and <i>parent</i> and <i>reserved</i> are empty (&perp;).`);
+        `Initialise: every vertex gets two iterators, standing at the front of \\(N_{\\text{in}}(v)\\) and \\(N_{\\text{out}}(v)\\); nothing is visited, and \\(\\mathit{parent}\\) and \\(\\mathit{reserved}\\) are empty \\((\\bot)\\).`);
 
     u = v0; visited[v0] = true; emitted = 0;
     snap([8],
-        `Start at ${U(v0)} = <i>v</i><sub>0</sub>: mark it visited. No edge has been emitted yet.`,
+        `Start at ${U(v0)} = \\(v_{0}\\): mark it visited. No edge has been emitted yet.`,
         { major: true, flash: [['visited', v0]] });
 
     let guard = 0;
@@ -692,12 +1239,12 @@ function generateFrames(G, v0) {
             /* ── search: cross an in-edge backwards ─────────────────── */
             const e = ins[itIn[u]], v = G.edges[e].u;
             snap([10, 11],
-                `<i>emitted</i> = ${emitted} &lt; ${m}. <i>itIn</i>[${L(u)}] still has an edge to return, ${E(e)}, so this is a <span class="tagSky">search</span> step.`,
+                `\\(\\mathit{emitted}\\) = ${emitted} &lt; ${m}. \\(\\mathit{itIn}\\)[${L(u)}] still has an edge to return, ${E(e)}, so this is a <span class="tagSky">search</span> step.`,
                 { test: true, live: 'in', peek: { list: 'in', e } });
 
             itIn[u]++;
             snap([12],
-                `<i>e</i> &larr; <i>next</i>(<i>itIn</i>[${L(u)}]) = ${E(e)}, and <i>v</i> &larr; <i>tail</i>(<i>e</i>) = ${U(v)}. The iterator moves past <i>e</i>; it will never return it again.`,
+                `\\(e\\) &larr; next(\\(\\mathit{itIn}\\)[${L(u)}]) = ${E(e)}, and \\(v\\) &larr; tail\\((e)\\) = ${U(v)}. The iterator moves past \\(e\\); it will never return it again.`,
                 { focus: e, dir: 'rev', live: 'in', flash: [['itIn', u]] });
 
             if (!visited[v]) {
@@ -705,7 +1252,7 @@ function generateFrames(G, v0) {
                 if (v !== v0) parent[v] = u;
                 colour[e] = RED;
                 snap([13, 14, 15],
-                    `${U(v)} is reached for the first time: <i>visited</i>[${L(v)}] &larr; true and <i>parent</i>[${L(v)}] &larr; ${L(u)}. So ${E(e)} becomes ${L(v)}&rsquo;s <span class="tagRed">tree edge</span>.`,
+                    `${U(v)} is reached for the first time: \\(\\mathit{visited}\\)[${L(v)}] &larr; true and \\(\\mathit{parent}\\)[${L(v)}] &larr; ${L(u)}. So ${E(e)} becomes ${L(v)}&rsquo;s <span class="tagRed">tree edge</span>.`,
                     { focus: e, dir: 'rev', live: 'in', flash: [['visited', v], ['parent', v]] });
             } else {
                 colour[e] = GREEN;
@@ -715,13 +1262,13 @@ function generateFrames(G, v0) {
             }
             const from = u; u = v;
             snap([16],
-                `<span class="tagSky">Search</span>: walk from ${U(from)} backwards along ${E(e)}. The current vertex is now <i>u</i> = ${U(v)}.`,
+                `<span class="tagSky">Search</span>: walk from ${U(from)} backwards along ${E(e)}. The current vertex is now \\(u\\) = ${U(v)}.`,
                 { focus: e, dir: 'rev', major: true, from });
 
         } else {
             /* ── emit: leave u along an out-edge ───────────────────── */
             snap([10, 11, 17],
-                `<i>emitted</i> = ${emitted} &lt; ${m}, but <i>itIn</i>[${L(u)}] is exhausted &mdash; every in-edge of ${U(u)} has been crossed. So ${U(u)} <b>emits</b>: ask <span class="sc">NextExit</span>(${L(u)}) where to go.`,
+                `\\(\\mathit{emitted}\\) = ${emitted} &lt; ${m}, but \\(\\mathit{itIn}\\)[${L(u)}] is exhausted &mdash; every in-edge of ${U(u)} has been crossed. So ${U(u)} <b>emits</b>: ask <span class="sc">NextExit</span>(${L(u)}) where to go.`,
                 { test: true, live: 'out' });
 
             let e = NONE;
@@ -730,22 +1277,31 @@ function generateFrames(G, v0) {
                 const x = outs[itOut[u]], w = G.edges[x].v;
                 itOut[u]++;
                 snap([21, 22],
-                    `<i>itOut</i>[${L(u)}] has another edge: <i>e</i> &larr; <i>next</i>(<i>itOut</i>[${L(u)}]) = ${E(x)}.`,
+                    `\\(\\mathit{itOut}\\)[${L(u)}] has another edge: \\(e\\) &larr; next(\\(\\mathit{itOut}\\)[${L(u)}]) = ${E(x)}.`,
                     { focus: x, dir: 'fwd', call: 18, live: 'out', flash: [['itOut', u]] });
                 if (reserved[u] === NONE && w === parent[u]) {
                     reserved[u] = x;
                     snap([23, 24],
-                        `<i>reserved</i>[${L(u)}] = &perp; and <i>head</i>(<i>e</i>) = ${L(w)} = <i>parent</i>[${L(u)}]: this is ${L(u)}&rsquo;s <span class="tagRed">tree edge</span>. Hold it back in <i>reserved</i>[${L(u)}] and try the next out-edge.`,
+                        `\\(\\mathit{reserved}\\)[${L(u)}] = \\(\\bot\\) and head\\((e)\\) = ${L(w)} = \\(\\mathit{parent}\\)[${L(u)}]: this is ${L(u)}&rsquo;s <span class="tagRed">tree edge</span>. Hold it back in \\(\\mathit{reserved}\\)[${L(u)}] and try the next out-edge.`,
                         { focus: x, dir: 'fwd', call: 18, live: 'out', flash: [['reserved', u]] });
                 } else {
                     const why = parent[u] === NONE
-                        ? `${U(u)} = <i>v</i><sub>0</sub> has <i>parent</i> = &perp;, so it has no tree edge to hold back`
+                        ? `${U(u)} = \\(v_{0}\\) has \\(\\mathit{parent} = \\bot\\), so it has no tree edge to hold back`
                         : reserved[u] !== NONE
                             ? `the tree edge of ${U(u)} is already reserved`
-                            : `<i>head</i>(<i>e</i>) = ${L(w)} &ne; <i>parent</i>[${L(u)}] = ${L(parent[u])}`;
+                            : `head\\((e)\\) = ${L(w)} &ne; \\(\\mathit{parent}\\)[${L(u)}] = ${L(parent[u])}`;
+                    /* the other out-edges that could leave now: all unused ones but the tree edge */
+                    let hold = reserved[u] === NONE && parent[u] !== NONE;
+                    const alts = outs.slice(itOut[u]).filter(y => {
+                        if (hold && G.edges[y].v === parent[u]) { hold = false; return false; }
+                        return true;
+                    });
+                    const free = !alts.length ? '' :
+                        ` It is simply the next one in \\(N_{\\text{out}}\\)(${L(u)}): ${alts.map(E).join(' or ')} would be just as good &mdash; the order of the list is arbitrary, ` +
+                        (parent[u] === NONE ? `and \\(v_{0}\\) has no tree edge that would have to wait.` : `only the <span class="tagRed">tree edge</span> has to wait.`);
                     snap([23, 25, 26],
-                        `${why} &mdash; return <i>e</i> = ${E(x)}.`,
-                        { focus: x, dir: 'fwd', call: 18, live: 'out' });
+                        `${why} &mdash; return \\(e\\) = ${E(x)}.${free}`,
+                        { focus: x, dir: 'fwd', call: 18, live: 'out', alts });
                     e = x;
                     break;
                 }
@@ -754,23 +1310,23 @@ function generateFrames(G, v0) {
                 e = reserved[u];
                 if (e === NONE) { snap([], 'Ran out of outgoing edges — the graph is not Eulerian.', { major: true, done: true }); break; }
                 snap([21, 27],
-                    `<i>itOut</i>[${L(u)}] is exhausted: all other out-edges of ${U(u)} are spent. Return <i>reserved</i>[${L(u)}] = ${E(e)} &mdash; ${L(u)}&rsquo;s final departure, along its <span class="tagRed">tree edge</span>.`,
+                    `\\(\\mathit{itOut}\\)[${L(u)}] is exhausted: all other out-edges of ${U(u)} are spent. Return \\(\\mathit{reserved}\\)[${L(u)}] = ${E(e)} &mdash; ${L(u)}&rsquo;s final departure, along its <span class="tagRed">tree edge</span>.`,
                     { focus: e, dir: 'fwd', call: 18, live: 'out' });
             }
 
             const w = G.edges[e].v;
             colour[e] = OUT; emitted++; num[e] = emitted; tourV.push(w);
             snap([18, 19],
-                `<b>emit</b>(${E(e)}): edge <span class="num">${emitted}</span> of the Eulerian cycle. <i>emitted</i> = <span class="num">${emitted}</span> of ${m}.`,
+                `<b>emit</b>(${E(e)}): edge <span class="num">${emitted}</span> of the Eulerian cycle. \\(\\mathit{emitted}\\) = <span class="num">${emitted}</span> of ${m}.`,
                 { focus: e, dir: 'fwd', live: 'out' });
             const from = u; u = w;
             snap([20],
-                `<b>Emit</b>: leave ${U(from)} along ${E(e)}. The current vertex is now <i>u</i> = <i>head</i>(<i>e</i>) = ${U(w)}.`,
+                `<b>Emit</b>: leave ${U(from)} along ${E(e)}. The current vertex is now \\(u\\) = head\\((e)\\) = ${U(w)}.`,
                 { focus: e, dir: 'fwd', major: true, from });
         }
     }
     if (emitted >= m) snap([10],
-        `<i>emitted</i> = <i>m</i> = <span class="num">${m}</span>: done. The emitted edges form an Eulerian cycle, produced in order, with five entries of working memory per vertex and no stack.`,
+        `\\(\\mathit{emitted} = m\\) = <span class="num">${m}</span>: done. The emitted edges form an Eulerian cycle, produced in order, with five entries of working memory per vertex and no stack.`,
         { major: true, done: true });
     return frames;
 }
@@ -1001,7 +1557,7 @@ function buildAdj() {
             const box = document.createElement('div');
             box.className = 'lst ' + kind;
             const nm = document.createElement('span');
-            nm.className = 'lname'; nm.innerHTML = name;
+            nm.className = 'lname'; WIKit.html(nm, name);
             box.appendChild(nm);
             arr.forEach((ei, j) => {
                 if (j) { const lk = document.createElement('span'); lk.className = 'link'; lk.innerHTML = '&rarr;'; box.appendChild(lk); }
@@ -1018,15 +1574,15 @@ function buildAdj() {
             /* the end marker doubles as the "exhausted" position of the iterator */
             const end = document.createElement('span');
             end.className = 'nil';
-            end.innerHTML = arr.length ? '&rarr;&#8201;&perp;' : '&perp;';
+            WIKit.html(end, arr.length ? '&rarr;&#8201;\\(\\bot\\)' : '\\(\\bot\\)');
             box.appendChild(end);
             const caret = document.createElement('div');
             caret.className = 'caret ' + kind;
             box.appendChild(caret);
             return { box, end, caret };
         };
-        const inL = mk('in', '<i>N</i><sub>in</sub>', G.inAdj[v], false);
-        const outL = mk('out', '<i>N</i><sub>out</sub>', G.outAdj[v], true);
+        const inL = mk('in', '\\(N_{\\text{in}}\\)', G.inAdj[v], false);
+        const outL = mk('out', '\\(N_{\\text{out}}\\)', G.outAdj[v], true);
         lists.appendChild(inL.box); lists.appendChild(outL.box);
         row.appendChild(lab); row.appendChild(lists);
         host.appendChild(row);
@@ -1045,7 +1601,7 @@ function buildArrays() {
         const tr = document.createElement('tr');
         if (cls) tr.className = cls;
         const th = document.createElement('th');
-        th.className = 'rowh'; th.innerHTML = label; tr.appendChild(th);
+        th.className = 'rowh'; WIKit.html(th, label); tr.appendChild(th);
         const out = [];
         for (let v = 0; v < G.n; v++) {
             const td = document.createElement(cls === 'hdr' ? 'th' : 'td');
@@ -1055,73 +1611,65 @@ function buildArrays() {
         tbl.appendChild(tr); return out;
     };
     ref.arr = {
-        hdr: mkRow('hdr', 'vertex <i>v</i>'),
-        itIn: mkRow('', '<i>itIn</i>'),
-        itOut: mkRow('', '<i>itOut</i>'),
-        visited: mkRow('', '<i>visited</i>'),
-        parent: mkRow('', '<i>parent</i>'),
-        reserved: mkRow('', '<i>reserved</i>')
+        hdr: mkRow('hdr', 'vertex \\(v\\)'),
+        itIn: mkRow('', '\\(\\mathit{itIn}\\)'),
+        itOut: mkRow('', '\\(\\mathit{itOut}\\)'),
+        visited: mkRow('', '\\(\\mathit{visited}\\)'),
+        parent: mkRow('', '\\(\\mathit{parent}\\)'),
+        reserved: mkRow('', '\\(\\mathit{reserved}\\)')
     };
     for (let v = 0; v < G.n; v++) ref.arr.hdr[v].textContent = Lp(v);
     host.appendChild(tbl);
     const note = document.createElement('p');
     note.className = 'tnote';
-    note.innerHTML = 'An iterator is shown as <i>k</i>/<i>d</i>: it has returned <i>k</i> of the <i>d</i> edges in its list (grey once exhausted). <i>reserved</i> holds an edge, <i>parent</i> a vertex.';
+    WIKit.html(note, 'An iterator is shown as \\(k\\)/\\(d\\): it has returned \\(k\\) of the \\(d\\) edges in its list (grey once exhausted). \\(\\mathit{reserved}\\) holds an edge, \\(\\mathit{parent}\\) a vertex.');
     host.appendChild(note);
 }
 
 /* ── pseudocode ──────────────────────────────────────────────────────── */
 /* [line number or null, indentation, html]. Numbers and wording follow the
    reformulated pseudocode exactly; null rows are unnumbered. */
-const NIN = x => `<i>N</i><sub>in</sub>(${x})`, NOUT = x => `<i>N</i><sub>out</sub>(${x})`;
-const FN = s => `<span class="fn">${s}</span>`, SC = s => `<span class="sc">${s}</span>`;
-const CM = s => `<span class="cm">   // ${s}</span>`;
-const V0 = '<i>v</i><sub>0</sub>', BOT = '&perp;';
+/* [number or null, source]: the reformulated pseudocode, word for word; set by the kit (README, "Code panels").
+   Null rows are unnumbered. */
 const CODE = [
-    [null, 0, `<b>Algorithm</b> ${SC('Eulerian-Cycle')}(<i>G</i>, ${V0})`],
-    [null, 1, `<b>Input:</b>  Eulerian digraph <i>G</i> = (<i>V</i>,&#8201;<i>E</i>), <i>n</i> = |<i>V</i>|, <i>m</i> = |<i>E</i>|, start vertex ${V0}`],
-    [null, 1, `<b>Output:</b> the edges of an Eulerian cycle, emitted in order`],
-    [1, 0, `<b>for each</b> <i>v</i> &isin; <i>V</i> <b>do</b>`],
-    [2, 1, `<i>itIn</i>[<i>v</i>] &larr; iterator over ${NIN('<i>v</i>')}`],
-    [3, 1, `<i>itOut</i>[<i>v</i>] &larr; iterator over ${NOUT('<i>v</i>')}`],
-    [4, 1, `<i>visited</i>[<i>v</i>] &larr; false`],
-    [5, 1, `<i>parent</i>[<i>v</i>] &larr; ${BOT}${CM(`<i>v</i>&rsquo;s tree edge is <i>v</i> &rarr; <i>parent</i>[<i>v</i>]`)}`],
-    [6, 1, `<i>reserved</i>[<i>v</i>] &larr; ${BOT}${CM(`that tree edge, held back for <i>v</i>&rsquo;s final departure`)}`],
-    [7, 0, ``],
-    [8, 0, `<i>u</i> &larr; ${V0} ;  <i>visited</i>[${V0}] &larr; true ;  <i>emitted</i> &larr; 0`],
-    [9, 0, ``],
-    [10, 0, `<b>while</b> <i>emitted</i> &lt; <i>m</i> <b>do</b>`],
-    [11, 1, `<b>if</b> ${FN('hasNext')}(<i>itIn</i>[<i>u</i>]) <b>then</b>${CM('search: cross an in-edge backwards')}`],
-    [12, 2, `<i>e</i> &larr; ${FN('next')}(<i>itIn</i>[<i>u</i>]) ;  <i>v</i> &larr; ${FN('tail')}(<i>e</i>)`],
-    [13, 2, `<b>if not</b> <i>visited</i>[<i>v</i>] <b>then</b>`],
-    [14, 3, `<i>visited</i>[<i>v</i>] &larr; true`],
-    [15, 3, `<b>if</b> <i>v</i> &ne; ${V0} <b>then</b> <i>parent</i>[<i>v</i>] &larr; <i>u</i>${CM('<i>e</i> = <i>v</i>&rarr;<i>u</i> becomes <i>v</i>&rsquo;s tree edge')}`],
-    [16, 2, `<i>u</i> &larr; <i>v</i>`],
-    [17, 1, `<b>else</b>${CM('emit: leave <i>u</i> along an out-edge')}`],
-    [18, 2, `<i>e</i> &larr; ${SC('NextExit')}(<i>u</i>)`],
-    [19, 2, `${FN('emit')}(<i>e</i>) ;  <i>emitted</i> &larr; <i>emitted</i> + 1`],
-    [20, 2, `<i>u</i> &larr; ${FN('head')}(<i>e</i>)`],
-    [null, 0, ``],
-    [null, 0, `<b>function</b> ${SC('NextExit')}(<i>u</i>)${CM(`${NOUT('<i>u</i>')} in order, tree edge last`)}`],
-    [21, 1, `<b>while</b> ${FN('hasNext')}(<i>itOut</i>[<i>u</i>]) <b>do</b>`],
-    [22, 2, `<i>e</i> &larr; ${FN('next')}(<i>itOut</i>[<i>u</i>])`],
-    [23, 2, `<b>if</b> <i>reserved</i>[<i>u</i>] = ${BOT} <b>and</b> ${FN('head')}(<i>e</i>) = <i>parent</i>[<i>u</i>] <b>then</b>`],
-    [24, 3, `<i>reserved</i>[<i>u</i>] &larr; <i>e</i>${CM('save it; take the following one')}`],
-    [25, 2, `<b>else</b>`],
-    [26, 3, `<b>return</b> <i>e</i>`],
-    [27, 1, `<b>return</b> <i>reserved</i>[<i>u</i>]${CM('<i>u</i>&rsquo;s last departure, along its tree edge')}`]
+    [null, '**Algorithm** <span class="sc">Eulerian-Cycle</span>($G$, $v_0$)'],
+    [null, '    **Input:**  Eulerian digraph $G = (V,E)$, $n = |V|$, $m = |E|$, start vertex $v_0$'],
+    [null, '    **Output:** the edges of an Eulerian cycle, emitted in order'],
+    [1, 'for each $v \\in V$ do'],
+    [2, '    $\\mathit{itIn}[v] \\gets$ iterator over $N_{\\text{in}}(v)$'],
+    [3, '    $\\mathit{itOut}[v] \\gets$ iterator over $N_{\\text{out}}(v)$'],
+    [4, '    $\\mathit{visited}[v] \\gets \\mathit{false}$'],
+    [5, '    $\\mathit{parent}[v] \\gets \\bot$ ▷ $v$’s tree edge is $v \\to \\mathit{parent}[v]$'],
+    [6, '    $\\mathit{reserved}[v] \\gets \\bot$ ▷ that tree edge, held back for $v$’s final departure'],
+    [7, ''],
+    [8, '$u \\gets v_0$ ;  $\\mathit{visited}[v_0] \\gets \\mathit{true}$ ;  $\\mathit{emitted} \\gets 0$'],
+    [9, ''],
+    [10, 'while $\\mathit{emitted} < m$ do'],
+    [11, '    if hasNext($\\mathit{itIn}[u]$) then ▷ search: cross an in-edge backwards'],
+    [12, '        $e \\gets$ next($\\mathit{itIn}[u]$) ;  $v \\gets$ tail($e$)'],
+    [13, '        if not $\\mathit{visited}[v]$ then'],
+    [14, '            $\\mathit{visited}[v] \\gets \\mathit{true}$'],
+    [15, '            if $v \\ne v_0$ then $\\mathit{parent}[v] \\gets u$ ▷ $e = v \\to u$ becomes $v$’s tree edge'],
+    [16, '        $u \\gets v$'],
+    [17, '    else ▷ emit: leave $u$ along an out-edge'],
+    [18, '        $e \\gets$ <span class="sc">NextExit</span>($u$)'],
+    [19, '        emit($e$) ;  $\\mathit{emitted} \\gets \\mathit{emitted} + 1$'],
+    [20, '        $u \\gets$ head($e$)'],
+    [null, ''],
+    [null, 'function <span class="sc">NextExit</span>($u$) ▷ $N_{\\text{out}}(u)$ in order, tree edge last'],
+    [21, '    while hasNext($\\mathit{itOut}[u]$) do'],
+    [22, '        $e \\gets$ next($\\mathit{itOut}[u]$)'],
+    [23, '        if $\\mathit{reserved}[u] = \\bot$ and head($e$) $= \\mathit{parent}[u]$ then'],
+    [24, '            $\\mathit{reserved}[u] \\gets e$ ▷ save it; take the following one'],
+    [25, '        else'],
+    [26, '            return $e$'],
+    [27, '    return $\\mathit{reserved}[u]$ ▷ $u$’s last departure, along its tree edge']
 ];
 function buildCode() {
-    const host = $('code');
-    host.innerHTML = '';
     ref.code = {};
-    for (const [no, ind, html] of CODE) {
-        const d = document.createElement('div');
-        d.className = 'cl' + (html ? '' : ' blank') + (no === null && html ? ' unnum' : '');
-        d.innerHTML = `<span class="no">${no === null ? '' : no}</span><span class="txt">${'    '.repeat(ind)}${html}</span>`;
-        host.appendChild(d);
-        if (no !== null) ref.code[no] = d;
-    }
+    const els = WIKit.code($('code'), CODE.map(r => r[1]), { html: true, comment: '▷', indent: 4, kw: ['for', 'each', 'do', 'while', 'if', 'then', 'else', 'not', 'and', 'return', 'function'],
+        nonum: CODE.map((r, i) => r[0] === null ? i + 1 : 0).filter(Boolean), hide: CODE.map((r, i) => r[0] !== null && !r[1] ? i + 1 : 0).filter(Boolean) });
+    els.forEach((d, i) => { if (CODE[i][0] !== null) ref.code[CODE[i][0]] = d; });
 }
 
 /* ══════════════════════════════════════════════════════════════════════
@@ -1134,23 +1682,41 @@ const STYLE = {
     out: { stroke: '#46433a', w: 2.6, dash: '7 4' }      // --wi-ink
 };
 
+const edgeTxt = e => e < 0 ? '⊥' : `${Lp(G.edges[e].u)}→${Lp(G.edges[e].v)}`;
+function regsText(F) {
+    const m = G.edges.length, hasU = F.u >= 0;
+    return hasU
+        ? `<b>emitted</b> = ${F.emitted} / ${m} &nbsp;·&nbsp; <b>u</b> = ${Lp(F.u)} &nbsp;·&nbsp; ` +
+          `hasNext(\\(\\mathit{itIn}\\)[${Lp(F.u)}]) = ${F.itIn[F.u] < dIn(G, F.u) ? 'true' : 'false'} &nbsp;·&nbsp; ` +
+          `\\(\\mathit{parent}\\)[${Lp(F.u)}] = ${F.parent[F.u] < 0 ? '⊥' : Lp(F.parent[F.u])} &nbsp;·&nbsp; ` +
+          `\\(\\mathit{reserved}\\)[${Lp(F.u)}] = ${edgeTxt(F.reserved[F.u])}`
+        : `<b>emitted</b> = – &nbsp;·&nbsp; <b>u</b> = –`;
+}
+/* nothing jumps: invisible copies of every version of the two text boxes hold them open */
+function reserveHeights() {
+    const ghosts = (id, htmls) => {
+        const box = $(id);
+        box.querySelectorAll(':scope > .ghost').forEach(x => x.remove());
+        const live = box.lastElementChild;
+        [...new Set(htmls)].forEach(h => {
+            const d = document.createElement('div'); d.className = 'ghost ' + live.className; d.setAttribute('aria-hidden', 'true');
+            WIKit.html(d, h); box.insertBefore(d, live);
+        });
+    };
+    ghosts('narrKeep', frames.map(F => F.desc));
+    ghosts('regsKeep', frames.map(regsText));
+}
 function paint(animate) {
     if (!view.length) return;
     const F = view[idx];
     const m = G.edges.length, hasU = F.u >= 0;
 
-    for (const k in ref.code) ref.code[k].classList.remove('hot', 'call');
+    for (const k in ref.code) ref.code[k].classList.remove('cur', 'call');
     if (F.call && ref.code[F.call]) ref.code[F.call].classList.add('call');
-    for (const n of F.lines) if (ref.code[n]) ref.code[n].classList.add('hot');
+    for (const n of F.lines) if (ref.code[n]) ref.code[n].classList.add('cur');
 
-    const edgeTxt = e => e < 0 ? '⊥' : `${Lp(G.edges[e].u)}→${Lp(G.edges[e].v)}`;
-    $('regs').innerHTML = hasU
-        ? `<b>emitted</b> = ${F.emitted} / ${m} &nbsp;·&nbsp; <b>u</b> = ${Lp(F.u)} &nbsp;·&nbsp; ` +
-          `<i>hasNext</i>(<i>itIn</i>[${Lp(F.u)}]) = ${F.itIn[F.u] < dIn(G, F.u) ? 'true' : 'false'} &nbsp;·&nbsp; ` +
-          `<i>parent</i>[${Lp(F.u)}] = ${F.parent[F.u] < 0 ? '⊥' : Lp(F.parent[F.u])} &nbsp;·&nbsp; ` +
-          `<i>reserved</i>[${Lp(F.u)}] = ${edgeTxt(F.reserved[F.u])}`
-        : `<b>emitted</b> = – &nbsp;·&nbsp; <b>u</b> = –`;
-    $('narr').innerHTML = F.desc;
+    WIKit.html($('regs'), regsText(F));
+    WIKit.html($('narr'), F.desc);
 
     /* graph */
     ref.edge.forEach((r, i) => {
@@ -1159,11 +1725,11 @@ function paint(animate) {
         r.path.setAttribute('stroke-width', st.w);
         r.path.setAttribute('stroke-dasharray', st.dash);
         r.arrow.setAttribute('fill', st.stroke);
-        const peek = F.peek && F.peek.e === i;
-        if (F.focus === i || peek) {
-            r.halo.setAttribute('stroke', (F.focus === i ? F.dir === 'rev' : true) ? '#2a6a63' : '#b07d18');
+        const peek = F.peek && F.peek.e === i, alt = !!F.alts && F.alts.includes(i);
+        if (F.focus === i || peek || alt) {
+            r.halo.setAttribute('stroke', alt ? '#b07d18' : (F.focus === i ? F.dir === 'rev' : true) ? '#2a6a63' : '#b07d18');
             r.halo.setAttribute('stroke-width', 11);
-            r.halo.setAttribute('stroke-opacity', peek ? .16 : .34);
+            r.halo.setAttribute('stroke-opacity', alt ? .2 : peek ? .16 : .34);
         } else if (F.colour[i] === OUT) {
             r.halo.setAttribute('stroke', '#f5ebd9');
             r.halo.setAttribute('stroke-width', 7);
@@ -1214,7 +1780,7 @@ function paint(animate) {
             const c = ref.cell[ei].out;
             const isRes = F.reserved[v] === ei && F.colour[ei] !== OUT;
             const cur = F.focus === ei && F.dir === 'fwd';
-            c.el.className = 'cell' + (isRes ? ' reserved' : (j < F.itOut[v] && !cur ? ' used' : '')) + (cur ? ' cur' : '');
+            c.el.className = 'cell' + (isRes ? ' reserved' : (j < F.itOut[v] && !cur ? ' used' : '')) + (cur ? ' cur' : '') + (F.alts && F.alts.includes(ei) ? ' alt' : '');
             c.mark.textContent = isRes ? 'R' : '';
         });
         placeCaret(v, F);
@@ -1243,7 +1809,7 @@ function paint(animate) {
     $('tourmeta').textContent = `${F.emitted} of ${m} edges emitted`;
 
     $('stepcount').textContent = `${idx + 1} / ${view.length}`;
-    $('gmeta').innerHTML = `<i>n</i> = ${G.n}, <i>m</i> = ${m}, <i>v</i><sub>0</sub> = ${Lp(v0)}`;
+    WIKit.html($('gmeta'), `\\(n\\) = ${G.n}, \\(m\\) = ${m}, \\(v_{0}\\) = ${Lp(v0)}`);
     renderPhases();
     $('scrub').max = Math.max(0, view.length - 1);
     $('scrub').value = idx;
@@ -1394,6 +1960,7 @@ function togglePlay() { playTimer ? stopPlay() : startPlay(); }
 
 function regenerate(anchorRaw) {
     frames = generateFrames(G, v0);
+    reserveHeights();
     rebuildView(anchorRaw);
     paint(false);
 }
@@ -1438,6 +2005,29 @@ function setErr(msg, ok) {
 }
 
 const PRESETS = [
+    {
+        /* v0 has two out-edges and no tree edge; vertex 2 has two non-tree out-edges with its tree edge
+           between them in N_out; the search stops at v0 before 2→4→5→2 is found and resumes at 2 later */
+        name: 'Two hubs — free choices; the search resumes later',
+        text: `7 10
+0 1
+0 6
+1 2
+6 2
+5 2
+3 0
+2 4
+2 3
+2 0
+4 5
+0 1.1
+1.5 0
+3 1.1
+1.5 3.3
+4.5 0.2
+4.5 2
+1.5 1.9`
+    },
     {
         name: 'Worked example from the paper (Figure 3)',
         text: `6 8
@@ -1828,6 +2418,9 @@ function fillPresets() {
         o.value = i; o.textContent = p.name;
         sel.appendChild(o);
     });
+    const oc = document.createElement('option');
+    oc.value = 'custom'; oc.textContent = '— custom graph —';
+    sel.appendChild(oc);
 }
 
 function loadFromText(text) {
@@ -1847,6 +2440,7 @@ function loadPreset(i) {
     const p = PRESETS[i];
     $('gtext').value = p.text;
     stopPlay();
+    $('gpin').value = '';
     if (loadFromText(p.text)) $('presets').value = String(i);
 }
 
@@ -1862,7 +2456,14 @@ function wire() {
     };
     $('gran-fine').onclick = () => setGran(false);
     $('gran-coarse').onclick = () => setGran(true);
-    $('presets').onchange = e => { if (e.target.value !== '') loadPreset(+e.target.value); };
+    $('presets').onchange = e => { if (e.target.value !== 'custom') loadPreset(+e.target.value); };
+    $('gpin').addEventListener('change', () => {
+        if (!$('gpin').value) return;
+        const t = $('gpin').value.split(';').join('\n');
+        $('gtext').value = t; stopPlay();
+        if (loadFromText(t)) markCustom();
+    });
+    window.addEventListener('wi-tab', () => stopPlay());
     $('startv').onchange = e => { stopPlay(); v0 = +e.target.value; regenerate(null); };
     $('onebased').onchange = e => {
         labelBase = e.target.checked ? 1 : 0;
@@ -1876,6 +2477,11 @@ function wire() {
         stopPlay(); setGraph(spec, true);
     };
     $('b-load').onclick = () => { stopPlay(); if (loadFromText($('gtext').value)) markCustom(); };
+    /* a graph that is not one of the examples is kept in the address as one compact field */
+    document.addEventListener('click', e => {
+        if (e.target.id === 'b-load' || e.target.id === 'b-random')
+            $('gpin').value = $('presets').value === 'custom' ? $('gtext').value.trim().split('\n').map(l => l.trim()).filter(Boolean).join(';') : '';
+    });
     $('b-dump').onclick = () => { $('gtext').value = dumpAlgs4(G, true); setErr('Current graph written to the box.', true); };
     $('b-random').onclick = () => {
         const n = Math.max(2, Math.min(40, +$('rn').value || 7));
@@ -1887,7 +2493,7 @@ function wire() {
     $('b-tests').onclick = runTests;
 
     document.addEventListener('keydown', e => {
-        if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+        if (window.wiTab !== 'space' || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
         if (e.key === 'ArrowRight') { stopPlay(); stepNext(); e.preventDefault(); }
         else if (e.key === 'ArrowLeft') { stopPlay(); stepPrev(); e.preventDefault(); }
         else if (e.key === ' ') { if (e.target.tagName === 'BUTTON') return; togglePlay(); e.preventDefault(); }
@@ -1895,21 +2501,18 @@ function wire() {
         else if (e.key === 'End') { stopPlay(); goTo(view.length - 1); e.preventDefault(); }
     });
 
-    $('legend').innerHTML = [
+    WIKit.html($('legend'), [
         legendSwatch('#b6b1a1', 2, '', 'not yet crossed'),
-        legendSwatch('#902015', 3, '', 'tree edge <i>v</i> &rarr; <i>parent</i>[<i>v</i>]'),
+        legendSwatch('#902015', 3, '', 'tree edge \\(v \\to \\mathit{parent}[v]\\)'),
         legendSwatch('#4a7c3f', 3, '', 'crossed, not a tree edge'),
         legendSwatch('#46433a', 2.6, '7 4', 'emitted (numbered)'),
         `<span><svg width="26" height="12"><circle cx="13" cy="6" r="4.6" fill="#2a6a63"/></svg><span>search: crossing an in-edge backwards</span></span>`,
         `<span><svg width="26" height="12"><circle cx="13" cy="6" r="4.6" fill="#b07d18"/></svg><span>emit: leaving along an out-edge</span></span>`,
-        `<span><svg width="26" height="26"><circle cx="13" cy="13" r="8" fill="#fcf9f3" stroke="#38362e" stroke-width="1.3"/><circle cx="13" cy="13" r="11" fill="none" stroke="#902015" stroke-width="1.8"/></svg><span>current vertex <i>u</i> (filled once visited)</span></span>`
-    ].join('');
+        `<span><svg width="26" height="26"><circle cx="13" cy="13" r="8" fill="#fcf9f3" stroke="#38362e" stroke-width="1.3"/><circle cx="13" cy="13" r="11" fill="none" stroke="#902015" stroke-width="1.8"/></svg><span>current vertex \\(u\\) (filled once visited)</span></span>`
+    ].join(''));
 }
 function markCustom() {
-    const sel = $('presets');
-    let o = sel.querySelector('option[value=""]');
-    if (!o) { o = document.createElement('option'); o.value = ''; o.textContent = '— custom graph —'; sel.insertBefore(o, sel.firstChild); }
-    sel.value = '';
+    $('presets').value = 'custom';
 }
 
 /* ── resizable layout ────────────────────────────────────────────────── */
@@ -1971,7 +2574,7 @@ function wireLayout() {
         () => $('col-left').getBoundingClientRect().width,
         (w0, dx) => {
             const total = $('stage').getBoundingClientRect().width;
-            layout.left = Math.round(Math.max(300, Math.min(total - 14 - 330, w0 + dx)));
+            layout.left = Math.round(Math.max(300, Math.min(total - 14 - (matchMedia('(min-width:1500px)').matches ? 620 : 330), w0 + dx)));
             applyLayout();
         });
     makeGutter($('g-graph'), 'y', () => layout.graphH,
@@ -1986,7 +2589,7 @@ function wireLayout() {
     /* any change of the canvas width (splitter, window, font zoom) redraws the
        graph; the carets follow their cells whenever the lists reflow */
     new ResizeObserver(() => {
-        if (G && Math.floor($('gwrap').clientWidth) !== builtW) scheduleRedraw();
+        if (G && $('gwrap').clientWidth && Math.floor($('gwrap').clientWidth) !== builtW) scheduleRedraw();
     }).observe($('gwrap'));
     new ResizeObserver(() => {
         if (G && view.length) for (let v = 0; v < G.n; v++) placeCaret(v, view[idx]);
@@ -2062,7 +2665,7 @@ function runTests() {
     const savedG = G, savedV0 = v0, savedFrames = frames, savedIdx = idx, savedBase = labelBase;
 
     SEC('The worked example from the paper (Figure 3)');
-    const paper = buildGraph(6, parseAlgs4(PRESETS[0].text).edges, 'given', null);
+    const paper = buildGraph(6, parseAlgs4(PRESETS[1].text).edges, 'given', null);
     const pf = generateFrames(paper, 0), pl = pf[pf.length - 1];
     T('the run terminates and emits all 8 edges', () => isEulerianCycle(paper, pf, 0));
     T('the Eulerian cycle is 1 → 2 → 3 → 4 → 5 → 2 → 5 → 6 → 1', () => {
@@ -2177,12 +2780,12 @@ function runTests() {
 
     SEC('Self-loops and parallel edges');
     T('de Bruijn B(2,3), which has two self-loops, works', () => {
-        const sp = parseAlgs4(PRESETS[3].text);
+        const sp = parseAlgs4(PRESETS[4].text);
         const g = buildGraph(sp.n, sp.edges, 'given', null);
         return isEulerianCycle(g, generateFrames(g, 0), 0);
     });
     T('a multigraph with four parallel edges works', () => {
-        const sp = parseAlgs4(PRESETS[2].text);
+        const sp = parseAlgs4(PRESETS[3].text);
         const g = buildGraph(sp.n, sp.edges, 'given', null);
         return isEulerianCycle(g, generateFrames(g, 0), 0);
     });
@@ -2230,7 +2833,7 @@ function runTests() {
             back.edges.every((e, i) => e.u === sp.edges[i].u && e.v === sp.edges[i].v);
     });
     T('coordinates after the edge lines are read and normalised into [0,1]', () => {
-        const sp = parseAlgs4(PRESETS[0].text);
+        const sp = parseAlgs4(PRESETS[1].text);
         if (!sp.pos || sp.pos.length !== 6) return 'no coordinates';
         return sp.pos.every(p => p.x >= -1e-9 && p.x <= 1 + 1e-9 && p.y >= -1e-9 && p.y <= 1 + 1e-9);
     });
@@ -2265,6 +2868,1424 @@ function runTests() {
 const G_tail = (g, e) => g.edges[e].u;
 
 
+
+/* ══════════════════════════════════════════════════════════════════════
+   Tab 1: Hierholzer's algorithm as an edge-centric DFS with a stack
+   (procedures eulerWalk / edgeDFS), on undirected (multi)graphs and,
+   with the degree test adapted, on (multi)digraphs.
+
+   It lives in its own scope and uses only the pure helpers of the script
+   above: parseGraphText, layoutPositions, edgePaths, el, f, R.
+   ══════════════════════════════════════════════════════════════════════ */
+(function () {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    /* colours of the closed walks; the first three are those of the lecture picture */
+    const PAL = ['#27528a', '#4a7c3f', '#902015', '#b07d18', '#2a6a63', '#7d4a9c', '#a0522d', '#5b6770'];
+    const colOf = k => PAL[k % PAL.length];
+
+    let UG = null, spec0 = null, labels = 'zero', nbOrder = 'given', directed = false;
+    let frames = [], view = [], idx = 0, compact = false, phases = [];
+    let P = [], ref = null, builtKey = '', codeRef = {}, codeFor = null;
+
+    const lab = v => v < 0 ? '–' : labels === 'letters' && UG && UG.n <= 26 ? String.fromCharCode(97 + v) : String(labels === 'one' ? v + 1 : v);
+    const LV = v => `<span class="V">${lab(v)}</span>`;
+
+    /* ── graph ───────────────────────────────────────────────────────── */
+    /* adj[v]: for a graph both ends of every edge, for a digraph the edges leaving v */
+    function buildUG(spec, order, dir) {
+        const n = spec.n, edges = spec.edges.map(e => ({ u: e.u, v: e.v }));
+        const adj = Array.from({ length: n }, () => []), nb = Array.from({ length: n }, () => []), indeg = new Array(n).fill(0);
+        edges.forEach((e, i) => {
+            adj[e.u].push({ w: e.v, e: i }); if (!dir) adj[e.v].push({ w: e.u, e: i });
+            nb[e.u].push(e.v); nb[e.v].push(e.u); indeg[e.v]++;
+        });
+        if (order === 'sorted') for (const l of adj) l.sort((a, b) => a.w - b.w || a.e - b.e);
+        return { n, edges, adj, nb, indeg, pos: spec.pos, directed: dir };
+    }
+    function connectedDefect(g) {
+        const live = []; for (let v = 0; v < g.n; v++) if (g.nb[v].length) live.push(v);
+        if (!live.length) return 'This graph has no edges.';
+        const seen = new Set([live[0]]), st = [live[0]];
+        while (st.length) { const x = st.pop(); for (const w of g.nb[x]) if (!seen.has(w)) { seen.add(w); st.push(w); } }
+        if (g.nb[0].length === 0) return 'Vertex 0 has no edges, but the listing may start there (s ← 0). Renumber the vertices or remove it.';
+        return live.every(v => seen.has(v)) ? null : 'The listing assumes a connected graph; the edges of this one fall into several components' + (g.directed ? ' (even when directions are ignored).' : '.');
+    }
+
+    /* ── the run, recorded frame by frame ────────────────────────────── */
+    function generate() {
+        const g = UG, n = g.n, m = g.edges.length, F = [];
+        const it = new Array(n).fill(0), euler = new Array(m).fill(null), walked = new Array(m).fill(false), walkOf = new Array(m).fill(-1);
+        const vis = new Set();
+        let j = m - 1, stack = [], sedge = [], walks = [], s = -1, maxH = 0, afterPop = true, iter = 0, xy = null;
+        const E = (a, b) => `(${LV(a)},&#8201;${LV(b)})`;
+        const snap = (lines, desc, extra) => F.push(Object.assign({
+            lines, desc, it: it.slice(), euler: euler.slice(), walked: walked.slice(), walkOf: walkOf.slice(), vis: new Set(vis), j,
+            stack: stack.slice(), sedge: sedge.slice(), walks: walks.map(w => ({ start: w.start, seq: w.seq.slice(), open: w.open })),
+            s, maxH, xy, v: -1, w: -1, e: -1, cell: -1, odd: null, major: false, done: false, kind: '', iter: -1, entry: null
+        }, extra || {}));
+        const deg = v => g.adj[v].length;
+
+        const dir = g.directed;
+        /* odd: the vertices the degree test singles out (odd degree, or out-degree ≠ in-degree); for a walk, [x, y] */
+        let odd = [], fine;
+        if (!dir) {
+            for (let v = 0; v < n; v++) if (deg(v) % 2) odd.push(v);
+            fine = odd.length === 0 || odd.length === 2;
+            snap(['odd'], `Count the degrees (numbers next to the vertices). ${odd.length ? `Odd degree: ${odd.map(LV).join(', ')}` : 'No vertex has odd degree'}, so \\(|V_{\\text{odd}}|\\) = ${odd.length}.`, { odd, kind: 'deg', major: true });
+            if (!fine) {
+                snap(['check'], `\\(|V_{\\text{odd}}|\\) = ${odd.length} &notin; {0, 2}: <b>return NOT_EULERIAN</b>. Every vertex in the middle of a walk is entered and left equally often, so at most the two ends can have odd degree.`, { odd, kind: 'fail', major: true, done: true });
+                return finish(F, 0);
+            }
+            snap(['check'], `\\(|V_{\\text{odd}}|\\) = ${odd.length} &isin; {0, 2}: an Euler walk exists (the graph is connected).`, { odd, kind: 'deg' });
+            s = odd.length === 2 ? odd[0] : 0; xy = odd.length === 2 ? odd.slice() : null;
+            snap(['start'], odd.length === 2
+                ? `\\(V_{\\text{odd}}\\) = {${lab(odd[0])}, ${lab(odd[1])}}: start at \\(s = x\\) = ${LV(s)}. The first walk can only get stuck at \\(y\\) = ${LV(odd[1])}.`
+                : `All degrees are even: start at \\(s\\) = ${LV(0)}. A walk from there can only get stuck back at \\(s\\), so it is closed.`, { odd, kind: 'deg', major: true });
+        } else {
+            for (let v = 0; v < n; v++) if (deg(v) !== g.indeg[v]) odd.push(v);
+            const xs = odd.filter(v => deg(v) === g.indeg[v] + 1), ys = odd.filter(v => g.indeg[v] === deg(v) + 1);
+            fine = odd.length === 0 || (odd.length === 2 && xs.length === 1 && ys.length === 1);
+            if (fine && odd.length === 2) odd = [xs[0], ys[0]];
+            snap(['odd'], `Count out-degree and in-degree of every vertex (shown as out&#8201;|&#8201;in). ${odd.length ? `They differ at ${odd.map(LV).join(', ')}` : 'They agree at every vertex'}, so \\(|V_{\\ne}|\\) = ${odd.length}.`, { odd, kind: 'deg', major: true });
+            if (!fine) {
+                snap(['check', 'check2'], `<b>return NOT_EULERIAN</b>: ` + (odd.length === 2 ? `the two vertices are not one with a single extra out-edge and one with a single extra in-edge.` : `\\(|V_{\\ne}|\\) = ${odd.length} &notin; {0, 2}.`) + ` Every vertex in the middle of a walk is left as often as it is entered; only the start may have one more out-edge and the end one more in-edge.`, { odd, kind: 'fail', major: true, done: true });
+                return finish(F, 0);
+            }
+            snap(['check'], odd.length ? `\\(V_{\\ne} = \\{x, y\\}\\) with one extra out-edge at \\(x\\) = ${LV(odd[0])} and one extra in-edge at \\(y\\) = ${LV(odd[1])}: an Euler walk exists (the digraph is connected).`
+                : `\\(V_{\\ne} = \\emptyset\\): an Euler walk exists (the digraph is connected).`, { odd, kind: 'deg' });
+            s = odd.length === 2 ? odd[0] : 0; xy = odd.length === 2 ? odd.slice() : null;
+            snap(['start'], odd.length === 2
+                ? `Start at \\(s = x\\) = ${LV(s)}, the vertex with the extra out-edge. The first walk can only get stuck at \\(y\\) = ${LV(odd[1])}.`
+                : `Every vertex has as many out-edges as in-edges: start at \\(s\\) = ${LV(0)}. Whenever the walk enters another vertex, an out-edge is still free there; it can only get stuck back at \\(s\\), so it is closed.`, { odd, kind: 'deg', major: true });
+        }
+        snap(['init1', 'init2', 'init3', 'init4', 'init5'], `\\(\\mathit{euler}\\)[0..${m}) is empty and \\(j\\) = ${m - 1} points at its last place. No edge is visited. Every vertex gets an iterator at the front of its adjacency list${dir ? ' (its out-edges)' : ''}; it is global, so a vertex that comes back onto the stack resumes where it stopped.`, { kind: 'init' });
+        stack.push(s); sedge.push(-1); maxH = 1;
+        snap(['call', 'dfs0', 'dfs1', 'dfs2'], `<b>edgeDFS</b>(${lab(s)}): the stack holds just ${LV(s)}.`, { v: s, kind: 'call', major: true });
+
+        let guard = 0;
+        while (stack.length && ++guard < 20 * (m + n) + 50) {
+            const v = stack[stack.length - 1]; iter++;
+            snap(['while', 'top'], `\\(v\\) &larr; top of the stack = ${LV(v)}. Its iterator has returned ${it[v]} of ${deg(v)} entries.`, { v, kind: 'top', iter });
+            if (it[v] >= deg(v)) {
+                stack.pop(); const e = sedge.pop();
+                if (walks.length) walks[walks.length - 1].open = false;
+                afterPop = true;
+                if (stack.length) {
+                    snap(['nohas', 'pop'], `\\(\\mathit{nextEdge}\\)[${lab(v)}] is exhausted: ${LV(v)} has no unused edge, the walk is stuck here. Pop ${LV(v)}.`, { v, kind: 'pop', iter });
+                    const u = stack[stack.length - 1], jj = j;
+                    euler[j] = { a: u, b: v, e }; j--;
+                    snap(['nonempty', 'cmt', 'assign'], `The stack is not empty: the edge that led here, ${E(u, v)}, gets the largest free index. \\(\\mathit{euler}\\)[${jj}] &larr; ${E(u, v)}; \\(j\\) &larr; ${j}.`,
+                        { v: u, w: v, e, cell: jj, kind: 'emit', major: true, iter });
+                } else {
+                    snap(['nohas', 'pop', 'nonempty'], `\\(\\mathit{nextEdge}\\)[${lab(v)}] is exhausted. Pop ${LV(v)}; the stack is empty now, so there is no edge to write.`, { v, kind: 'pop', major: true, iter });
+                }
+            } else {
+                const k = it[v], ent = g.adj[v][k]; it[v]++;
+                const w = ent.w, e = ent.e;
+                snap(['else', 'next'], `\\((w, e) \\gets i\\).next() = (${lab(w)}, ${e}), entry ${k + 1} of adj[${lab(v)}]. The iterator of ${LV(v)} has moved past it for good.`,
+                    { v, w, e, kind: 'next', iter, entry: [v, k] });
+                if (!vis.has(e)) {
+                    vis.add(e);
+                    walked[e] = true;
+                    if (afterPop) { walks.push({ start: v, seq: [v], open: true }); afterPop = false; }
+                    walks[walks.length - 1].seq.push(w); walkOf[e] = walks.length - 1;
+                    stack.push(w); sedge.push(e); maxH = Math.max(maxH, stack.length);
+                    const wk = walks.length, first = walks[wk - 1].seq.length === 2;
+                    snap(['ifnot', 'mark1', 'push'],
+                        `\\(\\mathit{visited}\\)[${e}] is \\(\\mathit{false}\\): mark edge ${e} and push ${LV(w)}. ` + (first && wk > 1
+                            ? `This starts <b style="color:${colOf(wk - 1)}">walk ${wk}</b> at ${LV(v)}, in the middle of what was found so far: it will be glued in there.`
+                            : first ? `<b style="color:${colOf(0)}">Walk 1</b> begins.` : `<b style="color:${colOf(wk - 1)}">Walk ${wk}</b> grows.`),
+                        { v, w, e, kind: 'push', major: true, iter, entry: [v, k] });
+                } else {
+                    snap(['ifnot'], `\\(\\mathit{visited}\\)[${e}] is already \\(\\mathit{true}\\): this edge was walked from ${LV(w)}, where its other copy stands. Skip it.`,
+                        { v, w, e, kind: 'skip', iter, entry: [v, k] });
+                }
+            }
+        }
+        const missing = euler.filter(x => !x).length;
+        if (!missing) {
+            const seq = m ? [euler[0].a].concat(euler.map(x => x.b)) : [s];
+            snap(['while', 'ret'], `The stack is empty: edgeDFS ends and \\(\\mathit{euler}\\)[0..${m}) is returned. Read from left to right it is an Euler ${seq[0] === seq[seq.length - 1] ? 'cycle' : 'walk'}: ${seq.map(lab).join(' ')}. The stack was at most ${maxH} high, for \\(m\\) = ${m} edges.`,
+                { kind: 'end', major: true, done: true });
+        } else {
+            snap(['while', 'ret'], `The stack is empty, but <b>\\(\\mathit{euler}\\)[0..${missing}) is still NONE</b>: ${missing} edge${missing > 1 ? 's were' : ' was'} never walked. ` +
+                `The graph is not connected.`,
+                { kind: 'bad', major: true, done: true });
+        }
+        return finish(F, iter);
+    }
+    /* phases: runs of pushes ("walk k") and runs of pops; a skipped entry belongs to what follows it */
+    function finish(F, iter) {
+        const type = new Map();
+        F.forEach(fr => { if (fr.iter > 0 && (fr.kind === 'push' || fr.kind === 'pop' || fr.kind === 'emit')) type.set(fr.iter, fr.kind === 'push' ? 'walk' : 'pops'); });
+        let nxt = 'pops';
+        for (let i = iter; i >= 1; i--) { if (type.has(i)) nxt = type.get(i); else type.set(i, nxt); }
+        let wk = 0, prev = '';
+        F.forEach((fr, i) => {
+            let ph;
+            if (fr.done) ph = fr.kind === 'fail' ? 'not Eulerian' : 'done';
+            else if (fr.iter < 0) ph = fr.kind === 'call' ? 'walk' : 'setup';
+            else ph = type.get(fr.iter);
+            if (ph === 'walk' && prev !== 'walk') wk++;
+            fr.ph = ph === 'walk' ? 'walk ' + wk : ph === 'pops' ? 'pops·' + wk : ph;
+            prev = ph; fr.raw = i;
+        });
+        return F;
+    }
+
+    /* ── pseudocode (the slide listing; the edge-mark lines exist in two versions) ── */
+    /* the listing of the slides "Euler Cycles -- Hierholzer's Algorithm"; [key, source] */
+    const CODE_KW = ['procedure', 'for', 'do', 'if', 'then', 'else', 'return', 'while', 'end', 'new'];
+    function codeLines(dir) {
+        const rows = [
+            ['p1', 'procedure eulerWalk($G$):'],
+            ['c1', '    // Assume $G=(V,E)$ is connected ' + (dir ? '(multi)digraph;' : '(multi)graph;')],
+            ['c2', '    // adj[$v$] stores pairs $(w,e)$: ' + (dir ? 'out-neighbor' : 'neighbor') + ' $w$, edge id $e$']
+        ];
+        if (dir) rows.push(
+            ['odd', '    $V_{\\ne} \\gets \\{v\\in V : d_{\\text{out}}(v) \\ne d_{\\text{in}}(v)\\}$'],
+            ['check', '    if $V_{\\ne} \\ne \\emptyset$ and not ($V_{\\ne}=\\{x,y\\}$ with $d_{\\text{out}}(x) = d_{\\text{in}}(x)+1$, $d_{\\text{in}}(y) = d_{\\text{out}}(y)+1$)'],
+            ['check2', '        return `NOT_EULERIAN`'],
+            ['start', '    if $V_{\\ne}=\\{x,y\\}$ then $s \\gets x$ else $s \\gets 0$']);
+        else rows.push(
+            ['odd', '    $V_{\\text{odd}} \\gets \\{v\\in V : d(v) \\text{ odd}\\}$'],
+            ['check', '    if $|V_\\text{odd}| \\notin \\{0,2\\}$ return `NOT_EULERIAN`'],
+            ['start', '    if $V_\\text{odd}=\\{x,y\\}$ then $s \\gets x$ else $s \\gets 0$']);
+        rows.push(
+            ['init1', '    $\\mathit{euler}[0..m) \\gets$ `NONE`; $j \\gets m-1$'],
+            ['init2', '    $\\mathit{visited}[0..m) \\gets \\mathit{false}$ // mark edges as visited'],
+            ['init3', '    for $v \\gets 0,\\ldots,n-1$'],
+            ['init4', '        // globally remember next unexplored edge'],
+            ['init5', '        $\\mathit{nextEdge}[v] \\gets$ $G$.adj[$v$].iterator()'],
+            ['call', '    edgeDFS($s$)'],
+            ['ret', '    return $\\mathit{euler}$'],
+            ['gap', ''],
+            ['dfs0', 'procedure edgeDFS($s$):'],
+            ['dfs1', '    $\\GTFrontier \\gets$ new Stack;'],
+            ['dfs2', '    $\\GTFrontier$.push($s$)'],
+            ['while', '    while $\\neg \\GTFrontier$.isEmpty()'],
+            ['top', '        $v \\gets \\GTFrontier$.top(); $i\\gets \\mathit{nextEdge}[v]$'],
+            ['nohas', '        if $\\neg i$.hasNext() // $v$ has no unused edge'],
+            ['pop', '            $\\GTFrontier$.pop()'],
+            ['nonempty', '            if $\\neg \\GTFrontier$.isEmpty()'],
+            ['cmt', '                // assign edge leading here largest free index'],
+            ['assign', '                $\\mathit{euler}[j] \\gets (\\GTFrontier$.top(), $v)$; $j\\gets j-1$'],
+            ['e1', '            end if'],
+            ['else', '        else'],
+            ['next', '            $(w,e) \\gets i$.next()'],
+            ['ifnot', '            if $\\neg \\mathit{visited}[e]$'],
+            ['mark1', '                $\\mathit{visited}[e] \\gets \\mathit{true}$'],
+            ['push', '                $\\GTFrontier$.push($w$)'],
+            ['e2', '            end if'],
+            ['e3', '        end if'],
+            ['e4', '    end while']
+        );
+        return rows;
+    }
+    function buildCode() {
+        if (codeFor === directed) return;
+        codeFor = directed;
+        const rows = codeLines(directed); codeRef = {};
+        const els = WIKit.code($('cCode'), rows.map(r => r[1]), { kw: CODE_KW, nonum: rows.map((r, i) => r[1] ? 0 : i + 1).filter(Boolean) });
+        rows.forEach((r, i) => { codeRef[r[0]] = els[i]; });
+        $('cCodeNote').hidden = !directed;
+        WIKit.html($('cCodeNote'), '<b>Digraph version.</b> edgeDFS is the same procedure; adj[\\(v\\)] holds the edges leaving \\(v\\). Only the test in eulerWalk changes: ' +
+            'in- and out-degrees instead of parities. Every edge stands in one adjacency list only, so an iterator never returns an edge twice: ' +
+            'the test &not;\\(\\mathit{visited}[e]\\) never fails here, and the marks could be left out.');
+    }
+
+    /* ── static drawing ──────────────────────────────────────────────── */
+    function buildGraphSVG() {
+        const svg = $('cGraph'); svg.innerHTML = '';
+        const Wd = Math.max(240, Math.floor($('cGwrap').clientWidth)), Hd = Math.max(160, Math.floor($('cGwrap').clientHeight));
+        builtKey = Wd + 'x' + Hd;
+        svg.setAttribute('width', Wd); svg.setAttribute('height', Hd); svg.setAttribute('viewBox', `0 0 ${Wd} ${Hd}`);
+        P = layoutPositions(UG, Wd, Hd);
+        const ds = edgePaths(UG, P).d;
+        const gHalo = el('g'), gEdge = el('g'), gArrow = el('g'), gBadge = el('g'), gNode = el('g');
+        [gHalo, gEdge, gArrow, gBadge, gNode].forEach(x => svg.appendChild(x));
+        ref = { edge: [], vert: [] };
+        UG.edges.forEach((e, i) => {
+            const halo = el('path'), path = el('path');
+            for (const p of [halo, path]) { p.setAttribute('d', ds[i]); p.setAttribute('fill', 'none'); p.setAttribute('stroke-linecap', 'round'); }
+            halo.setAttribute('class', 'ehalo'); path.setAttribute('class', 'epath');
+            gHalo.appendChild(halo); gEdge.appendChild(path);
+            const total = path.getTotalLength(), mid = path.getPointAtLength(total / 2), m2 = path.getPointAtLength(Math.min(total, total / 2 + 4));
+            const na = Math.atan2(m2.y - mid.y, m2.x - mid.x) - Math.PI / 2;
+            const bg = el('g'); bg.setAttribute('class', 'ebadge');
+            bg.setAttribute('transform', `translate(${f(mid.x + 13 * Math.cos(na))},${f(mid.y + 13 * Math.sin(na))})`);
+            const bc = el('circle'); bc.setAttribute('r', 10);
+            const bt = el('text'); bt.setAttribute('text-anchor', 'middle'); bt.setAttribute('dominant-baseline', 'central'); bt.setAttribute('dy', '.5');
+            bg.appendChild(bc); bg.appendChild(bt); gBadge.appendChild(bg);
+            let arrow = null;
+            if (UG.directed) {
+                /* tip where the edge meets the disc of its head, found on the drawn path */
+                const at = l => path.getPointAtLength(Math.max(0, Math.min(total, l)));
+                const out = l => { const q = at(l); return Math.hypot(q.x - P[e.v].x, q.y - P[e.v].y) > R + 1.5; };
+                let lo = total / 2, hi = total;
+                if (out(hi)) lo = hi; else for (let k = 0; k < 22; k++) { const mid = (lo + hi) / 2; if (out(mid)) lo = mid; else hi = mid; }
+                const tip = at(lo), back = at(lo - 9), dx = tip.x - back.x, dy = tip.y - back.y, len = Math.hypot(dx, dy) || 1;
+                const ux = dx / len, uy = dy / len, bx = tip.x - 11.5 * ux, by = tip.y - 11.5 * uy;
+                arrow = el('polygon');
+                arrow.setAttribute('points', [[tip.x, tip.y], [bx - 5 * uy, by + 5 * ux], [bx + 5 * uy, by - 5 * ux]].map(q => `${f(q[0])},${f(q[1])}`).join(' '));
+                arrow.setAttribute('class', 'earrow'); gArrow.appendChild(arrow);
+            }
+            ref.edge.push({ halo, path, arrow, badge: bg, badgeCircle: bc, badgeText: bt });
+        });
+        for (let v = 0; v < UG.n; v++) {
+            const gg = el('g'), ring = el('circle'), c = el('circle'), t = el('text'), tag = el('text'), dg = el('text');
+            ring.setAttribute('cx', P[v].x); ring.setAttribute('cy', P[v].y); ring.setAttribute('r', R + 3.6);
+            ring.setAttribute('fill', 'none'); ring.setAttribute('class', 'vring');
+            c.setAttribute('cx', P[v].x); c.setAttribute('cy', P[v].y); c.setAttribute('r', R); c.setAttribute('class', 'vdisc');
+            t.setAttribute('x', P[v].x); t.setAttribute('y', P[v].y); t.setAttribute('text-anchor', 'middle');
+            t.setAttribute('dominant-baseline', 'central'); t.setAttribute('dy', '.5'); t.setAttribute('class', 'vlabel');
+            t.textContent = lab(v);
+            tag.setAttribute('x', P[v].x); tag.setAttribute('y', P[v].y + R + 15); tag.setAttribute('text-anchor', 'middle'); tag.setAttribute('class', 'vstart');
+            dg.setAttribute('x', P[v].x + R + 3); dg.setAttribute('y', P[v].y - R + 4); dg.setAttribute('class', 'cdeg');
+            [ring, c, t, tag, dg].forEach(x => gg.appendChild(x)); gNode.appendChild(gg);
+            ref.vert.push({ ring, disc: c, text: t, tag, dg });
+        }
+    }
+    let adjRef = null, arrRef = null;
+    function buildAdj() {
+        const host = $('cAdj'); host.innerHTML = ''; adjRef = { row: [], cell: [] };
+        for (let v = 0; v < UG.n; v++) {
+            const row = document.createElement('div'); row.className = 'arow';
+            const l = document.createElement('div'); l.className = 'vlab'; l.textContent = lab(v);
+            const lists = document.createElement('div'); lists.className = 'lists';
+            const lst = document.createElement('div'); lst.className = 'lst out'; lst.style.paddingBottom = '2px'; lst.style.flexWrap = 'wrap'; lst.style.gap = '3px';
+            const cells = [];
+            UG.adj[v].forEach(a => {
+                const c = document.createElement('span'); c.className = 'cell';
+                c.innerHTML = lab(a.w) + `<sub class="eid">${a.e}</sub>`;
+                lst.appendChild(c); cells.push(c);
+            });
+            const nil = document.createElement('span'); nil.className = 'nil'; WIKit.html(nil, '\\(\\bot\\)'); lst.appendChild(nil);
+            lists.appendChild(lst); row.appendChild(l); row.appendChild(lists); host.appendChild(row);
+            adjRef.row.push(row); adjRef.cell.push(cells);
+        }
+    }
+    function buildArrays() {
+        const host = $('cArrays'); host.innerHTML = '';
+        const m = UG.edges.length, n = UG.n;
+        const t1 = document.createElement('table'); t1.className = 'st';
+        const hr = document.createElement('tr'); hr.className = 'hdr'; hr.innerHTML = '<th class="rowh">index</th>' + UG.edges.map((_, i) => `<th>${i}</th>`).join('');
+        /* every cell is as wide as its widest content from the start */
+        const wide = lab(UG.n - 1), cellKeep = `<span class="keep"><span class="ghost">${wide}&thinsp;${wide}</span><span></span></span>`;
+        const er = document.createElement('tr'); WIKit.html(er, '<th class="rowh">\\(\\mathit{euler}\\)</th>' + UG.edges.map(() => `<td>${cellKeep}</td>`).join(''));
+        const jr = document.createElement('tr'); jr.className = 'jrow'; jr.innerHTML = '<th class="rowh"></th>' + UG.edges.map(() => '<td></td>').join('');
+        t1.appendChild(hr); t1.appendChild(er); t1.appendChild(jr); host.appendChild(t1);
+        arrRef = { euler: [...er.querySelectorAll('td')], jr: [...jr.querySelectorAll('td')], vis: null };
+        const t2 = document.createElement('table'); t2.className = 'st'; t2.style.marginTop = '12px';
+        WIKit.html(t2, `<tr class="hdr"><th class="rowh">edge id \\(e\\)</th>${UG.edges.map((_, i) => `<th>${i}</th>`).join('')}</tr>` +
+            `<tr><th class="rowh">${UG.directed ? 'edge' : 'joins'}</th>${UG.edges.map(e => `<td class="ends">${lab(e.u)}${UG.directed ? '&rarr;' : '&thinsp;'}${lab(e.v)}</td>`).join('')}</tr>` +
+            `<tr class="visrow"><th class="rowh">\\(\\mathit{visited}\\)</th>${UG.edges.map(() => '<td></td>').join('')}</tr>`);
+        host.appendChild(t2);
+        arrRef.vis = [...t2.querySelectorAll('tr.visrow td')];
+    }
+
+    /* ── painting one frame ──────────────────────────────────────────── */
+    function regsOf(Fr) {
+        const m = UG.edges.length;
+        return Fr.s < 0 ? `\\(n\\) = <b>${UG.n}</b>, \\(m\\) = <b>${m}</b>`
+            : `\\(s\\) = <b>${lab(Fr.s)}</b> &nbsp;·&nbsp; stack height <b>${Fr.stack.length}</b> &nbsp;·&nbsp; \\(j\\) = <b>${Fr.j}</b>` + (Fr.v >= 0 ? ` &nbsp;·&nbsp; \\(v\\) = <b>${lab(Fr.v)}</b>` : '') + (Fr.w >= 0 && Fr.kind !== 'emit' ? ` &nbsp;·&nbsp; \\(w\\) = <b>${lab(Fr.w)}</b>` : '');
+    }
+    function paint() {
+        if (!view.length) return;
+        const Fr = view[idx], m = UG.edges.length;
+        buildCode();
+        for (const k in codeRef) codeRef[k].classList.toggle('cur', Fr.lines.includes(k));
+
+        const top = Fr.stack.length ? Fr.stack[Fr.stack.length - 1] : -1;
+        const onStack = new Set(Fr.sedge.filter(e => e >= 0)), num = new Array(m).fill(-1);
+        Fr.euler.forEach((x, i) => { if (x) num[x.e] = i; });
+        if (ref) UG.edges.forEach((e, i) => {
+            const r = ref.edge[i], col = Fr.walkOf[i] >= 0 ? colOf(Fr.walkOf[i]) : '#b6b1a1';
+            const st = onStack.has(i) ? { w: 4.2, dash: '' } : num[i] >= 0 ? { w: 2.6, dash: '7 4' } : { w: 2, dash: '' };
+            r.path.setAttribute('stroke', col); r.path.setAttribute('stroke-width', st.w); r.path.setAttribute('stroke-dasharray', st.dash);
+            if (r.arrow) r.arrow.setAttribute('fill', col);
+            const hot = i === Fr.e;
+            r.halo.setAttribute('stroke', '#b07d18'); r.halo.setAttribute('stroke-width', 12);
+            r.halo.setAttribute('stroke-opacity', hot ? .32 : 0);
+            r.badge.style.opacity = num[i] >= 0 ? 1 : 0;
+            r.badgeText.textContent = num[i] >= 0 ? String(num[i]) : '';
+            r.badgeCircle.style.stroke = col; r.badgeText.style.fill = col;
+        });
+        const inStack = new Set(Fr.stack);
+        const showDeg = Fr.kind === 'deg' || Fr.kind === 'fail';
+        for (let v = 0; ref && v < UG.n; v++) {
+            const r = ref.vert[v];
+            r.ring.setAttribute('stroke-opacity', v === top ? 1 : 0);
+            r.disc.style.fill = v === top ? '#f6e6df' : inStack.has(v) ? '#fcf9f3' : '#ece4d3';
+            r.disc.style.stroke = showDeg && Fr.odd.includes(v) ? '#cc2f22' : '';
+            r.disc.style.strokeWidth = showDeg && Fr.odd.includes(v) ? '3px' : '';
+            r.dg.textContent = !showDeg ? '' : UG.directed ? UG.adj[v].length + ' | ' + UG.indeg[v] : String(UG.adj[v].length);
+            r.dg.setAttribute('fill', showDeg && Fr.odd.includes(v) ? '#cc2f22' : '#6b675c');
+            r.tag.textContent = Fr.s < 0 ? '' : v === Fr.s ? (Fr.xy ? 's = x' : 's') : (Fr.xy && v === Fr.xy[1] ? 'y' : '');
+        }
+        WIKit.html($('cGmeta'), `${UG.directed ? 'digraph' : 'undirected graph'}, \\(n\\) = ${UG.n}, \\(m\\) = ${m}`);
+
+        /* one walk: stack | popped part */
+        const chip = (v, cls) => `<span class="gv ${cls}">${lab(v)}</span>`;
+        const link = e => `<span class="gl" style="background:${Fr.walkOf[e] >= 0 ? colOf(Fr.walkOf[e]) : '#b6b1a1'}"></span>`;
+        let h = '';
+        Fr.stack.forEach((v, k) => { if (k) h += link(Fr.sedge[k]); h += chip(v, k === Fr.stack.length - 1 ? 'top' : 'stk'); });
+        if (Fr.s >= 0) h += '<span class="gbar" title="new walks are spliced in here"></span>';
+        /* the popped part begins where the walk on the stack has to come back to; while a new closed walk
+           is still open, that vertex is not the top of the stack and is shown on its own */
+        if (Fr.j + 1 < m && Fr.euler[Fr.j + 1] && Fr.euler[Fr.j + 1].a !== top) h += chip(Fr.euler[Fr.j + 1].a, 'out');
+        for (let i = Fr.j + 1; i < m; i++) if (Fr.euler[i]) h += link(Fr.euler[i].e) + chip(Fr.euler[i].b, 'out');
+        $('cGlueLive').innerHTML = h || '<span class="small">The stack is created when edgeDFS starts.</span>';
+        WIKit.html($('cGlueMeta'), Fr.s >= 0 ? `stack height <b>${Fr.stack.length}</b>, at most ${Fr.maxH} so far &nbsp;·&nbsp; \\(m\\) = ${m}` : `\\(m\\) = ${m}`);
+        WIKit.html($('cWalksLive'), Fr.walks.map((w, k) =>
+            `<div class="wrow"><span class="wname" style="color:${colOf(k)}">walk ${k + 1}</span><span class="wseq" style="color:${colOf(k)}">${w.seq.map(lab).join(' ')}${w.open ? ' …' : ''}</span>` +
+            `<span class="small">${k === 0 ? 'from \\(s\\)' : 'glued in at ' + lab(w.start)}${w.open ? '' : w.seq[0] === w.seq[w.seq.length - 1] ? ', closed' : ', stuck at ' + lab(w.seq[w.seq.length - 1])}</span></div>`).join(''));
+
+        /* adjacency lists */
+        for (let v = 0; v < UG.n; v++) {
+            adjRef.row[v].classList.toggle('curV', v === top && Fr.s >= 0);
+            adjRef.cell[v].forEach((c, k) => {
+                const cur = Fr.entry && Fr.entry[0] === v && Fr.entry[1] === k;
+                c.className = 'cell' + (cur ? ' cur' : k < Fr.it[v] ? ' used' : '') + (k === Fr.it[v] && Fr.s >= 0 ? ' peek' : '');
+            });
+        }
+        /* arrays */
+        arrRef.euler.forEach((td, i) => {
+            const x = Fr.euler[i];
+            td.firstChild.lastChild.innerHTML = x ? `${lab(x.a)}&thinsp;${lab(x.b)}` : '';
+            td.className = i === Fr.cell ? 'flash' : '';
+            td.style.boxShadow = x && i !== Fr.cell ? `inset 0 -3px 0 ${colOf(Fr.walkOf[x.e])}` : '';
+            td.title = x ? `euler[${i}] = (${lab(x.a)}, ${lab(x.b)})` : 'NONE';
+            WIKit.html(arrRef.jr[i], Fr.s >= 0 && i === Fr.j ? '&uarr;&thinsp;\\(j\\)' : '');
+        });
+        arrRef.vis.forEach((td, e) => { const on = Fr.vis.has(e); td.textContent = on ? 'T' : 'F'; td.className = on ? 'one' : 'zero'; });
+        $('cArrMeta').innerHTML = `${Fr.euler.filter(Boolean).length} of ${m} edges written`;
+
+        WIKit.html($('cRegs'), regsOf(Fr));
+        WIKit.html($('cNarrLive'), Fr.desc);
+        paintTransport();
+    }
+
+    /* ── transport ───────────────────────────────────────────────────── */
+    function computePhases() {
+        phases = [];
+        view.forEach((fr, i) => {
+            const last = phases[phases.length - 1];
+            if (last && last.key === fr.ph) last.to = i; else phases.push({ key: fr.ph, from: i, to: i });
+        });
+        const bar = $('phaseBar'); bar.innerHTML = '';
+        phases.forEach(p => {
+            p.name = p.key.replace(/·\d+$/, '');
+            const b = document.createElement('button'); b.type = 'button';
+            b.className = 'phasebtn ' + (/^walk/.test(p.key) ? 'ph-search' : /^pops/.test(p.key) ? 'ph-emit' : '');
+            b.dataset.from = p.from; b.dataset.to = p.to; b.style.flexGrow = String(p.to - p.from + 1);
+            b.title = `${p.name} — steps ${p.from + 1}–${p.to + 1}`;
+            b.innerHTML = `<span class="fill empty" style="width:0%"></span><span class="lab">${p.name}</span>`;
+            b.onclick = () => { stopPlay(); goTo(p.from); };
+            bar.appendChild(b); p.btn = b;
+        });
+    }
+    function paintTransport() {
+        const n = view.length;
+        $('scrubber').max = String(n - 1); $('scrubber').value = String(idx);
+        $('stepNo').textContent = `${idx + 1} / ${n}`;
+        $('backBtn').disabled = $('resetBtn').disabled = idx === 0;
+        $('stepBtn').disabled = idx >= n - 1;
+        let cur = '';
+        phases.forEach(p => {
+            const on = idx >= p.from && idx <= p.to, span = p.to - p.from + 1;
+            const pct = idx > p.to ? 100 : idx < p.from ? 0 : (idx - p.from + 1) / span * 100;
+            p.btn.classList.toggle('on', on); p.btn.classList.toggle('past', idx > p.to);
+            const fill = p.btn.firstChild; fill.style.width = pct.toFixed(2) + '%'; fill.classList.toggle('empty', pct === 0);
+            if (on) cur = /^walk/.test(p.key) ? 'walking until stuck' : /^pops/.test(p.key) ? 'popping, writing euler[ ] from the back' : p.name;
+        });
+        $('cPhaseName').textContent = cur;
+    }
+    function rebuildView(anchorRaw) {
+        view = compact ? frames.filter(fr => fr.major) : frames.slice();
+        computePhases(); idx = 0;
+        if (anchorRaw != null) for (let i = 0; i < view.length; i++) if (view[i].raw <= anchorRaw) idx = i;
+    }
+    function goTo(i) { if (!view.length) return; idx = Math.max(0, Math.min(view.length - 1, i)); paint(); }
+    function stepNext() { if (idx < view.length - 1) goTo(idx + 1); else stopPlay(); }
+    function stepPrev() { if (idx > 0) goTo(idx - 1); }
+    let playTimer = null;
+    const stepMs = () => +$('cDelay').value;
+    function startPlay() {
+        if (idx >= view.length - 1) idx = 0;
+        $('playBtn').innerHTML = '&#x23F8;&#xFE0E;'; $('playBtn').setAttribute('aria-label', 'Pause');
+        const tick = () => { if (idx >= view.length - 1) { stopPlay(); return; } stepNext(); playTimer = setTimeout(tick, stepMs()); };
+        playTimer = setTimeout(tick, 60);
+    }
+    function stopPlay() {
+        if (playTimer) clearTimeout(playTimer);
+        playTimer = null;
+        $('playBtn').innerHTML = '&#x25B6;&#xFE0E;'; $('playBtn').setAttribute('aria-label', 'Play');
+    }
+    const togglePlay = () => playTimer ? stopPlay() : startPlay();
+
+    function regenerate(anchorRaw) { frames = generate(); reserveHeights(); rebuildView(anchorRaw); paint(); }
+    /* Invisible copies of the fullest state sit under the live content and hold the boxes open:
+       the longest walk (m + 2 vertices), all closed walks of the run, and the longest explanation. */
+    function reserveHeights() {
+        const m = UG.edges.length, last = frames[frames.length - 1], wide = lab(UG.n - 1);
+        const ghosts = (keepId, htmls, cls) => {
+            const box = $(keepId);
+            box.querySelectorAll(':scope > .ghost').forEach(x => x.remove());
+            [...new Set(htmls)].forEach(h => { const d = document.createElement(box.tagName === 'SPAN' ? 'span' : 'div'); d.className = 'ghost ' + (cls || ''); d.setAttribute('aria-hidden', 'true'); WIKit.html(d, h); box.insertBefore(d, box.firstChild); });
+        };
+        let g = '';
+        for (let k = 0; k < m + 2; k++) g += (k ? '<span class="gl"></span>' : '') + `<span class="gv top">${wide}</span>`;
+        ghosts('cGlueKeep', [g + '<span class="gbar"></span>'], 'glue');
+        ghosts('cWalksKeep', [last.walks.map((w, k) => `<div class="wrow"><span class="wname">walk ${k + 1}</span><span class="wseq">${w.seq.map(lab).join(' ')} …</span><span class="small">glued in at ${wide}, stuck at ${wide}</span></div>`).join('')]);
+        ghosts('cNarrKeep', frames.map(fr => fr.desc), 'narr');
+        ghosts('cRegsKeep', frames.map(regsOf), 'regs');
+        ghosts('cGlueMetaKeep', [`stack height <b>${m + 1}</b>, at most ${m + 1} so far &nbsp;·&nbsp; \\(m\\) = ${m}`]);
+        ghosts('cPhaseKeep', ['popping, writing euler[ ] from the back']);
+    }
+    /* the drawing is measured on the live page, so it is built only while its tab is showing */
+    function rebuildAll(anchorRaw) {
+        codeFor = null;
+        if ($('cGwrap').clientWidth) buildGraphSVG(); else { ref = null; builtKey = ''; }
+        buildAdj(); buildArrays(); regenerate(anchorRaw);
+    }
+    function setErr(msg, ok) { const e = $('cErr'); e.textContent = msg || ''; e.className = 'err' + (ok ? ' ok' : ''); }
+    function setGraph(spec, dir) {
+        const g = buildUG(spec, nbOrder, dir), bad = connectedDefect(g);
+        if (bad) { setErr(bad, false); return false; }
+        UG = g; spec0 = spec; directed = dir; stopPlay();
+        $('cDirected').checked = dir;
+        rebuildAll(null);
+        setErr(`Loaded: ${UG.n} vertices, ${UG.edges.length} ${dir ? 'directed ' : ''}edges.`, true);
+        return true;
+    }
+    function loadFromText(text, dir) {
+        try { return setGraph(parseGraphText(text), !!dir); } catch (err) { setErr(err.message, false); return false; }
+    }
+
+    /* y coordinates point down, as written by the graph editor */
+    const PRESETS = [
+        { id: 'triangles', name: 'Three triangles in a chain (gluing closed walks)', labels: 'letters',
+          text: `7 9\n0 1\n1 2\n2 0\n2 3\n3 4\n4 2\n4 5\n5 6\n6 4\n0 1.3\n0.8 0\n1.6 1.3\n2.4 0\n3.2 1.3\n4 0\n4.8 1.3` },
+        { id: 'haus', name: 'Haus vom Nikolaus: two odd vertices, start bottom left', labels: 'zero',
+          text: `5 8\n0 1\n1 2\n2 3\n3 0\n0 2\n1 3\n3 4\n4 2\n0 2.3\n2 2.3\n2 0.9\n0 0.9\n1 0` },
+        { id: 'koenigsberg', name: 'Bridges of Königsberg: four odd vertices', labels: 'letters',
+          text: `4 7\n0 1\n0 1\n0 2\n0 2\n0 3\n1 3\n2 3\n-0.5 0.2\n-0.75 2\n0 -1.7\n2.6 0.5` },
+        { id: 'doubled', name: 'A doubled edge (multigraph): two copies, two edge ids', labels: 'zero',
+          text: `4 5\n0 1\n0 1\n1 2\n2 3\n3 1\n0 0.6\n1.4 0.6\n2.6 0\n2.6 1.2` },
+        { id: 'k5', name: 'Complete graph K5: a long first walk, a high stack', labels: 'zero',
+          text: `5 10\n0 1\n0 2\n0 3\n0 4\n1 2\n1 3\n1 4\n2 3\n2 4\n3 4\n0 -1\n0.951 -0.309\n0.588 0.809\n-0.588 0.809\n-0.951 -0.309` },
+        { id: 'squares', name: 'Chain of four squares: four closed walks to glue', labels: 'zero',
+          text: `13 16\n0 1\n1 3\n3 2\n2 0\n3 4\n4 6\n6 5\n5 3\n6 7\n7 9\n9 8\n8 6\n9 10\n10 12\n12 11\n11 9\n0 1\n1 0\n1 2\n2 1\n3 0\n3 2\n4 1\n5 0\n5 2\n6 1\n7 0\n7 2\n8 1` },
+        /* digraphs */
+        { id: 'dtriangles', name: 'Three directed triangles in a chain', labels: 'letters', directed: true,
+          text: `7 9\n0 1\n1 2\n2 0\n2 3\n3 4\n4 2\n4 5\n5 6\n6 4\n0 1.3\n0.8 0\n1.6 1.3\n2.4 0\n3.2 1.3\n4 0\n4.8 1.3` },
+        { id: 'dpaper', name: 'Worked example of the space-efficient version (compare the other tab)', labels: 'one', directed: true,
+          text: `6 8\n0 1\n1 2\n1 4\n2 3\n3 4\n4 1\n4 5\n5 0\n0 0\n1.5 0\n3 0\n3 1.5\n1.5 1.5\n0 1.5` },
+        { id: 'dopen', name: 'Open walk: one extra out-edge at x, one extra in-edge at y', labels: 'zero', directed: true,
+          text: `4 5\n0 1\n1 2\n2 0\n0 3\n3 1\n0 1.2\n2.2 1.2\n1.1 2.5\n1.1 0` },
+        { id: 'debruijn', name: 'De Bruijn graph of binary words: loops and a pair of opposite edges', labels: 'zero', directed: true,
+          text: `4 8\n0 0\n0 1\n1 2\n1 3\n2 0\n2 1\n3 2\n3 3\n0 1\n1.4 0\n1.4 2\n2.8 1` },
+        { id: 'dunbalanced', name: 'Unbalanced digraph: in- and out-degrees differ at four vertices', labels: 'zero', directed: true,
+          text: `4 6\n0 1\n0 2\n1 2\n2 3\n3 0\n1 3\n0 0\n2 0\n2 1.6\n0 1.6` }
+    ];
+    function loadPreset(id) {
+        const p = PRESETS.find(q => q.id === id); if (!p) return;
+        $('cText').value = p.text; $('cGpin').value = '';
+        labels = p.labels; $('cLabels').value = labels;
+        if (loadFromText(p.text, !!p.directed)) $('cPresets').value = id;
+    }
+    function setGran(c) {
+        const anchor = view.length ? view[idx].raw : 0;
+        compact = c;
+        $('cGranFine').classList.toggle('on', !c); $('cGranCoarse').classList.toggle('on', c);
+        stopPlay(); rebuildView(anchor); paint();
+    }
+    function wire() {
+        const sel = $('cPresets');
+        const grp = { false: document.createElement('optgroup'), true: document.createElement('optgroup') };
+        grp.false.label = 'Undirected graphs'; grp.true.label = 'Directed graphs';
+        sel.appendChild(grp.false); sel.appendChild(grp.true);
+        PRESETS.forEach(p => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; grp[!!p.directed].appendChild(o); });
+        const oc = document.createElement('option'); oc.value = 'custom'; oc.textContent = '— your graph (Input box below) —'; sel.appendChild(oc);
+        $('stepBtn').onclick = () => { stopPlay(); stepNext(); };
+        $('backBtn').onclick = () => { stopPlay(); stepPrev(); };
+        $('resetBtn').onclick = () => { stopPlay(); goTo(0); };
+        $('playBtn').onclick = togglePlay;
+        $('scrubber').oninput = e => { stopPlay(); goTo(+e.target.value); };
+        $('cDelay').oninput = () => { $('cDelayVal').textContent = stepMs() + 'ms'; if (playTimer) { stopPlay(); startPlay(); } };
+        $('cGranFine').onclick = () => setGran(false);
+        $('cGranCoarse').onclick = () => setGran(true);
+        sel.onchange = e => { if (e.target.value !== 'custom') loadPreset(e.target.value); };
+        $('cLabels').onchange = e => { labels = e.target.value; const a = view.length ? view[idx].raw : 0; rebuildAll(a); };
+        $('cOrder').onchange = e => { nbOrder = e.target.value; if (spec0) setGraph(spec0, directed); };
+        /* a typed graph is kept in the address as one field; a leading "d;" says that it is a digraph */
+        const pack = (t, dir) => (dir ? 'd;' : '') + t.trim().split('\n').map(l => l.trim()).filter(Boolean).join(';');
+        const loadBox = () => {
+            const dir = $('cDirected').checked;
+            if (loadFromText($('cText').value, dir)) { sel.value = 'custom'; $('cGpin').value = pack($('cText').value, dir); }
+            else $('cDirected').checked = directed;
+        };
+        $('cLoad').onclick = loadBox;
+        $('cDirected').onchange = loadBox;           /* the same input read the other way */
+        $('cGpin').addEventListener('change', () => {
+            let v = $('cGpin').value; if (!v) return;
+            const dir = /^d;/.test(v); if (dir) v = v.slice(2);
+            const t = v.split(';').join('\n');
+            $('cText').value = t; if (loadFromText(t, dir)) sel.value = 'custom';
+        });
+        document.addEventListener('keydown', e => {
+            if (window.wiTab !== 'classic' || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.key === 'ArrowRight') { stopPlay(); stepNext(); e.preventDefault(); }
+            else if (e.key === 'ArrowLeft') { stopPlay(); stepPrev(); e.preventDefault(); }
+            else if (e.key === ' ') { if (e.target.tagName === 'BUTTON') return; togglePlay(); e.preventDefault(); }
+            else if (e.key === 'Home') { stopPlay(); goTo(0); e.preventDefault(); }
+            else if (e.key === 'End') { stopPlay(); goTo(view.length - 1); e.preventDefault(); }
+        });
+        const line = (c, w, dash, label) => `<span><svg width="30" height="12"><line x1="1" y1="6" x2="29" y2="6" stroke="${c}" stroke-width="${w}" stroke-dasharray="${dash}" stroke-linecap="round"/></svg><span>${label}</span></span>`;
+        WIKit.html($('cLegend'), [
+            line('#b6b1a1', 2, '', 'not walked yet'),
+            line(PAL[0], 4.2, '', 'on the stack, coloured by closed walk'),
+            line(PAL[0], 2.6, '7 4', 'popped: written to \\(\\mathit{euler}\\)[&nbsp;] (index in the badge)'),
+            `<span><svg width="26" height="26"><circle cx="13" cy="13" r="8" fill="#f6e6df" stroke="#38362e" stroke-width="1.3"/><circle cx="13" cy="13" r="11" fill="none" stroke="#902015" stroke-width="1.8"/></svg><span>top of the stack</span></span>`
+        ].join(''));
+        let pending = false;
+        new ResizeObserver(() => {
+            if (!UG || pending || !$('cGwrap').clientWidth) return;
+            const key = Math.max(240, Math.floor($('cGwrap').clientWidth)) + 'x' + Math.max(160, Math.floor($('cGwrap').clientHeight));
+            if (key === builtKey) return;
+            pending = true;
+            requestAnimationFrame(() => { pending = false; buildGraphSVG(); paint(); });
+        }).observe($('cGwrap'));
+        window.addEventListener('wi-tab', () => stopPlay());
+    }
+    wire();
+    loadPreset('triangles');
+    /* for tests */
+    window.HierholzerStack = { get G() { return UG; }, get frames() { return frames; }, get view() { return view; }, get idx() { return idx; },
+        load(t, dir) { $('cText').value = t; return loadFromText(t, dir); } };
+})();
+
+/* ══════════════════════════════════════════════════════════════════════
+   Skeleton algorithm for undirected graphs — the algorithm itself.
+   Pure functions, no drawing; the same file runs in the tests.
+
+   A graph is a number n and a list of items { a, b, ids }: an edge between
+   the vertices a and b (0 … n−1) that stands for the input edges ids.
+   Normally ids has one entry; only the batched variant builds items that
+   bundle an odd number of parallel copies ("virtual edges").
+   ══════════════════════════════════════════════════════════════════════ */
+const SkCore = (() => {
+    const mk = (a, b, ids) => ({ a, b, ids });
+
+    function adjacency(n, items) {
+        const adj = Array.from({ length: n }, () => []);
+        for (const it of items) {
+            adj[it.a].push({ it, w: it.b });
+            if (it.a !== it.b) adj[it.b].push({ it, w: it.a });
+        }
+        return adj;
+    }
+    function degrees(n, items) {
+        const d = new Array(n).fill(0);
+        for (const it of items) { d[it.a]++; d[it.b]++; }          // a loop counts twice
+        return d;
+    }
+    const minus = (A, B) => { const S = new Set(B); return A.filter(x => !S.has(x)); };
+
+    /* Depth-first search from the given roots, in this order; returns the
+       forest as parent pointers, its edges and the preorder. */
+    function dfsForest(n, items, roots) {
+        const adj = adjacency(n, items);
+        const seen = new Array(n).fill(false), parentItem = new Array(n).fill(null), parent = new Array(n).fill(-1);
+        const pre = [], tree = [];
+        for (const r of roots) {
+            if (seen[r] || !adj[r].length) continue;
+            seen[r] = true; pre.push(r);
+            const stack = [[r, 0]];
+            while (stack.length) {
+                const top = stack[stack.length - 1], v = top[0];
+                if (top[1] < adj[v].length) {
+                    const { it, w } = adj[v][top[1]++];
+                    if (!seen[w]) { seen[w] = true; parentItem[w] = it; parent[w] = v; tree.push(it); pre.push(w); stack.push([w, 0]); }
+                } else stack.pop();
+            }
+        }
+        return { seen, parentItem, parent, pre, tree };
+    }
+
+    /* Forest Lemma: a forest F ⊆ items such that every vertex has even
+       degree in items − F.  Take a DFS forest; bottom-up, a tree edge joins
+       F exactly if the total degree below it is odd. */
+    function forestLemma(n, items, roots) {
+        const { parentItem, parent, pre } = dfsForest(n, items, roots);
+        const sub = degrees(n, items), F = new Set();
+        for (let k = pre.length - 1; k >= 0; k--) {
+            const v = pre[k];
+            if (parentItem[v] === null) continue;                    // a root: even, by the handshake lemma
+            sub[parent[v]] += sub[v];
+            if (sub[v] % 2 === 1) F.add(parentItem[v]);
+        }
+        return items.filter(it => F.has(it));
+    }
+
+    /* Hierholzer with a stack: a closed walk through all items, from start. */
+    function eulerWalk(n, items, start) {
+        const adj = adjacency(n, items), used = new Set(), ptr = new Array(n).fill(0);
+        const stack = [{ v: start, it: null }], popped = [];
+        while (stack.length) {
+            const v = stack[stack.length - 1].v;
+            while (ptr[v] < adj[v].length && used.has(adj[v][ptr[v]].it)) ptr[v]++;
+            if (ptr[v] < adj[v].length) { const { it, w } = adj[v][ptr[v]]; used.add(it); stack.push({ v: w, it }); }
+            else popped.push(stack.pop());
+        }
+        if (used.size !== items.length) throw new Error('the graph is not connected');
+        popped.reverse();
+        const walk = [];
+        for (let k = 0; k + 1 < popped.length; k++) walk.push({ from: popped[k].v, to: popped[k + 1].v, it: popped[k + 1].it });
+        return walk;
+    }
+
+    /* The even graph items falls into closed walks, one per component; each
+       is rooted at its vertex of smallest rank within lo … hi. */
+    function circuits(n, items, rank, lo, hi) {
+        const adj = adjacency(n, items), comp = new Array(n).fill(-1), out = [];
+        const byRank = [...Array(n).keys()].sort((x, y) => rank[x] - rank[y]);
+        for (const r of byRank) {
+            if (comp[r] >= 0 || !adj[r].length) continue;
+            const members = [r]; comp[r] = r;
+            for (let h = 0; h < members.length; h++) for (const { w } of adj[members[h]]) if (comp[w] < 0) { comp[w] = r; members.push(w); }
+            const cand = members.filter(v => rank[v] >= lo && rank[v] <= hi).sort((x, y) => rank[x] - rank[y]);
+            if (!cand.length) throw new Error('a circuit misses the current vertices');
+            out.push({ root: cand[0], walk: eulerWalk(n, items.filter(it => comp[it.a] === r), cand[0]) });
+        }
+        out.sort((x, y) => rank[x.root] - rank[y.root]);
+        return out;
+    }
+
+    /* Parallel copies in one neighborhood: an odd number becomes one
+       virtual edge; an even number keeps one copy and bundles the rest. */
+    function compress(items) {
+        const groups = new Map();
+        for (const it of items) {
+            const key = Math.min(it.a, it.b) + ':' + Math.max(it.a, it.b);
+            if (!groups.has(key)) groups.set(key, { a: it.a, b: it.b, ids: [] });
+            groups.get(key).ids.push(...it.ids);
+        }
+        const out = [];
+        for (const g of groups.values()) {
+            if (g.ids.length % 2 === 1) out.push(mk(g.a, g.b, g.ids.slice()));
+            else { out.push(mk(g.a, g.b, [g.ids[0]])); out.push(mk(g.a, g.b, g.ids.slice(1))); }
+        }
+        return { items: out, distinct: groups.size };
+    }
+
+    /* Writing an item to the output: a bundle of 2k+1 copies is walked
+       there, back, there, … */
+    function expand(step, kind, k, sink) {
+        let x = step.from, y = step.to;
+        for (const id of step.it.ids) { sink.push({ from: x, to: y, id, kind, k }); const t = x; x = y; y = t; }
+    }
+
+    /* The whole run.  edges: [{a, b}], start: a vertex, batched: variant.
+       Returns everything the page shows: T, P, the skeleton, the ranks, and
+       one record per round. */
+    function run(n, edges, start, batched) {
+        const G = edges.map((e, k) => mk(e.a, e.b, [k]));
+        const deg = degrees(n, G);
+        for (let v = 0; v < n; v++) {
+            if (deg[v] === 0) throw new Error('the graph is not connected');
+            if (deg[v] % 2) throw new Error('not Eulerian: a vertex has odd degree');
+        }
+        const all = [...Array(n).keys()];
+        const dfs = dfsForest(n, G, [start]);
+        if (dfs.pre.length !== n) throw new Error('the graph is not connected');
+        const T = G.filter(it => dfs.tree.includes(it));
+        const rest = minus(G, T);
+        const oddRest = degrees(n, rest).map(d => d % 2 === 1);
+        const P = forestLemma(n, rest, all);
+        const TP = G.filter(it => T.includes(it) || P.includes(it));
+        const S = eulerWalk(n, TP, start);
+
+        /* number the vertices by first appearance on S; cut S into walks */
+        const order = [], rank = new Array(n).fill(0), firstPos = new Array(n).fill(-1);
+        S.forEach((s, p) => { if (!rank[s.from]) { order.push(s.from); rank[s.from] = order.length; firstPos[s.from] = p; } });
+        if (!S.length) { order.push(start); rank[start] = 1; firstPos[start] = 0; }      // a single vertex with loops
+        if (order.length !== n) throw new Error('the skeleton is not spanning');
+        const W = [null];
+        for (let i = 1; i <= n; i++) W.push(S.slice(firstPos[order[i - 1]], i < n ? firstPos[order[i]] : S.length));
+
+        const GS = minus(G, TP);
+        const lowRank = it => Math.min(rank[it.a], rank[it.b]);
+        const rounds = [], output = [];
+        let F = [], i = 1;
+        while (i <= n) {
+            let j = i - 1, size = 0, B = [];
+            const parts = [];
+            while (j < n) {
+                j++;
+                const Nj = GS.filter(it => lowRank(it) === j);
+                if (batched) { const c = compress(Nj); B = B.concat(c.items); size += c.distinct; parts.push({ k: j, items: c.items, raw: Nj.length }); }
+                else { B = B.concat(Nj); size += Nj.length; parts.push({ k: j, items: Nj, raw: Nj.length }); }
+                if (!batched || size >= n) break;
+            }
+            const H = F.concat(B);
+            const odd = degrees(n, H).map(d => d % 2 === 1);
+            const Fnew = forestLemma(n, H, order);
+            const D = minus(H, Fnew);
+            const Q = circuits(n, D, rank, i, j);
+            const out = [];
+            for (let k = i; k <= j; k++) {
+                const c0 = output.length;
+                const mine = Q.filter(q => rank[q.root] === k);
+                for (const q of mine) for (const s of q.walk) expand(s, 'C', k, output);
+                const c1 = output.length;
+                for (const s of W[k]) expand(s, 'W', k, output);
+                out.push({ k, circuits: mine, c0, c1, w1: output.length });
+            }
+            rounds.push({ i, j, parts, B, Fold: F, H, odd, F: Fnew, D, Q, out, size });
+            F = Fnew; i = j + 1;
+        }
+        if (F.length) throw new Error('internal error: edges left over');
+        return { n, G, T, P, TP, S, W, GS, order, rank, oddRest, rounds, output, start };
+    }
+
+    return { run, forestLemma, dfsForest, eulerWalk, circuits, degrees, compress, minus };
+})();
+if (typeof module !== 'undefined') module.exports = SkCore;
+
+/* ══════════════════════════════════════════════════════════════════════
+   Tab 3: Euler tours of undirected graphs with O(n) stored edges
+   (skeleton, Forest Lemma, one round per vertex or per batch).
+
+   The algorithm itself is SkCore above. This part turns one run into
+   frames and draws them. It lives in its own scope and uses the pure
+   helpers of the first script: parseGraphText, layoutPositions,
+   edgePaths, el, f, R.
+   ══════════════════════════════════════════════════════════════════════ */
+(function () {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const COL = { inert: '#b6b1a1', red: '#902015', green: '#4a7c3f', amber: '#b07d18', blue: '#27528a', ink: '#46433a' };
+    const ROLE = {
+        plain: { c: COL.inert, w: 2, dash: '' },
+        tree: { c: COL.red, w: 3.4, dash: '' },
+        skel: { c: COL.red, w: 3, dash: '' },
+        fresh: { c: COL.amber, w: 4, dash: '' },
+        carry: { c: COL.green, w: 3.8, dash: '' },
+        circ: { c: COL.blue, w: 4.2, dash: '' },
+        out: { c: COL.ink, w: 2.4, dash: '7 4' }
+    };
+    let UG = null, RUN = null, batched = false;
+    let frames = [], view = [], idx = 0, compact = false, phases = [];
+    let P = [], ref = null, builtKey = '', codeRef = {}, codeFor = null, emitNo = [], inS = new Set(), skelRef = null, outRef = null;
+
+    const letter = v => UG.n <= 26 ? String.fromCharCode(65 + v) : 'v' + v;
+    const nameOf = (v, num) => num ? String(RUN.rank[v]) : letter(v);
+    const SUB = (x, k) => `\\(${x}_{${k}}\\)`;
+
+    /* ── one run, frame by frame ─────────────────────────────────────── */
+    function generate() {
+        const r = RUN, n = r.n, m = r.G.length, F = [];
+        emitNo = new Array(m).fill(0); r.output.forEach((o, k) => { emitNo[o.id] = k + 1; });
+        inS = new Set(r.TP.map(it => it.ids[0]));
+        let num = false, emitted = 0, stage = 0, phase = 'setup';
+        const nm = v => nameOf(v, num), V = v => `<span class="V">${nm(v)}</span>`;
+        const ends = it => (num && r.rank[it.a] > r.rank[it.b]) ? [it.b, it.a] : [it.a, it.b];
+        const ed = it => { const [a, b] = ends(it); return `${nm(a)}&ndash;${nm(b)}` + (it.ids.length > 1 ? `&thinsp;(&times;${it.ids.length})` : ''); };
+        const set = items => items.length ? '{' + items.map(ed).join(', ') + '}' : '\\(\\emptyset\\)';
+        const walk = steps => steps.length ? [steps[0].from].concat(steps.map(s => s.to)).map(nm).join(' ') : '';
+        const many = (k, one, more) => k === 1 ? one : (more || one + 's');
+        const roles = (...pairs) => { const M = new Map(); for (const [items, role] of pairs) for (const it of items) for (const id of it.ids) M.set(id, role); return M; };
+        const names = vs => { const t = (num ? vs.slice().sort((x, y) => r.rank[x] - r.rank[y]) : vs).map(V); return t.length < 2 ? t.join('') : t.slice(0, -1).join(', ') + ' and ' + t[t.length - 1]; };
+        const allOf = k => k === 1 ? 'The edge waits' : k === 2 ? 'Both edges wait' : `All ${k} edges wait`;
+        const snap = o => F.push(Object.assign({
+            raw: F.length, lines: [], desc: '', ph: phase, stage, num, emitted, roles: new Map(), dim: false, odd: null, cur: [], hot: [],
+            forest: null, fresh: null, circ: null, i: 0, j: 0, wNow: 0, cNow: 0, major: false, kind: '', stored: 0
+        }, o));
+        const oddVs = flags => flags.map((x, v) => x ? v : -1).filter(v => v >= 0);
+
+        /* setup */
+        snap({ kind: 'input', major: true,
+            desc: `The input: a connected graph with \\(n\\) = ${n} ${many(n, 'vertex', 'vertices')} and \\(m\\) = ${m} edges in which every vertex has even degree. ` +
+                `Its adjacency lists may only be read. The algorithm keeps \\(O(n)\\) edges at a time and writes the Euler tour out edge by edge.` });
+        stage = 1;
+        const oddT = oddVs(r.oddRest);
+        snap({ kind: 'T', lines: ['T'], roles: roles([r.T, 'tree']),
+            desc: r.T.length
+                ? `A depth-first search from ${V(r.start)} gives a spanning tree <span class="kc-red">\\(T\\)</span>: ${r.T.length} ${many(r.T.length, 'edge')} that ${many(r.T.length, 'reaches', 'reach')} every vertex. ` +
+                  `A tree is never Eulerian: ${names(oddT)} have odd degree in it.`
+                : `There is only one vertex: the spanning tree \\(T\\) is empty.` });
+        stage = 2;
+        const rest = SkCore.minus(r.G, r.T);
+        snap({ kind: 'rest', lines: ['P'], roles: roles([r.T, 'tree'], [rest, 'fresh']), odd: r.oddRest,
+            desc: `<span class="kc-amber">\\(G - T\\)</span>, the other ${rest.length} ${many(rest.length, 'edge')}. ` +
+                (oddT.length ? `The marked vertices have odd degree in it; they are the same as in \\(T\\), because every degree in \\(G\\) is even. ` +
+                    `Wanted: a forest inside \\(G - T\\) with odd degree at exactly these vertices.`
+                    : `Every degree in it is even.`) });
+        stage = 3;
+        snap({ kind: 'P', lines: ['P'], roles: roles([r.T, 'tree'], [r.P, 'carry']), odd: r.oddRest,
+            desc: `The Forest Lemma, applied to \\(G - T\\), picks the forest <span class="kc-green">\\(P\\)</span> = ${set(r.P)}` +
+                (r.P.length ? `: it has odd degree at exactly the marked vertices. ` : `. `) +
+                `Without \\(P\\), the rest of \\(G - T\\) has even degrees everywhere, and so has \\(T + P\\).` });
+        stage = 4;
+        snap({ kind: 'S', lines: ['S'], major: true,
+            desc: `\\(T + P\\) is connected (it contains \\(T\\)) and has even degrees, so it has an Euler tour: the <span class="kc-red">skeleton</span> ` +
+                `\\(S\\)${r.S.length ? ' = ' + walk(r.S) : ', here empty'}, found with the stack version. It passes every vertex and has only ${r.S.length} ${many(r.S.length, 'edge')}; ` +
+                `a skeleton never has more than \\(2n - 2\\) = ${2 * n - 2}. The other ${m - r.S.length} ${many(m - r.S.length, 'edge has', 'edges have')} even degrees among themselves: ` +
+                `they form closed walks that still have to be spliced in.` });
+        stage = 5; num = true;
+        snap({ kind: 'relabel', lines: ['num'], major: true,
+            desc: `Number the vertices in the order in which \\(S\\) first reaches them: ${r.order.map((v, k) => `${letter(v)}&nbsp;=&nbsp;<span class="V">${k + 1}</span>`).join(', ')}. ` +
+                `Cut \\(S\\) at these first visits into ${SUB('W', 1)}, …, ${SUB('W', 'n')}: ${SUB('W', 'i')} leads from vertex \\(i\\) to vertex \\(i + 1\\), the last one back to 1.` });
+        stage = 6;
+        snap({ kind: 'init', lines: ['F0'], forest: [],
+            desc: `\\(F \\gets \\emptyset\\): no edge is waiting yet. Now follow the skeleton, ${batched ? 'a batch of vertices per round' : 'one round per vertex'}.` });
+
+        /* rounds */
+        const readAt = new Map();
+        let peak = 0, told = false;
+        for (const R of r.rounds) {
+            const i = R.i, j = R.j, cur = r.order.slice(i - 1, j), vi = r.order[i - 1];
+            phase = batched && j > i ? `${i}–${j}` : String(i);
+            R.B.forEach(it => readAt.set(it, i));
+            peak = Math.max(peak, R.H.length);
+            const base = { i, j, cur, stored: r.S.length + R.H.length };
+            const bundles = R.B.some(it => it.ids.length > 1);
+            const NL = batched ? '\\(B\\)' : SUB('N', i);
+            const circText = R.out.filter(o => o.circuits.length).map(o =>
+                `${SUB('C', o.k)} = ${[r.order[o.k - 1]].concat(o.circuits.flatMap(q => q.walk.map(s => s.to))).map(nm).join(' ')}`).join(' &nbsp;·&nbsp; ');
+
+            const circCell = batched ? circText : R.Q.length ? walk(R.Q[0].walk) : '';
+            snap(Object.assign({}, base, { kind: 'read', lines: batched ? ['while', 'B'] : ['for', 'N'], roles: roles([R.Fold, 'carry'], [R.B, 'fresh']), forest: R.Fold, fresh: R.B,
+                desc: batched
+                    ? `Batch ${i}${j > i ? '…' + j : ''}: read <span class="kc-amber">${SUB('N', i)}${j > i ? ', …, ' + SUB('N', j) : ''}</span>, the edges outside \\(S\\) from ${j > i ? 'these vertices' : 'this vertex'} ` +
+                      `to larger numbers, until ${n} different edges have come together or the vertices run out: <span class="kc-amber">\\(B\\)</span> = ${set(R.B)}.` +
+                      (bundles ? ` Parallel copies are bundled: an odd number of copies travels as one edge (&times;\\(k\\)), walked there, back, there, … when it is written.` : '')
+                    : R.B.length
+                        ? `Round ${i}, at vertex ${V(vi)}. Read <span class="kc-amber">${SUB('N', i)}</span> = ${set(R.B)}: the edges outside \\(S\\) between ${V(vi)} and vertices with larger numbers.` +
+                          (i > 1 && !told ? (told = true, ` Its edges to smaller numbers were read in the rounds of those vertices.`) : '')
+                        : `Round ${i}, at vertex ${V(vi)}. It has no edge outside \\(S\\) to a vertex with a larger number: ${SUB('N', i)} = \\(\\emptyset\\).` }));
+
+            if (!R.B.length) {
+                snap(Object.assign({}, base, { kind: 'idle', lines: batched ? ['H', 'F', 'Q'] : ['H', 'F', 'C'], roles: roles([R.F, 'carry']), forest: R.F, fresh: [], circ: '\\(\\emptyset\\)',
+                    desc: R.Fold.length
+                        ? `With no new edge, \\(H = F\\). A forest contains no closed walk, so the Forest Lemma returns \\(F\\) unchanged and nothing can be written: ` +
+                          `the ${R.Fold.length} ${many(R.Fold.length, 'edge keeps', 'edges keep')} <span class="kc-green">waiting</span>.`
+                        : `\\(H\\) is empty: nothing is waiting, nothing is new, and there is no detour here.` }));
+            } else {
+                const odd = oddVs(R.odd);
+                snap(Object.assign({}, base, { kind: 'H', lines: ['H'], roles: roles([R.Fold, 'carry'], [R.B, 'fresh']), dim: true, odd: R.odd, forest: R.Fold, fresh: R.B,
+                    desc: `\\(H = F\\) + ${NL}: ` + (R.Fold.length ? `the ${R.Fold.length} waiting ${many(R.Fold.length, 'edge')} and the ${R.B.length} new ${many(R.B.length, 'one')}`
+                            : `just the ${R.B.length} new ${many(R.B.length, 'edge')}`) +
+                        `. Which of them can leave now? The Forest Lemma goes by the degrees in \\(H\\): ` +
+                        (odd.length ? `${names(odd)} have odd degree.` : `all of them are even.`) }));
+                if (!R.D.length) {
+                    snap(Object.assign({}, base, { kind: 'forest', lines: batched ? ['F', 'Q'] : ['F', 'C'], roles: roles([R.F, 'carry']), dim: true, odd: R.odd, forest: R.F, fresh: R.B, circ: '\\(\\emptyset\\)',
+                        desc: `ForestLemma\\((H)\\) returns all of \\(H\\): it is a forest, no walk closes yet. <span class="kc-green">${allOf(R.F.length)}</span> in \\(F\\), ` +
+                            `and ${batched ? 'there is no detour in this batch' : SUB('C', i) + ' is empty'}.` }));
+                } else {
+                    snap(Object.assign({}, base, { kind: 'forest', lines: ['F'], roles: roles([R.D, 'circ'], [R.F, 'carry']), dim: true, odd: R.odd, forest: R.F, fresh: R.B,
+                        desc: R.F.length
+                            ? `ForestLemma\\((H)\\) returns <span class="kc-green">\\(F\\)</span> = ${set(R.F)}, a forest with odd degree at exactly the marked vertices; these edges keep waiting. ` +
+                              `The rest, <span class="kc-blue">\\(H - F\\)</span>, has even degrees everywhere.`
+                            : `Every degree in \\(H\\) is even, so ForestLemma\\((H)\\) returns the empty forest: <span class="kc-blue">all of \\(H\\)</span> can leave, nothing waits.` }));
+                    const old = R.D.filter(it => readAt.get(it) < i).length;
+                    snap(Object.assign({}, base, { kind: 'circuit', lines: batched ? ['Q', 'root'] : ['C'], roles: roles([R.D, 'circ'], [R.F, 'carry']), dim: true, forest: R.F, fresh: R.B, circ: circCell,
+                        desc: batched
+                            ? (R.Q.length === 1 ? `\\(H - F\\) is one closed walk. It passes a vertex of this batch and is attached at the first one it meets: ${circText}.`
+                                : `\\(H - F\\) falls into ${R.Q.length} closed walks. Each passes a vertex of this batch and is attached at the first one it meets: ${circText}.`) +
+                              (old ? ` ${old} of the edges had waited in \\(F\\) since earlier batches.` : '')
+                            : `\\(H - F\\) is a closed walk through ${V(vi)}: <span class="kc-blue">${SUB('C', i)}</span> = ${walk(R.Q[0].walk)}.` +
+                              (old ? ` ${old} of its edges ${many(old, 'was', 'were')} read in earlier rounds and ${many(old, 'has', 'have')} waited in \\(F\\) until now.` : '') }));
+                }
+            }
+            for (const o of R.out) {
+                const k = o.k, vk = r.order[k - 1], Wk = r.W[k], last = k === j;
+                const lines = batched ? (last ? ['out', 'next'] : ['out']) : ['out'];
+                if (o.c1 > o.c0) {
+                    emitted = o.c1;
+                    snap(Object.assign({}, base, { kind: 'outC', lines, roles: roles([R.F, 'carry']), forest: R.F, fresh: [], circ: circCell, cNow: k, cur: [vk],
+                        hot: r.output.slice(o.c0, o.c1).map(x => x.id),
+                        desc: `Output(${SUB('C', k)}): the detour ${[vk].concat(o.circuits.flatMap(q => q.walk.map(s => s.to))).map(nm).join(' ')} is written, ` +
+                            `${o.c1 - o.c0} ${many(o.c1 - o.c0, 'edge')}. The tour is back at ${V(vk)}.` }));
+                }
+                emitted = o.w1;
+                snap(Object.assign({}, base, { kind: 'outW', lines, roles: roles([R.F, 'carry']), forest: R.F, fresh: [], circ: circCell || '\\(\\emptyset\\)', wNow: k, cur: [vk], major: last,
+                    hot: r.output.slice(o.c1, o.w1).map(x => x.id),
+                    desc: (o.c1 > o.c0 ? '' : `${SUB('C', k)} is empty: nothing to splice in at ${V(vk)}. `) +
+                        (Wk.length ? `Output(${SUB('W', k)}): on along the skeleton, ${walk(Wk)}, ${k < n ? 'to the next new vertex' : 'back to the start'}.`
+                                   : `${SUB('W', k)} is empty as well.`) }));
+            }
+        }
+        phase = 'done';
+        snap({ kind: 'done', major: true, forest: [], fresh: [], circ: '\\(\\emptyset\\)', i: n, j: n,
+            desc: `All ${m} edges are written, each exactly once, and the walk is back at its start: an Euler tour. \\(F\\) is empty at the end, as it must be: ` +
+                `a forest in which every degree is even has no edges. Stored at the worst moment: the skeleton (${r.S.length} ${many(r.S.length, 'edge')}) and ${peak} ` +
+                `${many(peak, 'edge')} of \\(F\\) and ${batched ? 'the batch' : SUB('N', 'i')}.` });
+        return F;
+    }
+
+    /* ── listing ─────────────────────────────────────────────────────── */
+    /* the listing (after the paper's two listings); [key, source] */
+    function codeLines(b) {
+        const head = [
+            ['T', '$T \\gets$ SpanningTree($G$) // by depth-first search'],
+            ['P', '$P \\gets$ ForestLemma($G - T$) // $(G - T) - P$ has even degrees'],
+            ['S', '$S \\gets$ EulerTour($T + P$) // the skeleton: at most $2n - 2$ edges'],
+            ['num', 'number the vertices $1, \\ldots, n$ by first visit on $S$; cut $S$ there into $W_1, \\ldots, W_n$']
+        ];
+        return head.concat(b ? [
+            ['F0', '$F \\gets \\emptyset$;  $i \\gets 1$ // $F$: the waiting edges, always a forest'],
+            ['while', 'while $i \\le n$ do'],
+            ['B', '    $(j, B) \\gets$ ReadBatch($G - S$, $i$) // $N_i + \\cdots + N_j$: $n$ different edges, or $j = n$'],
+            ['H', '    $H \\gets F + B$'],
+            ['F', '    $F \\gets$ ForestLemma($H$) // $H - F$ has even degrees'],
+            ['Q', '    for all closed walks $Q$ of $H - F$ do'],
+            ['root', '        $k \\gets$ smallest vertex of $Q$ in $i, \\ldots, j$;  append $Q$, started at $k$, to $C_k$'],
+            ['out', '    for $k = i, \\ldots, j$ do Output($C_k$);  Output($W_k$)'],
+            ['next', '    $i \\gets j + 1$']
+        ] : [
+            ['F0', '$F \\gets \\emptyset$ // the waiting edges, always a forest'],
+            ['for', 'for $i = 1, \\ldots, n$ do'],
+            ['N', '    $N_i \\gets \\{ uv \\in G - S : \\min(u, v) = i \\}$ // the edges at $i$ that were not read yet'],
+            ['H', '    $H \\gets F + N_i$'],
+            ['F', '    $F \\gets$ ForestLemma($H$) // $H - F$ has even degrees'],
+            ['C', '    $C_i \\gets$ the closed walk $H - F$, started at $i$ // empty if $H = F$'],
+            ['out', '    Output($C_i$);  Output($W_i$)']
+        ]);
+    }
+    function buildCode() {
+        if (codeFor === batched) return;
+        codeFor = batched;
+        const rows = codeLines(batched); codeRef = {};
+        const els = WIKit.code($('kCode'), rows.map(r => r[1]), { kw: ['for', 'all', 'do', 'while'] });
+        rows.forEach((r, i) => { codeRef[r[0]] = els[i]; });
+    }
+
+    /* ── static drawing ──────────────────────────────────────────────── */
+    function buildGraphSVG() {
+        const svg = $('kGraph'); svg.innerHTML = '';
+        const Wd = Math.max(240, Math.floor($('kGwrap').clientWidth)), Hd = Math.max(160, Math.floor($('kGwrap').clientHeight));
+        builtKey = Wd + 'x' + Hd;
+        svg.setAttribute('width', Wd); svg.setAttribute('height', Hd); svg.setAttribute('viewBox', `0 0 ${Wd} ${Hd}`);
+        P = layoutPositions(UG, Wd, Hd);
+        const ds = edgePaths(UG, P).d;
+        const gHalo = el('g'), gEdge = el('g'), gBadge = el('g'), gNode = el('g');
+        [gHalo, gEdge, gBadge, gNode].forEach(x => svg.appendChild(x));
+        ref = { edge: [], vert: [] };
+        UG.edges.forEach((e, i) => {
+            const halo = el('path'), path = el('path');
+            for (const p of [halo, path]) { p.setAttribute('d', ds[i]); p.setAttribute('fill', 'none'); p.setAttribute('stroke-linecap', 'round'); }
+            halo.setAttribute('class', 'ehalo'); path.setAttribute('class', 'epath');
+            gHalo.appendChild(halo); gEdge.appendChild(path);
+            const total = path.getTotalLength(), mid = path.getPointAtLength(total / 2), m2 = path.getPointAtLength(Math.min(total, total / 2 + 4));
+            const na = Math.atan2(m2.y - mid.y, m2.x - mid.x) - Math.PI / 2;
+            const bg = el('g'); bg.setAttribute('class', 'ebadge');
+            bg.setAttribute('transform', `translate(${f(mid.x + 13 * Math.cos(na))},${f(mid.y + 13 * Math.sin(na))})`);
+            const bc = el('circle'); bc.setAttribute('r', 10);
+            const bt = el('text'); bt.setAttribute('text-anchor', 'middle'); bt.setAttribute('dominant-baseline', 'central'); bt.setAttribute('dy', '.5');
+            bg.appendChild(bc); bg.appendChild(bt); gBadge.appendChild(bg);
+            ref.edge.push({ halo, path, badge: bg, badgeCircle: bc, badgeText: bt });
+        });
+        for (let v = 0; v < UG.n; v++) {
+            const gg = el('g'), ring = el('circle'), c = el('circle'), t = el('text'), old = el('text'), odd = el('text');
+            ring.setAttribute('cx', P[v].x); ring.setAttribute('cy', P[v].y); ring.setAttribute('r', R + 3.6);
+            ring.setAttribute('fill', 'none'); ring.setAttribute('class', 'vring');
+            c.setAttribute('cx', P[v].x); c.setAttribute('cy', P[v].y); c.setAttribute('r', R); c.setAttribute('class', 'vdisc');
+            t.setAttribute('x', P[v].x); t.setAttribute('y', P[v].y); t.setAttribute('text-anchor', 'middle');
+            t.setAttribute('dominant-baseline', 'central'); t.setAttribute('dy', '.5'); t.setAttribute('class', 'vlabel');
+            /* the two small labels go into the two widest gaps between the edges at v */
+            const [g1, g2] = gapsAt(v);
+            const put = (t, ang, d, cls) => {
+                t.setAttribute('x', f(P[v].x + (R + d) * Math.cos(ang))); t.setAttribute('y', f(P[v].y + (R + d) * Math.sin(ang)));
+                t.setAttribute('text-anchor', Math.cos(ang) > .35 ? 'start' : Math.cos(ang) < -.35 ? 'end' : 'middle');
+                t.setAttribute('dominant-baseline', 'central'); t.setAttribute('class', cls);
+            };
+            put(old, g1, 7, 'kold'); put(odd, g2, 6, 'kodd');
+            [ring, c, t, old, odd].forEach(x => gg.appendChild(x)); gNode.appendChild(gg);
+            ref.vert.push({ ring, disc: c, text: t, old, odd });
+        }
+    }
+
+    function gapsAt(v) {
+        const ang = [];
+        for (const e of UG.edges) if (e.u !== e.v && (e.u === v || e.v === v)) { const w = e.u === v ? e.v : e.u; ang.push(Math.atan2(P[w].y - P[v].y, P[w].x - P[v].x)); }
+        if (!ang.length) return [-Math.PI / 2, Math.PI / 2];
+        ang.sort((a, b) => a - b);
+        const gaps = ang.map((a, k) => { const b = k + 1 < ang.length ? ang[k + 1] : ang[0] + 2 * Math.PI; return { size: b - a, mid: (a + b) / 2 }; });
+        gaps.sort((x, y) => y.size - x.size);
+        const a = gaps[0], b = gaps[1];
+        return b && b.size > .9 ? [a.mid, b.mid] : [a.mid - a.size / 5, a.mid + a.size / 5];
+    }
+
+    /* The two strips are built once per run; a frame only switches classes.
+       Everything that will ever appear is in the page from the start, so
+       the boxes keep their size. */
+    function buildStrips() {
+        const r = RUN, S = r.S;
+        const chip = () => { const s = document.createElement('span'); s.className = 'gv'; return s; };
+        const link = () => { const s = document.createElement('span'); s.className = 'ksl'; s.innerHTML = '<span class="wl"></span><span class="bar"></span>'; return s; };
+        const sk = $('kSkel'); sk.innerHTML = ''; skelRef = { chips: [], links: [] };
+        const firstAt = new Map(); r.order.forEach((v, k) => firstAt.set(S.length ? r.W.slice(1, k + 1).reduce((a, w) => a + w.length, 0) : 0, k + 1));
+        for (let p = 0; p <= S.length; p++) {
+            const v = p < S.length ? S[p].from : (S.length ? S[0].from : r.start);
+            if (p) {
+                const l = link(); sk.appendChild(l);
+                let k = 1, acc = 0; while (k < r.n && acc + r.W[k].length <= p - 1) { acc += r.W[k].length; k++; }
+                skelRef.links.push({ el: l, w: k, id: S[p - 1].it.ids[0], lead: firstAt.has(p - 1) });
+            }
+            const c = chip(); sk.appendChild(c);
+            skelRef.chips.push({ el: c, v, first: p < S.length && firstAt.has(p) });
+        }
+        const out = $('kOut'); out.innerHTML = ''; outRef = { chips: [], links: [] };
+        const c0 = chip(); out.appendChild(c0); outRef.chips.push({ el: c0, v: r.output.length ? r.output[0].from : r.start, at: 0, kind: 'W' });
+        r.output.forEach((o, k) => {
+            const l = link(); out.appendChild(l);
+            const lead = k === 0 || r.output[k - 1].kind !== o.kind || r.output[k - 1].k !== o.k;
+            outRef.links.push({ el: l, at: k + 1, kind: o.kind, k: o.k, lead });
+            const c = chip(); out.appendChild(c); outRef.chips.push({ el: c, v: o.to, at: k + 1, kind: o.kind });
+        });
+    }
+
+    function stateOf(Fr) {
+        const r = RUN, nm = v => nameOf(v, true);
+        const ed = it => { const a = r.rank[it.a] <= r.rank[it.b] ? it.a : it.b, b = a === it.a ? it.b : it.a; return `${nm(a)}&ndash;${nm(b)}` + (it.ids.length > 1 ? `&thinsp;(&times;${it.ids.length})` : ''); };
+        const set = items => items == null ? '<span class="faint">&mdash;</span>' : items.length ? items.map(ed).join(', &nbsp;') : '\\(\\emptyset\\)';
+        const main = Fr.stage >= 6 && Fr.i > 0 && Fr.kind !== 'done';
+        return {
+            F: set(Fr.forest), N: set(Fr.fresh), C: Fr.circ == null ? '<span class="faint">&mdash;</span>' : Fr.circ,
+            nLab: batched ? '\\(B\\)' : main ? SUB('N', Fr.i) : SUB('N', 'i'),
+            cLab: batched ? SUB('C', 'k') : main ? SUB('C', Fr.i) : SUB('C', 'i'),
+            mem: main ? `kept now: \\(|S| + |H|\\) = <b>${Fr.stored}</b> edges &nbsp;·&nbsp; \\(m\\) = ${r.G.length}` : `\\(m\\) = ${r.G.length}`
+        };
+    }
+    function regsOf(Fr) {
+        const r = RUN, m = r.G.length;
+        if (Fr.stage < 6 || !Fr.i || Fr.kind === 'done') return `\\(n\\) = <b>${r.n}</b>, \\(m\\) = <b>${m}</b>` + (Fr.stage >= 4 ? ` &nbsp;·&nbsp; \\(|S|\\) = <b>${r.S.length}</b>` : '') + (Fr.kind === 'done' ? ` &nbsp;·&nbsp; written <b>${m}</b> / ${m}` : '');
+        return (batched ? `batch <b>${Fr.i}${Fr.j > Fr.i ? '…' + Fr.j : ''}</b>` : `\\(i\\) = <b>${Fr.i}</b>`) +
+            ` &nbsp;·&nbsp; \\(|F|\\) = <b>${Fr.forest ? Fr.forest.length : 0}</b> &nbsp;·&nbsp; written <b>${Fr.emitted}</b> / ${m}`;
+    }
+    const outMeta = Fr => `${Fr.emitted} of ${RUN.G.length} edges written`;
+    const skelMeta = Fr => Fr.stage < 4 ? '' : `${RUN.S.length} edges, at most \\(2n - 2\\) = ${2 * RUN.n - 2}`;
+    const phaseText = Fr => Fr.ph === 'setup' ? 'building the skeleton' : Fr.ph === 'done' ? 'done' : batched ? `batch ${Fr.ph}` : `round ${Fr.ph} of ${RUN.n}`;
+
+    /* ── painting one frame ──────────────────────────────────────────── */
+    function paint() {
+        if (!view.length) return;
+        const Fr = view[idx], r = RUN, m = r.G.length;
+        buildCode();
+        for (const k in codeRef) codeRef[k].classList.toggle('cur', Fr.lines.includes(k));
+
+        const hot = new Set(Fr.hot);
+        if (ref) UG.edges.forEach((e, i) => {
+            const g = ref.edge[i], written = emitNo[i] <= Fr.emitted;
+            const role = written ? 'out' : Fr.roles.get(i) || (Fr.stage >= 4 && inS.has(i) ? 'skel' : 'plain');
+            const st = ROLE[role];
+            g.path.setAttribute('stroke', st.c); g.path.setAttribute('stroke-width', st.w); g.path.setAttribute('stroke-dasharray', st.dash);
+            g.path.setAttribute('stroke-opacity', Fr.dim && !Fr.roles.has(i) ? .3 : 1);
+            g.halo.setAttribute('stroke', '#b07d18'); g.halo.setAttribute('stroke-width', 12);
+            g.halo.setAttribute('stroke-opacity', hot.has(i) ? .32 : 0);
+            g.badge.style.opacity = written ? (Fr.dim ? .35 : 1) : 0;
+            g.badgeText.textContent = written ? String(emitNo[i]) : '';
+            g.badgeCircle.style.stroke = COL.ink; g.badgeText.style.fill = COL.ink;
+        });
+        const cur = new Set(Fr.cur);
+        for (let v = 0; ref && v < UG.n; v++) {
+            const g = ref.vert[v], isOdd = !!(Fr.odd && Fr.odd[v]);
+            g.ring.setAttribute('stroke-opacity', cur.has(v) ? 1 : 0);
+            g.disc.style.fill = cur.has(v) ? '#f6e6df' : '#fcf9f3';
+            g.disc.style.stroke = isOdd ? '#b07d18' : '';
+            g.disc.style.strokeWidth = isOdd ? '3px' : '';
+            g.text.textContent = nameOf(v, Fr.num);
+            g.text.style.fontWeight = Fr.num ? '700' : '';
+            g.old.textContent = Fr.num ? letter(v) : (Fr.stage >= 1 && v === r.start ? 'start' : '');
+            g.odd.textContent = isOdd ? 'odd' : '';
+        }
+        WIKit.html($('kGmeta'), `undirected graph, \\(n\\) = ${r.n}, \\(m\\) = ${m}`);
+
+        /* skeleton */
+        const showS = Fr.stage >= 4, cut = Fr.stage >= 5;
+        skelRef.chips.forEach(c => {
+            c.el.textContent = nameOf(c.v, Fr.num);
+            c.el.className = 'gv' + (showS ? '' : ' off') + (cut && c.first ? ' first' : '');
+            c.el.title = letter(c.v);
+        });
+        skelRef.links.forEach(l => {
+            const done = emitNo[l.id] <= Fr.emitted;
+            l.el.className = 'ksl' + (showS ? '' : ' off') + (done ? ' done' : '') + (Fr.wNow === l.w ? ' now' : '');
+            WIKit.html(l.el.firstChild, cut && l.lead ? SUB('W', l.w) : '');
+        });
+        WIKit.html($('kSkelMeta'), skelMeta(Fr));
+
+        /* output */
+        outRef.chips.forEach(c => {
+            const on = Fr.stage >= 6 && c.at <= Fr.emitted;
+            c.el.textContent = nameOf(c.v, true);
+            c.el.className = 'gv' + (on ? '' : ' off') + (c.kind === 'C' ? ' det' : '');
+            c.el.title = letter(c.v);
+        });
+        outRef.links.forEach(l => {
+            const on = l.at <= Fr.emitted;
+            const now = on && ((l.kind === 'C' && Fr.cNow === l.k) || (l.kind === 'W' && Fr.wNow === l.k));
+            l.el.className = 'ksl' + (on ? '' : ' off') + (l.kind === 'C' ? ' det' : '') + (now ? ' now' : '');
+            WIKit.html(l.el.firstChild, l.lead ? SUB(l.kind, l.k) : '');
+        });
+        WIKit.html($('kOutMeta'), outMeta(Fr));
+
+        const st = stateOf(Fr);
+        WIKit.html($('kF'), st.F); WIKit.html($('kN'), st.N); WIKit.html($('kC'), st.C);
+        WIKit.html($('kNLab'), st.nLab); WIKit.html($('kCLab'), st.cLab); WIKit.html($('kMem'), st.mem);
+        WIKit.html($('kRegs'), regsOf(Fr));
+        WIKit.html($('kNarr'), Fr.desc);
+        paintTransport();
+    }
+
+    /* ── transport ───────────────────────────────────────────────────── */
+    function computePhases() {
+        phases = [];
+        view.forEach((fr, i) => {
+            const last = phases[phases.length - 1];
+            if (last && last.key === fr.ph) last.to = i; else phases.push({ key: fr.ph, from: i, to: i });
+        });
+        const bar = $('kPhase'); bar.innerHTML = '';
+        phases.forEach(p => {
+            const main = p.key !== 'setup' && p.key !== 'done';
+            p.name = p.key;
+            const b = document.createElement('button'); b.type = 'button';
+            b.className = 'phasebtn ' + (main ? 'ph-search' : '');
+            b.dataset.from = p.from; b.dataset.to = p.to; b.style.flexGrow = String(p.to - p.from + 1);
+            b.title = `${main ? (batched ? 'batch ' : 'round ') + p.key : p.key === 'setup' ? 'building the skeleton' : 'done'} — steps ${p.from + 1}–${p.to + 1}`;
+            b.innerHTML = `<span class="fill empty" style="width:0%"></span><span class="lab">${p.name}</span>`;
+            b.onclick = () => { stopPlay(); goTo(p.from); };
+            bar.appendChild(b); p.btn = b;
+        });
+    }
+    function paintTransport() {
+        const n = view.length;
+        $('kScrub').max = String(n - 1); $('kScrub').value = String(idx);
+        $('kStepNo').textContent = `${idx + 1} / ${n}`;
+        $('kBack').disabled = $('kReset').disabled = idx === 0;
+        $('kStep').disabled = idx >= n - 1;
+        phases.forEach(p => {
+            const on = idx >= p.from && idx <= p.to, span = p.to - p.from + 1;
+            const pct = idx > p.to ? 100 : idx < p.from ? 0 : (idx - p.from + 1) / span * 100;
+            p.btn.classList.toggle('on', on); p.btn.classList.toggle('past', idx > p.to);
+            const fill = p.btn.firstChild; fill.style.width = pct.toFixed(2) + '%'; fill.classList.toggle('empty', pct === 0);
+        });
+        $('kPhaseName').textContent = phaseText(view[idx]);
+    }
+    function rebuildView(anchorRaw) {
+        view = compact ? frames.filter(fr => fr.major) : frames.slice();
+        computePhases(); idx = 0;
+        if (anchorRaw != null) for (let i = 0; i < view.length; i++) if (view[i].raw <= anchorRaw) idx = i;
+    }
+    function goTo(i) { if (!view.length) return; idx = Math.max(0, Math.min(view.length - 1, i)); paint(); }
+    function stepNext() { if (idx < view.length - 1) goTo(idx + 1); else stopPlay(); }
+    function stepPrev() { if (idx > 0) goTo(idx - 1); }
+    let playTimer = null;
+    const stepMs = () => +$('kDelay').value;
+    function startPlay() {
+        if (idx >= view.length - 1) idx = 0;
+        $('kPlay').innerHTML = '&#x23F8;&#xFE0E;'; $('kPlay').setAttribute('aria-label', 'Pause');
+        const tick = () => { if (idx >= view.length - 1) { stopPlay(); return; } stepNext(); playTimer = setTimeout(tick, stepMs()); };
+        playTimer = setTimeout(tick, 60);
+    }
+    function stopPlay() {
+        if (playTimer) clearTimeout(playTimer);
+        playTimer = null;
+        $('kPlay').innerHTML = '&#x25B6;&#xFE0E;'; $('kPlay').setAttribute('aria-label', 'Play');
+    }
+    const togglePlay = () => playTimer ? stopPlay() : startPlay();
+
+    /* Invisible copies of every text a box will show lie under the live text and hold the box open. */
+    function reserveHeights() {
+        const ghosts = (keepId, htmls, cls) => {
+            const box = $(keepId);
+            box.querySelectorAll(':scope > .ghost').forEach(x => x.remove());
+            [...new Set(htmls)].forEach(h => { const d = document.createElement(box.tagName === 'SPAN' ? 'span' : 'div'); d.className = 'ghost ' + (cls || ''); d.setAttribute('aria-hidden', 'true'); WIKit.html(d, h); box.insertBefore(d, box.firstChild); });
+        };
+        const st = frames.map(stateOf);
+        ghosts('kNarrKeep', frames.map(fr => fr.desc), 'narr');
+        ghosts('kRegsKeep', frames.map(regsOf), 'regs');
+        ghosts('kFKeep', st.map(s => s.F)); ghosts('kNKeep', st.map(s => s.N)); ghosts('kCKeep', st.map(s => s.C));
+        ghosts('kNLabKeep', st.map(s => s.nLab)); ghosts('kCLabKeep', st.map(s => s.cLab)); ghosts('kMemKeep', st.map(s => s.mem));
+        ghosts('kOutMetaKeep', frames.map(outMeta)); ghosts('kSkelMetaKeep', frames.map(skelMeta));
+        ghosts('kPhaseKeep', frames.map(phaseText));
+    }
+    function regenerate(anchorRaw) {
+        RUN = SkCore.run(UG.n, UG.edges.map(e => ({ a: e.u, b: e.v })), 0, batched);
+        frames = generate(); buildStrips(); reserveHeights(); rebuildView(anchorRaw); paint();
+    }
+    /* the drawing is measured on the live page, so it is built only while its tab is showing */
+    function rebuildAll(anchorRaw) {
+        if ($('kGwrap').clientWidth) buildGraphSVG(); else { ref = null; builtKey = ''; }
+        regenerate(anchorRaw);
+    }
+    function setErr(msg, ok) { const e = $('kErr'); e.textContent = msg || ''; e.className = 'err' + (ok ? ' ok' : ''); }
+    function setGraph(spec) {
+        const g = { n: spec.n, edges: spec.edges.map(e => ({ u: e.u, v: e.v })), pos: spec.pos || null, directed: false };
+        if (g.n < 1 || !g.edges.length) { setErr('The graph needs at least one edge.', false); return false; }
+        try { SkCore.run(g.n, g.edges.map(e => ({ a: e.u, b: e.v })), 0, false); }
+        catch (err) { setErr('This graph has no Euler tour: ' + err.message + '.', false); return false; }
+        UG = g; stopPlay();
+        rebuildAll(null);
+        setErr(`Loaded: ${UG.n} vertices, ${UG.edges.length} edges.`, true);
+        return true;
+    }
+    function loadFromText(text) {
+        try { return setGraph(parseGraphText(text)); } catch (err) { setErr(err.message, false); return false; }
+    }
+    const K7 = (() => { const e = []; for (let i = 0; i < 7; i++) for (let j = i + 1; j < 7; j++) e.push(i + ' ' + j); return '7 21\n' + e.join('\n'); })();
+    const PRESETS = [
+        { id: 'antiprism', name: 'Two squares, twisted: edges wait, two detours (8 vertices, 16 edges)',
+          text: '8 16\n0 1\n0 4\n4 1\n1 2\n1 5\n5 2\n2 3\n2 6\n6 3\n3 0\n3 7\n7 0\n4 5\n5 6\n6 7\n7 4\n0 0\n6.4 0\n6.4 4\n0 4\n3.2 1.05\n4.75 2\n3.2 2.95\n1.65 2' },
+        { id: 'bowtie', name: 'Two triangles sharing a vertex: the skeleton is everything', text: '5 6\n0 1\n1 2\n2 0\n2 3\n3 4\n4 2\n0 0\n0 2\n1.5 1\n3 0\n3 2' },
+        { id: 'k5', name: 'Complete graph on 5 vertices', text: '5 10\n0 1\n0 2\n0 3\n0 4\n1 2\n1 3\n1 4\n2 3\n2 4\n3 4' },
+        { id: 'octahedron', name: 'Octahedron (6 vertices, 12 edges)', text: '6 12\n0 1\n0 2\n0 3\n0 4\n1 2\n1 4\n1 5\n2 3\n2 5\n3 4\n3 5\n4 5\n1 0\n0 1.2\n1 0.9\n2 1.2\n1 1.5\n1 2.6' },
+        { id: 'multi', name: 'Parallel edges and a loop (4 vertices, 9 edges; figure in the paper)', text: '4 9\n0 1\n0 1\n1 2\n2 0\n1 3\n3 0\n2 3\n2 3\n0 0\n0 0\n2 0\n2 2\n0 2' },
+        { id: 'k7', name: 'Complete graph on 7 vertices (21 edges): try “Batches”', text: K7 },
+        { id: 'dense', name: 'Dense multigraph (8 vertices, 34 edges): try “Batches”',
+          text: '8 34\n4 6\n6 1\n1 7\n7 3\n3 2\n2 5\n5 0\n0 4\n1 2\n2 6\n6 5\n5 1\n4 7\n7 0\n0 3\n3 4\n4 5\n5 0\n0 4\n2 6\n6 0\n0 1\n1 2\n5 0\n0 1\n1 5\n7 5\n5 4\n4 0\n0 7\n1 5\n5 3\n3 1\n6 6' }
+    ];
+    function loadPreset(id) {
+        const p = PRESETS.find(q => q.id === id); if (!p) return;
+        $('kText').value = p.text; $('kGpin').value = '';
+        if (loadFromText(p.text)) $('kPresets').value = id;
+    }
+    function setGran(c) {
+        const anchor = view.length ? view[idx].raw : 0;
+        compact = c;
+        $('kGranFine').classList.toggle('on', !c); $('kGranCoarse').classList.toggle('on', c);
+        stopPlay(); rebuildView(anchor); paint();
+    }
+    function setVariant(b) {
+        batched = b;
+        $('kNaive').classList.toggle('on', !b); $('kBatch').classList.toggle('on', b);
+        stopPlay(); if (UG) regenerate(null);
+    }
+    function wire() {
+        const sel = $('kPresets');
+        PRESETS.forEach(p => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel.appendChild(o); });
+        const oc = document.createElement('option'); oc.value = 'custom'; oc.textContent = '— your graph (Input box below) —'; sel.appendChild(oc);
+        $('kStep').onclick = () => { stopPlay(); stepNext(); };
+        $('kBack').onclick = () => { stopPlay(); stepPrev(); };
+        $('kReset').onclick = () => { stopPlay(); goTo(0); };
+        $('kPlay').onclick = togglePlay;
+        $('kScrub').oninput = e => { stopPlay(); goTo(+e.target.value); };
+        $('kDelay').oninput = () => { $('kDelayVal').textContent = stepMs() + 'ms'; if (playTimer) { stopPlay(); startPlay(); } };
+        $('kGranFine').onclick = () => setGran(false);
+        $('kGranCoarse').onclick = () => setGran(true);
+        $('kNaive').onclick = () => setVariant(false);
+        $('kBatch').onclick = () => setVariant(true);
+        sel.onchange = e => { if (e.target.value !== 'custom') loadPreset(e.target.value); };
+        /* a typed graph is kept in the address as one field */
+        const pack = t => t.trim().split('\n').map(l => l.trim()).filter(Boolean).join(';');
+        $('kLoad').onclick = () => { if (loadFromText($('kText').value)) { sel.value = 'custom'; $('kGpin').value = pack($('kText').value); } };
+        $('kGpin').addEventListener('change', () => {
+            const v = $('kGpin').value; if (!v) return;
+            const t = v.split(';').join('\n');
+            $('kText').value = t; if (loadFromText(t)) sel.value = 'custom';
+        });
+        document.addEventListener('keydown', e => {
+            if (window.wiTab !== 'skeleton' || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.key === 'ArrowRight') { stopPlay(); stepNext(); e.preventDefault(); }
+            else if (e.key === 'ArrowLeft') { stopPlay(); stepPrev(); e.preventDefault(); }
+            else if (e.key === ' ') { if (e.target.tagName === 'BUTTON') return; togglePlay(); e.preventDefault(); }
+            else if (e.key === 'Home') { stopPlay(); goTo(0); e.preventDefault(); }
+            else if (e.key === 'End') { stopPlay(); goTo(view.length - 1); e.preventDefault(); }
+        });
+        const line = (c, w, dash, label) => `<span><svg width="30" height="12"><line x1="1" y1="6" x2="29" y2="6" stroke="${c}" stroke-width="${w}" stroke-dasharray="${dash}" stroke-linecap="round"/></svg><span>${label}</span></span>`;
+        WIKit.html($('kLegend'), [
+            line(COL.inert, 2, '', 'not read yet'),
+            line(COL.red, 3.2, '', 'spanning tree \\(T\\), then the skeleton \\(S\\)'),
+            line(COL.amber, 4, '', 'being looked at: \\(G - T\\), later \\(N_{i}\\)'),
+            line(COL.green, 3.8, '', 'forest from the Forest Lemma: \\(P\\), later the waiting edges \\(F\\)'),
+            line(COL.blue, 4.2, '', 'closed walk \\(C_{i}\\)'),
+            line(COL.ink, 2.4, '7 4', 'written (position in the tour in the badge)'),
+            `<span><svg width="26" height="26"><circle cx="13" cy="13" r="8" fill="#fcf9f3" stroke="#b07d18" stroke-width="2.6"/></svg><span>odd degree in the graph under the Forest Lemma</span></span>`
+        ].join(''));
+        let pending = false;
+        new ResizeObserver(() => {
+            if (!UG || pending || !$('kGwrap').clientWidth) return;
+            const key = Math.max(240, Math.floor($('kGwrap').clientWidth)) + 'x' + Math.max(160, Math.floor($('kGwrap').clientHeight));
+            if (key === builtKey) return;
+            pending = true;
+            requestAnimationFrame(() => { pending = false; buildGraphSVG(); paint(); });
+        }).observe($('kGwrap'));
+        window.addEventListener('wi-tab', () => stopPlay());
+    }
+    wire();
+    loadPreset('antiprism');
+    /* for tests */
+    window.HierholzerSkeleton = { get G() { return UG; }, get run() { return RUN; }, get frames() { return frames; }, get view() { return view; }, get idx() { return idx; },
+        goTo, load(t) { $('kText').value = t; return loadFromText(t); } };
+})();
+
+/* ── tabs ─────────────────────────────────────────────────────────────── */
+(function () {
+    const panes = { classic: document.getElementById('secClassic'), space: document.getElementById('secSpace'), skeleton: document.getElementById('secSkel') };
+    const btns = { classic: document.getElementById('tabClassic'), space: document.getElementById('tabSpace'), skeleton: document.getElementById('tabSkel') };
+    function show(t) {
+        window.wiTab = t;
+        for (const k in panes) { panes[k].hidden = k !== t; btns[k].classList.toggle('on', k === t); btns[k].setAttribute('aria-selected', String(k === t)); }
+        window.dispatchEvent(new Event('wi-tab'));
+        window.dispatchEvent(new Event('resize'));
+    }
+    for (const k in btns) btns[k].onclick = () => show(k);
+    /* Tab 2 has drawn itself while it was showing (it measures its drawing on the live page); now the
+       page opens on the stack version. #tab=space and #tab=skeleton open the other two. */
+    show('classic');
+})();
+</script>
+<script>
+window.WI_KIT_CONFIG = {
+  "url": {"fields": [{"k": "tab", "sel": ".tabs button", "group": true},
+                     {"k": "ex", "sel": "#cPresets"}, {"k": "g", "sel": "#cGpin", "apply": false},
+                     {"k": "labels", "sel": "#cLabels"}, {"k": "order", "sel": "#cOrder"}, {"k": "detail", "sel": "#cGranFine, #cGranCoarse", "group": true},
+                     {"k": "sp-ex", "sel": "#presets"}, {"k": "sp-g", "sel": "#gpin", "apply": false}, {"k": "sp-order", "sel": "#order"},
+                     {"k": "sp-start", "sel": "#startv"}, {"k": "sp-onebased", "sel": "#onebased"}, {"k": "sp-detail", "sel": "#gran-fine, #gran-coarse", "group": true},
+                     {"k": "sk-ex", "sel": "#kPresets"}, {"k": "sk-g", "sel": "#kGpin", "apply": false}, {"k": "sk-rounds", "sel": "#kNaive, #kBatch", "group": true},
+                     {"k": "sk-detail", "sel": "#kGranFine, #kGranCoarse", "group": true}]},
+  "bar": [{"scrub": "#scrubber", "bar": "#phaseBar", "count": "#stepNo", "id": "C"}, {"scrub": "#scrub", "bar": "#phasebar", "count": "#stepcount", "id": "S"},
+          {"scrub": "#kScrub", "bar": "#kPhase", "count": "#kStepNo", "id": "K"}],
+  "split": {"v": [{"box": "#cStage", "minWidth": 1000, "def": 0.56}, {"box": "#kStage", "minWidth": 1000, "def": 0.56},
+                  {"box": "#cRight", "minWidth": 1500, "def": 0.5}, {"box": "#col-right", "minWidth": 1500, "def": 0.5}, {"box": "#kRight", "minWidth": 1500, "def": 0.5}],
+            "h": [{"target": "#cGwrap", "min": 180}, {"target": "#kGwrap", "min": 180}]}
+};
+</script>
+<script>
+/* from 1500 px a smaller default share for the left column of the outer tabs (their right column holds two columns there);
+   the tabs may be hidden at load, so the kit cannot measure the page's shares; set before the kit starts */
+if (window.matchMedia && matchMedia('(min-width:1500px)').matches)
+  WI_KIT_CONFIG.split.v.forEach(function (o) { if (o.box === '#cStage' || o.box === '#kStage') o.def = 0.4; });
+</script>
+
+
+</main>
+</div>
+<script>
+/* the frame: shadow tree where the browser did not build it; the site's mobile menu; the way back */
+(function () {
+  var h = document.getElementById('wi-frame'), t = h && h.querySelector('template[shadowrootmode]');
+  if (t && !h.shadowRoot) { try { h.attachShadow({ mode: 'open' }).appendChild(t.content); t.remove(); } catch (e) {} }
+  var r = h && h.shadowRoot, btn = r && r.getElementById('menu-toggle');
+  if (btn) {
+    var nav = btn.parentNode, setOpen = function (open) { nav.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+    btn.addEventListener('click', function (e) { e.stopPropagation(); setOpen(!nav.classList.contains('is-open')); });
+    document.addEventListener('click', function () { if (nav.classList.contains('is-open')) setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+  }
+  /* several units use this page: show the one the visitor came from */
+  var us = document.querySelectorAll('.wi-way-unit'), from = '';
+  try { from = new URL(document.referrer).pathname.replace(/(index)?(\.html)?$/, ''); } catch (e) {}
+  if (us.length > 1) {
+    var hit = null; us.forEach(function (a) { if (from && a.getAttribute('data-unit').replace(/(\.html)?$/, '') === from) hit = a; });
+    us.forEach(function (a) { if (hit ? a !== hit : true) a.classList.add('wi-way-more'); });
+    if (!hit) document.querySelector('.wi-way').classList.add('wi-way-list');
+  }
+})();
 </script>
 </body>
 </html>

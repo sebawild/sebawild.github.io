@@ -16,7 +16,11 @@
  *
  * Data: <script id="tl-data"> {notes_url, entries: [{t, kind, page, title,
  * name, animation}]}, from _data/video-timelines/ (written by
- * _tools/videos.py). Time: "tp-time" events from transcript-player.js.
+ * _tools/videos.py); a talk deck (video-slides: on the unit page) adds
+ * deck: true and per entry slide (the Beamer frame) and frame (the part of
+ * the deck): previous / next then go by frame (its builds turn along on
+ * the slide beside the video), and the caption says "slide N".
+ * Time: "tp-time" events from transcript-player.js.
  * The notes PDF is drawn with the site's PDF.js (/assets/pdfjs/v6, the same
  * copy as the slide viewer; _tools/vendor-pdfjs.py), loaded on demand, which
  * fetches only the parts of the PDF it needs for the pages shown.
@@ -172,6 +176,13 @@
 		for (var i = 0; i < es.length && es[i].t <= t + 0.5; i++) k = i;
 		return k;
 	}
+	// a talk deck: the steps are the visits of frames (their builds together)
+	var gid = function (i) { return tl.deck && es[i].page ? 'f' + es[i].frame : 'e' + i; };
+	function groupStart(k) { while (k > 0 && gid(k - 1) === gid(k)) k--; return k; }
+	function groupNext(k) { var g = gid(k); while (k < es.length && gid(k) === g) k++; return k; }
+	var where = function (en) {          // a deck's section divider has no number of its own
+		return !tl.deck ? 'p. ' + en.page : String(en.frame).indexOf('/') >= 0 ? 'section' : 'slide ' + en.slide;
+	};
 	function pageEntryAt(k) {            // during an animation etc.: the page before it
 		for (var i = k; i >= 0; i--) if (es[i].page) return es[i];
 		for (var j = 0; j < es.length; j++) if (es[j].page) return es[j];
@@ -267,26 +278,31 @@
 		var k = indexAt(t), e = k >= 0 ? es[k] : null, pe = pageEntryAt(k);
 		if (pe && canvas && tl.notes_url) {
 			main.show(pe.page);
-			if (cap) cap.textContent = 'p. ' + pe.page + (pe.title ? ' · ' + pe.title : '');
+			if (cap) cap.textContent = where(pe) + (pe.title ? ' · ' + pe.title : '');
 			if (open) open.href = tl.notes_url + '#page=' + pe.page;
 		}
 		// previous / next step: the neighboring entries of the timeline -- slides,
 		// animations, Slido, other stretches (a page shows as a preview of it,
 		// the others as a labeled tile)
 		var prev = k > 0 ? es[k - 1] : null, next = k + 1 < es.length ? es[k + 1] : null;
+		if (tl.deck && k >= 0) {                       // by frame: the start of the one before, the next one
+			var s0 = groupStart(k), n0 = groupNext(k);
+			prev = s0 > 0 ? es[groupStart(s0 - 1)] : null;
+			next = n0 < es.length ? es[n0] : null;
+		}
 		if (k < 0 && es.length) next = es[0];
 		[[prevB, prev, thumbs[0]], [nextB, next, thumbs[1]]].forEach(function (x) {
 			var btn = x[0], en = x[1];
 			if (!btn) return;
 			btn.disabled = !en;
-			var label = !en ? '' : en.page ? 'p. ' + en.page : en.kind === 'animation' ? 'animation'
+			var label = !en ? '' : en.page ? where(en) : en.kind === 'animation' ? 'animation'
 				: en.kind === 'slido' ? 'Slido' : 'other';
 			btn.querySelector('small').textContent = label;
 			var ph = btn.querySelector('.tl-ph');
 			btn.classList.toggle('tl-nopage', !!en && !en.page);
 			if (!en) return;
 			btn.setAttribute('data-t', Math.floor(en.t));
-			btn.title = fmt(en.t) + ' · ' + (en.page ? 'p. ' + en.page + (en.title ? ': ' + en.title : '')
+			btn.title = fmt(en.t) + ' · ' + (en.page ? where(en) + (en.title ? ': ' + en.title : '')
 				: en.kind === 'animation' ? 'Animation: ' + (en.name || en.animation) : en.kind === 'slido' ? 'Slido poll' : 'not on the slides');
 			if (en.page) { if (tl.notes_url) x[2].show(en.page); }       // a preview of that slide
 			else if (ph) {
